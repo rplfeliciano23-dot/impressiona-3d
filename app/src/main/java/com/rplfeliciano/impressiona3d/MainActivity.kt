@@ -8,21 +8,47 @@ import android.os.Bundle
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -30,1260 +56,1135 @@ import androidx.compose.ui.viewinterop.AndroidView
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
+import java.util.Locale
+import java.util.UUID
+import org.json.JSONArray
+import org.json.JSONObject
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
-import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-private val Fundo = Color(0xFF101722)
-private val Cartao = Color(0xFF1C2938)
-private val Ciano = Color(0xFF36D6E8)
-private val Laranja = Color(0xFFFFA34D)
-private val Texto = Color(0xFFF3F6FA)
-private val Secundario = Color(0xFFAAB7C6)
+private val Fundo = Color(0xFF0E1A2B)
+private val Cartao = Color(0xFF13283A)
+private val Destaque = Color(0xFF00D2FF)
+private val Laranja = Color(0xFFFF7A00)
+private val Texto = Color(0xFFF5F5FA)
+private val Secundario = Color(0xFFA7ADBD)
 
 data class Objeto3D(
     val nome: String,
     val tipo: String,
     val largura: Float,
     val profundidade: Float,
-    val altura: Float
+    val altura: Float,
+    val id: String = UUID.randomUUID().toString()
 )
 
-class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContent {
-            ImpressionaApp()
-        }
-    }
-}
-
-@Composable
-fun ImpressionaApp() {
-    var tela by remember { mutableStateOf("inicio") }
-    var objetos by remember { mutableStateOf(listOf<Objeto3D>()) }
-    var objetoSelecionado by remember { mutableStateOf<Objeto3D?>(null) }
-
-    MaterialTheme(
-        colorScheme = darkColorScheme(
-            background = Fundo,
-            surface = Cartao,
-            primary = Ciano,
-            secondary = Laranja
-        )
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = Fundo
-        ) {
-            when (tela) {
-                "inicio" -> TelaInicial(
-                    quantidade = objetos.size,
-                    criar = { tela = "criar" },
-                    modelos = { tela = "modelos" },
-                    projetos = { tela = "projetos" }
-                )
-
-                "criar" -> TelaCriacao(
-                    voltar = { tela = "inicio" },
-                    salvar = { objeto ->
-                        objetos = objetos + objeto
-                        objetoSelecionado = objeto
-                        tela = "visualizar"
-                    }
-                )
-
-                "modelos" -> TelaModelos(
-                    voltar = { tela = "inicio" },
-                    selecionar = { tipo ->
-                        val modelo = Objeto3D(
-                            nome = "Novo $tipo",
-                            tipo = tipo,
-                            largura = 20f,
-                            profundidade = 20f,
-                            altura = 20f
-                        )
-                        objetos = objetos + modelo
-                        objetoSelecionado = modelo
-                        tela = "visualizar"
-                    }
-                )
-
-                "projetos" -> TelaProjetos(
-                    objetos = objetos,
-                    voltar = { tela = "inicio" },
-                    abrir = { objeto ->
-                        objetoSelecionado = objeto
-                        tela = "visualizar"
-                    }
-                )
-
-                "visualizar" -> TelaVisualizacao(
-                    objeto = objetoSelecionado,
-                    voltar = { tela = "projetos" }
-                )
-            }
-        }
-    }
-}
-
+/* TELA INICIAL */
 @Composable
 fun TelaInicial(
-    quantidade: Int,
-    criar: () -> Unit,
-    modelos: () -> Unit,
-    projetos: () -> Unit
+    onNovoProjeto: () -> Unit,
+    onModelos: () -> Unit,
+    onCriacoes: () -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Fundo)
-            .padding(22.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(22.dp),
+        verticalArrangement = Arrangement.spacedBy(22.dp)
     ) {
-        Spacer(modifier = Modifier.height(28.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "IMPRESSIONA 3D",
+                color = Destaque,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = "Seu estúdio 3D",
+                color = Texto,
+                fontSize = 29.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = "Transforme suas ideias em modelos imprimíveis.",
+                color = Secundario
+            )
+        }
 
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Cartao, RoundedCornerShape(20.dp))
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "Vamos criar algo?",
+                color = Texto,
+                fontSize = 21.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = "Comece um novo projeto de modelagem.",
+                color = Secundario
+            )
+            Button(
+                onClick = onNovoProjeto,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Destaque)
+            ) {
+                Text("＋ Novo projeto")
+            }
+        }
+
+        Text("FERRAMENTAS", color = Secundario, fontWeight = FontWeight.Bold)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            CartaoFerramenta(
+                simbolo = "◇",
+                titulo = "Modelos básicos",
+                modifier = Modifier.weight(1f),
+                onClick = onModelos
+            )
+            CartaoFerramenta(
+                simbolo = "▦",
+                titulo = "Minhas criações",
+                modifier = Modifier.weight(1f),
+                onClick = onCriacoes
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "IMPRESSIONA",
+            text = "IMPRESSIONA 3D • ANDROID",
+            color = Secundario,
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+            fontSize = 11.sp
+        )
+    }
+}
+
+@Composable
+private fun CartaoFerramenta(
+    simbolo: String,
+    titulo: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = modifier
+            .background(Cartao, RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(simbolo, color = Destaque, fontSize = 27.sp)
+        Text(titulo, color = Texto, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text("Abrir →", color = Destaque, fontSize = 12.sp)
+    }
+}
+
+/* TELA DE CRIACAO */
+@Composable
+fun TelaCriacao(
+    onVoltar: () -> Unit,
+    onCriar: (Objeto3D) -> Unit,
+    objetoInicial: Objeto3D? = null
+) {
+    var nome by remember(objetoInicial?.id) { mutableStateOf(objetoInicial?.nome ?: "Meu projeto") }
+    var tipo by remember(objetoInicial?.id) { mutableStateOf(objetoInicial?.tipo ?: "Cubo") }
+    var largura by remember(objetoInicial?.id) { mutableStateOf(objetoInicial?.largura?.toString() ?: "20") }
+    var profundidade by remember(objetoInicial?.id) { mutableStateOf(objetoInicial?.profundidade?.toString() ?: "20") }
+    var altura by remember(objetoInicial?.id) { mutableStateOf(objetoInicial?.altura?.toString() ?: "20") }
+    var mensagemErro by remember(objetoInicial?.id) { mutableStateOf<String?>(null) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        BotaoVoltar(onVoltar)
+        Text(
+            text = if (objetoInicial == null) "Novo projeto" else "Editar projeto",
+            color = Texto,
+            fontSize = 28.sp,
+            fontWeight = FontWeight.Bold
+        )
+        OutlinedTextField(
+            value = nome,
+            onValueChange = {
+                nome = it
+                mensagemErro = null
+            },
+            label = { Text("Nome do projeto") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Text,
+                capitalization = KeyboardCapitalization.Sentences
+            )
+        )
+
+        Text("Tipo de objeto", color = Texto)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf("Cubo", "Cilindro").forEach { opcao ->
+                if (tipo == opcao) {
+                    Button(
+                        onClick = { tipo = opcao },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(containerColor = Destaque)
+                    ) { Text(opcao, color = Fundo) }
+                } else {
+                    OutlinedButton(
+                        onClick = { tipo = opcao },
+                        modifier = Modifier.weight(1f)
+                    ) { Text(opcao) }
+                }
+            }
+        }
+
+        Text("Dimensões em milímetros", color = Texto)
+        CampoTexto("Largura", largura, KeyboardType.Decimal) {
+            largura = it
+            mensagemErro = null
+        }
+        CampoTexto("Profundidade", profundidade, KeyboardType.Decimal) {
+            profundidade = it
+            mensagemErro = null
+        }
+        CampoTexto("Altura", altura, KeyboardType.Decimal) {
+            altura = it
+            mensagemErro = null
+        }
+
+        Card(colors = CardDefaults.cardColors(containerColor = Cartao)) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Text("Resumo", color = Texto, fontWeight = FontWeight.Bold)
+                Text("Projeto: $nome", color = Secundario)
+                Text("Objeto: $tipo", color = Secundario)
+                Text("$largura × $profundidade × $altura mm", color = Secundario)
+            }
+        }
+
+        Button(
+            onClick = {
+                val larguraValor = largura.replace(',', '.').toFloatOrNull()
+                val profundidadeValor = profundidade.replace(',', '.').toFloatOrNull()
+                val alturaValor = altura.replace(',', '.').toFloatOrNull()
+
+                mensagemErro = when {
+                    nome.isBlank() -> "Informe o nome do projeto."
+                    larguraValor == null || profundidadeValor == null || alturaValor == null ->
+                        "Informe dimensões numéricas válidas."
+                    larguraValor <= 0f || profundidadeValor <= 0f || alturaValor <= 0f ->
+                        "As dimensões devem ser maiores que zero."
+                    larguraValor > 500f || profundidadeValor > 500f || alturaValor > 500f ->
+                        "Use dimensões de até 500 mm neste teste."
+                    else -> null
+                }
+
+                if (mensagemErro == null && larguraValor != null && profundidadeValor != null && alturaValor != null) {
+                    onCriar(
+                        Objeto3D(
+                            nome = nome.trim(),
+                            tipo = tipo,
+                            largura = larguraValor,
+                            profundidade = profundidadeValor,
+                            altura = alturaValor,
+                            id = objetoInicial?.id ?: UUID.randomUUID().toString()
+                        )
+                    )
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = Destaque)
+        ) {
+            Text(if (objetoInicial == null) "Criar objeto 3D" else "Salvar alterações", color = Fundo)
+        }
+
+        mensagemErro?.let {
+            Text(text = it, color = Color(0xFFFF7777))
+        }
+    }
+}
+
+@Composable
+private fun CampoTexto(
+    titulo: String,
+    valor: String,
+    tipoTeclado: KeyboardType,
+    aoAlterar: (String) -> Unit
+) {
+    OutlinedTextField(
+        value = valor,
+        onValueChange = aoAlterar,
+        label = { Text(titulo) },
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = tipoTeclado)
+    )
+}
+
+/* TELA DE VISUALIZACAO 3D */
+@Composable
+fun TelaVisualizacao(
+    objeto: Objeto3D?,
+    onVoltar: () -> Unit,
+    onEditar: (Objeto3D) -> Unit
+) {
+    val contexto = LocalContext.current
+    var mensagemExportacao by remember { mutableStateOf<String?>(null) }
+    val exportadorStl = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("model/stl")
+    ) { uri ->
+        if (uri == null) {
+            mensagemExportacao = "Exportação cancelada."
+        } else {
+            val objetoParaExportar = objeto
+            val resultado = runCatching {
+                val objetoValido = requireNotNull(objetoParaExportar) { "Nenhum objeto selecionado." }
+                val conteudo = gerarStlAscii(objetoValido)
+                val saida = contexto.contentResolver.openOutputStream(uri)
+                    ?: error("Não foi possível abrir o destino do arquivo.")
+                saida.bufferedWriter(Charsets.UTF_8).use { it.write(conteudo) }
+            }
+            mensagemExportacao = resultado.fold(
+                onSuccess = { "Arquivo STL exportado com sucesso." },
+                onFailure = { "Falha ao exportar STL: ${it.message ?: "erro desconhecido"}" }
+            )
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        BotaoVoltar(onVoltar)
+        Text(
+            text = "Visualizador 3D",
             color = Texto,
             fontSize = 27.sp,
             fontWeight = FontWeight.Bold
         )
 
-        Text(
-            text = "3D",
-            color = Ciano,
-            fontSize = 38.sp,
-            fontWeight = FontWeight.ExtraBold
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = "Seu estúdio inteligente de modelagem 3D",
-            color = Secundario,
-            fontSize = 14.sp
-        )
-
-        Spacer(modifier = Modifier.height(35.dp))
-
-        CartaoAcao(
-            titulo = "Criar objeto 3D",
-            descricao = "Modele peças com medidas personalizadas",
-            simbolo = "+",
-            cor = Ciano,
-            acao = criar
-        )
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        CartaoAcao(
-            titulo = "Biblioteca de modelos",
-            descricao = "Comece com formas e modelos básicos",
-            simbolo = "◇",
-            cor = Laranja,
-            acao = modelos
-        )
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        CartaoAcao(
-            titulo = "Meus projetos",
-            descricao = "$quantidade projeto(s) nesta sessão",
-            simbolo = "▣",
-            cor = Ciano,
-            acao = projetos
-        )
-
-        Spacer(modifier = Modifier.weight(1f))
-
-        Text(
-            text = "IMPRESSIONA 3D • VERSÃO 1.1",
-            color = Secundario,
-            fontSize = 11.sp,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
-        )
-    }
-}
-
-@Composable
-fun CartaoAcao(
-    titulo: String,
-    descricao: String,
-    simbolo: String,
-    cor: Color,
-    acao: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Cartao, RoundedCornerShape(18.dp))
-            .clickable { acao() }
-            .padding(18.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = simbolo,
-            color = cor,
-            fontSize = 34.sp,
-            fontWeight = FontWeight.Bold
-        )
-
-        Spacer(modifier = Modifier.width(16.dp))
-
-        Column {
-            Text(
-                text = titulo,
-                color = Texto,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Bold
-            )
-
-            Spacer(modifier = Modifier.height(5.dp))
-
-            Text(
-                text = descricao,
-                color = Secundario,
-                fontSize = 12.sp
-            )
-        }
-    }
-}
-
-@Composable
-fun TelaCriacao(
-    voltar: () -> Unit,
-    salvar: (Objeto3D) -> Unit
-) {
-    var nome by remember { mutableStateOf("") }
-    var tipo by remember { mutableStateOf("Cubo") }
-    var largura by remember { mutableStateOf("20") }
-    var profundidade by remember { mutableStateOf("20") }
-    var altura by remember { mutableStateOf("20") }
-    var erro by remember { mutableStateOf("") }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Fundo)
-            .padding(20.dp)
-    ) {
-        Cabecalho("Criar objeto", voltar)
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        CampoMedida("Nome do objeto", nome) {
-            nome = it
-        }
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        Text(
-            "Formato",
-            color = Texto,
-            fontWeight = FontWeight.Bold
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            listOf("Cubo", "Cilindro", "Esfera").forEach { formato ->
-                FilterChip(
-                    selected = tipo == formato,
-                    onClick = { tipo = formato },
-                    label = { Text(formato) }
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(18.dp))
-
-        CampoMedida("Largura (mm)", largura) {
-            largura = it
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        CampoMedida("Profundidade (mm)", profundidade) {
-            profundidade = it
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        CampoMedida("Altura (mm)", altura) {
-            altura = it
-        }
-
-        Spacer(modifier = Modifier.height(14.dp))
-
-        if (erro.isNotBlank()) {
-            Text(
-                text = erro,
-                color = Color(0xFFFF7777)
-            )
-        }
-
-        Spacer(modifier = Modifier.weight(1f))
-
-        Button(
-            onClick = {
-                val l = largura.replace(",", ".").toFloatOrNull()
-                val p = profundidade.replace(",", ".").toFloatOrNull()
-                val a = altura.replace(",", ".").toFloatOrNull()
-
-                if (nome.isBlank()) {
-                    erro = "Digite um nome para o objeto."
-                } else if (
-                    l == null || p == null || a == null ||
-                    !l.isFinite() || !p.isFinite() || !a.isFinite() ||
-                    l <= 0f || p <= 0f || a <= 0f
-                ) {
-                    erro = "Informe medidas válidas maiores que zero."
-                } else {
-                    erro = ""
-                    salvar(
-                        Objeto3D(
-                            nome = nome.trim(),
-                            tipo = tipo,
-                            largura = l,
-                            profundidade = p,
-                            altura = a
-                        )
-                    )
-                }
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(54.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Ciano,
-                contentColor = Fundo
-            )
-        ) {
-            Text(
-                "GERAR OBJETO",
-                fontWeight = FontWeight.Bold
-            )
-        }
-    }
-}
-
-@Composable
-fun CampoMedida(
-    titulo: String,
-    valor: String,
-    alterar: (String) -> Unit
-) {
-    Column {
-        Text(
-            text = titulo,
-            color = Secundario,
-            fontSize = 13.sp
-        )
-
-        Spacer(modifier = Modifier.height(5.dp))
-
-        OutlinedTextField(
-            value = valor,
-            onValueChange = alterar,
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Decimal
-            ),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = Texto,
-                unfocusedTextColor = Texto,
-                focusedBorderColor = Ciano,
-                unfocusedBorderColor = Secundario,
-                focusedLabelColor = Ciano
-            )
-        )
-    }
-}
-
-@Composable
-fun TelaModelos(
-    voltar: () -> Unit,
-    selecionar: (String) -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Fundo)
-            .padding(20.dp)
-    ) {
-        Cabecalho("Biblioteca de modelos", voltar)
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        listOf("Cubo", "Cilindro", "Esfera").forEach { tipo ->
-            CartaoAcao(
-                titulo = tipo,
-                descricao = "Criar um modelo básico de $tipo",
-                simbolo = "◇",
-                cor = Ciano,
-                acao = { selecionar(tipo) }
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-        }
-    }
-}
-
-@Composable
-fun TelaProjetos(
-    objetos: List<Objeto3D>,
-    voltar: () -> Unit,
-    abrir: (Objeto3D) -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Fundo)
-            .padding(20.dp)
-    ) {
-        Cabecalho("Meus projetos", voltar)
-
-        Spacer(modifier = Modifier.height(18.dp))
-
-        if (objetos.isEmpty()) {
-            Text(
-                text = "Você ainda não criou nenhum objeto.",
-                color = Secundario
-            )
+        if (objeto == null) {
+            Text("Nenhum objeto foi criado.", color = Secundario)
         } else {
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(objetos.size) { indice ->
-                    val objeto = objetos[indice]
-
-                    CartaoAcao(
-                        titulo = objeto.nome,
-                        descricao = "${objeto.tipo} • " +
-                            "${objeto.largura} × " +
-                            "${objeto.profundidade} × " +
-                            "${objeto.altura} mm",
-                        simbolo = "▣",
-                        cor = Ciano,
-                        acao = { abrir(objeto) }
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun TelaVisualizacao(
-    objeto: Objeto3D?,
-    voltar: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Fundo)
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp)
-    ) {
-        Cabecalho("Visualizador 3D", voltar)
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        if (objeto != null) {
-            Text(
-                text = objeto.nome,
-                color = Texto,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
+            Text(objeto.nome, color = Secundario)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(320.dp)
-                    .background(
-                        Color(0xFF0B121C),
-                        RoundedCornerShape(18.dp)
-                    )
+                    .weight(1f)
+                    .background(Color(0xFF101F31), RoundedCornerShape(18.dp))
             ) {
-                Visualizador3D(
-                    objeto = objeto,
+                AndroidView(
+                    factory = { contextoView ->
+                        Visualizador3D(contextoView).apply {
+                            definirObjeto(objeto)
+                        }
+                    },
+                    update = { visualizador -> visualizador.definirObjeto(objeto) },
                     modifier = Modifier.fillMaxSize()
                 )
             }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
             Text(
-                text = "CONTROLES",
-                color = Ciano,
-                fontWeight = FontWeight.Bold,
+                text = "${objeto.tipo} • ${objeto.largura} × ${objeto.profundidade} × ${objeto.altura} mm",
+                color = Texto,
+                fontSize = 14.sp
+            )
+            Text(
+                text = "Arraste para girar. Use dois dedos para aproximar ou afastar.",
+                color = Secundario,
                 fontSize = 12.sp
             )
-
-            Text(
-                text = "• Arraste um dedo para girar o objeto.\n" +
-                    "• Use dois dedos para aproximar ou afastar.\n" +
-                    "• O modelo é construído em 3D com as medidas informadas.",
-                color = Secundario,
-                fontSize = 13.sp
-            )
-
-            Spacer(modifier = Modifier.height(22.dp))
-
-            Text(
-                text = "DIMENSÕES",
-                color = Ciano,
-                fontWeight = FontWeight.Bold,
-                fontSize = 13.sp
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = "Formato: ${objeto.tipo}",
-                color = Texto
-            )
-
-            Text(
-                text = "Largura: ${objeto.largura} mm",
-                color = Texto
-            )
-
-            Text(
-                text = "Profundidade: ${objeto.profundidade} mm",
-                color = Texto
-            )
-
-            Text(
-                text = "Altura: ${objeto.altura} mm",
-                color = Texto
-            )
-        } else {
-            Text(
-                text = "Nenhum objeto selecionado.",
-                color = Secundario
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedButton(
+                    onClick = { onEditar(objeto) },
+                    modifier = Modifier.weight(1f)
+                ) { Text("Editar") }
+                Button(
+                    onClick = {
+                        val nomeArquivo = objeto.nome
+                            .trim()
+                            .replace(Regex("[^A-Za-z0-9._-]"), "_")
+                            .ifBlank { "modelo_3d" } + ".stl"
+                        exportadorStl.launch(nomeArquivo)
+                    },
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(containerColor = Destaque)
+                ) { Text("Exportar STL", color = Fundo) }
+            }
+            mensagemExportacao?.let {
+                Text(text = it, color = if (it.startsWith("Falha")) Laranja else Destaque)
+            }
         }
-
-        Spacer(modifier = Modifier.height(24.dp))
     }
 }
 
 @Composable
-fun Visualizador3D(
-    objeto: Objeto3D,
-    modifier: Modifier = Modifier
-) {
-    val contexto = LocalContext.current
-
-    AndroidView(
-        factory = { context ->
-            VisualizadorGL(context, objeto)
-        },
-        modifier = modifier
-    )
+private fun BotaoVoltar(onVoltar: () -> Unit) {
+    TextButton(onClick = onVoltar) {
+        Text("← Voltar", color = Destaque)
+    }
 }
 
+/* TELA DE MODELOS BASICOS */
 @Composable
-fun Cabecalho(
-    titulo: String,
-    voltar: () -> Unit
+fun TelaModelos(
+    onVoltar: () -> Unit,
+    onEscolher: (String) -> Unit
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
+        BotaoVoltar(onVoltar)
         Text(
-            text = "‹",
-            color = Ciano,
-            fontSize = 34.sp,
-            modifier = Modifier.clickable { voltar() }
-        )
-
-        Spacer(modifier = Modifier.width(14.dp))
-
-        Text(
-            text = titulo,
+            text = "Modelos básicos",
             color = Texto,
-            fontSize = 21.sp,
+            fontSize = 27.sp,
             fontWeight = FontWeight.Bold
         )
+
+        listOf("Cubo", "Cilindro").forEach { modelo ->
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onEscolher(modelo) },
+                colors = CardDefaults.cardColors(containerColor = Cartao)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(modelo, color = Texto)
+                    Text("Criar →", color = Destaque)
+                }
+            }
+        }
     }
 }
 
-/* ---------------------------------------------------------
-   MOTOR DE GEOMETRIA 3D
-   --------------------------------------------------------- */
-
-private data class Malha3D(
-    val vertices: FloatArray,
-    val cores: FloatArray
-)
-
-private class ConstrutorMalha {
-    private val vertices = ArrayList<Float>()
-    private val cores = ArrayList<Float>()
-
-    private fun adicionarVertice(
-        ponto: FloatArray,
-        cor: FloatArray
-    ) {
-        vertices.add(ponto[0])
-        vertices.add(ponto[1])
-        vertices.add(ponto[2])
-
-        cores.add(cor[0])
-        cores.add(cor[1])
-        cores.add(cor[2])
-        cores.add(cor[3])
-    }
-
-    fun triangulo(
-        a: FloatArray,
-        b: FloatArray,
-        c: FloatArray,
-        cor: FloatArray
-    ) {
-        adicionarVertice(a, cor)
-        adicionarVertice(b, cor)
-        adicionarVertice(c, cor)
-    }
-
-    fun quadrilatero(
-        a: FloatArray,
-        b: FloatArray,
-        c: FloatArray,
-        d: FloatArray,
-        cor: FloatArray
-    ) {
-        triangulo(a, b, c, cor)
-        triangulo(a, c, d, cor)
-    }
-
-    fun construir(): Malha3D {
-        return Malha3D(
-            vertices = vertices.toFloatArray(),
-            cores = cores.toFloatArray()
-        )
-    }
-}
-
-private fun corObjeto(fator: Float): FloatArray {
-    return floatArrayOf(
-        (0.10f * fator).coerceIn(0f, 1f),
-        (0.76f * fator).coerceIn(0f, 1f),
-        (0.88f * fator).coerceIn(0f, 1f),
-        1f
-    )
-}
-
-private fun criarMalha(objeto: Objeto3D): Malha3D {
-    val maiorMedida = maxOf(
-        objeto.largura,
-        objeto.profundidade,
-        objeto.altura
-    ).coerceAtLeast(0.001f)
-
-    val largura = objeto.largura / maiorMedida * 1.7f
-    val profundidade = objeto.profundidade / maiorMedida * 1.7f
-    val altura = objeto.altura / maiorMedida * 1.7f
-
-    val rx = largura / 2f
-    val ry = altura / 2f
-    val rz = profundidade / 2f
-
-    val construtor = ConstrutorMalha()
-
-    when (objeto.tipo.lowercase()) {
-        "cilindro" -> criarCilindro(
-            construtor,
-            rx,
-            ry,
-            rz
-        )
-
-        "esfera" -> criarEsfera(
-            construtor,
-            rx,
-            ry,
-            rz
-        )
-
-        else -> criarCubo(
-            construtor,
-            rx,
-            ry,
-            rz
-        )
-    }
-
-    return construtor.construir()
-}
-
-private fun criarCubo(
-    construtor: ConstrutorMalha,
-    rx: Float,
-    ry: Float,
-    rz: Float
+/* TELA DE MINHAS CRIACOES */
+@Composable
+fun TelaCriacoes(
+    objetos: List<Objeto3D>,
+    onVoltar: () -> Unit,
+    onAbrir: (Objeto3D) -> Unit,
+    onEditar: (Objeto3D) -> Unit,
+    onExcluir: (Objeto3D) -> Unit
 ) {
-    val frenteA = floatArrayOf(-rx, -ry, rz)
-    val frenteB = floatArrayOf(rx, -ry, rz)
-    val frenteC = floatArrayOf(rx, ry, rz)
-    val frenteD = floatArrayOf(-rx, ry, rz)
+    var objetoParaExcluir by remember { mutableStateOf<Objeto3D?>(null) }
 
-    val trasA = floatArrayOf(-rx, -ry, -rz)
-    val trasB = floatArrayOf(rx, -ry, -rz)
-    val trasC = floatArrayOf(rx, ry, -rz)
-    val trasD = floatArrayOf(-rx, ry, -rz)
-
-    construtor.quadrilatero(
-        frenteA, frenteB, frenteC, frenteD,
-        corObjeto(1f)
-    )
-
-    construtor.quadrilatero(
-        trasB, trasA, trasD, trasC,
-        corObjeto(0.62f)
-    )
-
-    construtor.quadrilatero(
-        frenteB, trasB, trasC, frenteC,
-        corObjeto(0.82f)
-    )
-
-    construtor.quadrilatero(
-        trasA, frenteA, frenteD, trasD,
-        corObjeto(0.72f)
-    )
-
-    construtor.quadrilatero(
-        frenteD, frenteC, trasC, trasD,
-        corObjeto(1.08f)
-    )
-
-    construtor.quadrilatero(
-        trasA, trasB, frenteB, frenteA,
-        corObjeto(0.55f)
-    )
-}
-
-private fun criarCilindro(
-    construtor: ConstrutorMalha,
-    rx: Float,
-    ry: Float,
-    rz: Float
-) {
-    val segmentos = 48
-    val centroTopo = floatArrayOf(0f, ry, 0f)
-    val centroBase = floatArrayOf(0f, -ry, 0f)
-
-    for (i in 0 until segmentos) {
-        val angulo1 = i.toDouble() / segmentos * 2.0 * PI
-        val angulo2 = (i + 1).toDouble() / segmentos * 2.0 * PI
-
-        val x1 = cos(angulo1).toFloat()
-        val z1 = sin(angulo1).toFloat()
-        val x2 = cos(angulo2).toFloat()
-        val z2 = sin(angulo2).toFloat()
-
-        val base1 = floatArrayOf(rx * x1, -ry, rz * z1)
-        val topo1 = floatArrayOf(rx * x1, ry, rz * z1)
-        val base2 = floatArrayOf(rx * x2, -ry, rz * z2)
-        val topo2 = floatArrayOf(rx * x2, ry, rz * z2)
-
-        val intensidade = 0.68f + (i % 8) * 0.045f
-
-        construtor.quadrilatero(
-            base1,
-            base2,
-            topo2,
-            topo1,
-            corObjeto(intensidade)
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        BotaoVoltar(onVoltar)
+        Text(
+            text = "Minhas criações",
+            color = Texto,
+            fontSize = 27.sp,
+            fontWeight = FontWeight.Bold
         )
 
-        construtor.triangulo(
-            centroTopo,
-            topo1,
-            topo2,
-            corObjeto(1.08f)
-        )
+        if (objetos.isEmpty()) {
+            Text(
+                text = "Seus projetos aparecerão aqui após criar um objeto.",
+                color = Secundario
+            )
+        } else {
+            objetos.forEach { objeto ->
+                Card(colors = CardDefaults.cardColors(containerColor = Cartao)) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(objeto.nome, color = Texto, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "${objeto.tipo} • ${objeto.largura} × ${objeto.profundidade} × ${objeto.altura} mm",
+                            color = Secundario
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            TextButton(onClick = { onAbrir(objeto) }) {
+                                Text("Abrir", color = Destaque)
+                            }
+                            TextButton(onClick = { onEditar(objeto) }) {
+                                Text("Editar", color = Destaque)
+                            }
+                            TextButton(onClick = { objetoParaExcluir = objeto }) {
+                                Text("Excluir", color = Laranja)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 
-        construtor.triangulo(
-            centroBase,
-            base2,
-            base1,
-            corObjeto(0.52f)
+    objetoParaExcluir?.let { selecionado ->
+        AlertDialog(
+            onDismissRequest = { objetoParaExcluir = null },
+            title = { Text("Excluir projeto?") },
+            text = { Text("O projeto \"${selecionado.nome}\" será removido do aparelho.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onExcluir(selecionado)
+                        objetoParaExcluir = null
+                    }
+                ) { Text("Excluir", color = Laranja) }
+            },
+            dismissButton = {
+                TextButton(onClick = { objetoParaExcluir = null }) {
+                    Text("Cancelar")
+                }
+            }
         )
     }
 }
 
-private fun criarEsfera(
-    construtor: ConstrutorMalha,
-    rx: Float,
-    ry: Float,
-    rz: Float
-) {
-    val faixas = 24
-    val segmentos = 36
+/* NAVEGACAO ENTRE AS TELAS */
+private const val PREFERENCIAS_PROJETOS = "impressiona3d_projetos"
+private const val CHAVE_LISTA_PROJETOS = "lista_projetos"
 
-    fun ponto(latitude: Double, longitude: Double): FloatArray {
-        val cosLat = cos(latitude).toFloat()
+private fun carregarProjetos(contexto: Context): List<Objeto3D> {
+    val texto = contexto.getSharedPreferences(PREFERENCIAS_PROJETOS, Context.MODE_PRIVATE)
+        .getString(CHAVE_LISTA_PROJETOS, null) ?: return emptyList()
 
-        return floatArrayOf(
-            rx * cosLat * cos(longitude).toFloat(),
-            ry * sin(latitude).toFloat(),
-            rz * cosLat * sin(longitude).toFloat()
+    return runCatching {
+        val array = JSONArray(texto)
+        buildList {
+            for (indice in 0 until array.length()) {
+                val item = array.optJSONObject(indice) ?: continue
+                val nome = item.optString("nome", "").trim()
+                val tipo = item.optString("tipo", "Cubo")
+                val largura = item.optDouble("largura", 0.0).toFloat()
+                val profundidade = item.optDouble("profundidade", 0.0).toFloat()
+                val altura = item.optDouble("altura", 0.0).toFloat()
+                if (nome.isNotBlank() && largura > 0f && profundidade > 0f && altura > 0f) {
+                    add(
+                        Objeto3D(
+                            nome = nome,
+                            tipo = if (tipo == "Cilindro") "Cilindro" else "Cubo",
+                            largura = largura,
+                            profundidade = profundidade,
+                            altura = altura,
+                            id = item.optString("id").ifBlank { UUID.randomUUID().toString() }
+                        )
+                    )
+                }
+            }
+        }
+    }.getOrDefault(emptyList())
+}
+
+private fun salvarProjetos(contexto: Context, objetos: List<Objeto3D>) {
+    val array = JSONArray()
+    objetos.forEach { objeto ->
+        array.put(
+            JSONObject()
+                .put("id", objeto.id)
+                .put("nome", objeto.nome)
+                .put("tipo", objeto.tipo)
+                .put("largura", objeto.largura.toDouble())
+                .put("profundidade", objeto.profundidade.toDouble())
+                .put("altura", objeto.altura.toDouble())
         )
     }
+    contexto.getSharedPreferences(PREFERENCIAS_PROJETOS, Context.MODE_PRIVATE)
+        .edit()
+        .putString(CHAVE_LISTA_PROJETOS, array.toString())
+        .apply()
+}
 
-    for (i in 0 until faixas) {
-        val latitude1 = -PI / 2.0 + (i.toDouble() / faixas) * PI
-        val latitude2 = -PI / 2.0 + ((i + 1).toDouble() / faixas) * PI
+@Composable
+private fun TelaPrincipal() {
+    val contexto = LocalContext.current
+    var telaAtual by remember { mutableStateOf("inicio") }
+    var telaAntesDaCriacao by remember { mutableStateOf("inicio") }
+    var telaAntesDaVisualizacao by remember { mutableStateOf("inicio") }
+    var objetoAtual by remember { mutableStateOf<Objeto3D?>(null) }
+    var objetoEmEdicao by remember { mutableStateOf<Objeto3D?>(null) }
+    val objetosSalvos = remember(contexto) {
+        mutableStateListOf<Objeto3D>().apply { addAll(carregarProjetos(contexto)) }
+    }
 
-        for (j in 0 until segmentos) {
-            val longitude1 = (j.toDouble() / segmentos) * 2.0 * PI
-            val longitude2 = ((j + 1).toDouble() / segmentos) * 2.0 * PI
+    fun salvarOuAtualizarObjeto(objeto: Objeto3D) {
+        val indice = objetosSalvos.indexOfFirst { it.id == objeto.id }
+        if (indice >= 0) {
+            objetosSalvos[indice] = objeto
+        } else {
+            objetosSalvos.add(objeto)
+        }
+        salvarProjetos(contexto, objetosSalvos)
+    }
 
-            val p1 = ponto(latitude1, longitude1)
-            val p2 = ponto(latitude2, longitude1)
-            val p3 = ponto(latitude2, longitude2)
-            val p4 = ponto(latitude1, longitude2)
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = Fundo
+    ) {
+        when (telaAtual) {
+            "inicio" -> TelaInicial(
+                onNovoProjeto = {
+                    objetoEmEdicao = null
+                    telaAntesDaCriacao = "inicio"
+                    telaAtual = "criacao"
+                },
+                onModelos = { telaAtual = "modelos" },
+                onCriacoes = { telaAtual = "criacoes" }
+            )
 
-            val intensidade = 0.72f + (i.toFloat() / faixas) * 0.3f
+            "criacao" -> TelaCriacao(
+                objetoInicial = objetoEmEdicao,
+                onVoltar = {
+                    telaAtual = telaAntesDaCriacao
+                    objetoEmEdicao = null
+                },
+                onCriar = { novoObjeto ->
+                    salvarOuAtualizarObjeto(novoObjeto)
+                    objetoAtual = novoObjeto
+                    objetoEmEdicao = null
+                    if (telaAntesDaCriacao != "visualizacao") {
+                        telaAntesDaVisualizacao = telaAntesDaCriacao
+                    }
+                    telaAtual = "visualizacao"
+                }
+            )
 
-            construtor.quadrilatero(
-                p1,
-                p2,
-                p3,
-                p4,
-                corObjeto(intensidade)
+            "visualizacao" -> TelaVisualizacao(
+                objeto = objetoAtual,
+                onVoltar = { telaAtual = telaAntesDaVisualizacao },
+                onEditar = { objeto ->
+                    objetoEmEdicao = objeto
+                    telaAntesDaCriacao = "visualizacao"
+                    telaAtual = "criacao"
+                }
+            )
+
+            "modelos" -> TelaModelos(
+                onVoltar = { telaAtual = "inicio" },
+                onEscolher = { tipo ->
+                    val novoObjeto = Objeto3D(
+                        nome = "Meu $tipo",
+                        tipo = tipo,
+                        largura = 20f,
+                        profundidade = 20f,
+                        altura = 20f
+                    )
+                    salvarOuAtualizarObjeto(novoObjeto)
+                    objetoAtual = novoObjeto
+                    telaAntesDaVisualizacao = "modelos"
+                    telaAtual = "visualizacao"
+                }
+            )
+
+            "criacoes" -> TelaCriacoes(
+                objetos = objetosSalvos,
+                onVoltar = { telaAtual = "inicio" },
+                onAbrir = { objeto ->
+                    objetoAtual = objeto
+                    telaAntesDaVisualizacao = "criacoes"
+                    telaAtual = "visualizacao"
+                },
+                onEditar = { objeto ->
+                    objetoEmEdicao = objeto
+                    telaAntesDaCriacao = "criacoes"
+                    telaAtual = "criacao"
+                },
+                onExcluir = { objeto ->
+                    objetosSalvos.removeAll { it.id == objeto.id }
+                    salvarProjetos(contexto, objetosSalvos)
+                    if (objetoAtual?.id == objeto.id) objetoAtual = null
+                }
+            )
+
+            else -> TelaInicial(
+                onNovoProjeto = { telaAtual = "criacao" },
+                onModelos = { telaAtual = "modelos" },
+                onCriacoes = { telaAtual = "criacoes" }
             )
         }
     }
 }
 
-/* ---------------------------------------------------------
-   RENDERIZADOR OPENGL ES
-   --------------------------------------------------------- */
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
 
-private class Renderizador3D(
-    objeto: Objeto3D
-) : GLSurfaceView.Renderer {
-
-    @Volatile
-    var rotacaoX = 24f
-
-    @Volatile
-    var rotacaoY = -28f
-
-    @Volatile
-    var zoom = 1f
-
-    private val malha = criarMalha(objeto)
-
-    private lateinit var bufferVertices: FloatBuffer
-    private lateinit var bufferCores: FloatBuffer
-
-    private var programa = 0
-    private var localPosicao = 0
-    private var localCor = 0
-    private var localMatriz = 0
-
-    private val matrizModelo = FloatArray(16)
-    private val matrizVista = FloatArray(16)
-    private val matrizProjecao = FloatArray(16)
-    private val matrizTemporaria = FloatArray(16)
-    private val matrizFinal = FloatArray(16)
-
-    override fun onSurfaceCreated(
-        gl: GL10?,
-        config: EGLConfig?
-    ) {
-        GLES20.glClearColor(
-            0.035f,
-            0.055f,
-            0.085f,
-            1f
-        )
-
-        GLES20.glEnable(GLES20.GL_DEPTH_TEST)
-        GLES20.glDepthFunc(GLES20.GL_LEQUAL)
-
-        bufferVertices = criarBuffer(malha.vertices)
-        bufferCores = criarBuffer(malha.cores)
-
-        programa = criarPrograma(
-            CODIGO_VERTEX,
-            CODIGO_FRAGMENT
-        )
-
-        localPosicao = GLES20.glGetAttribLocation(
-            programa,
-            "aPosition"
-        )
-
-        localCor = GLES20.glGetAttribLocation(
-            programa,
-            "aColor"
-        )
-
-        localMatriz = GLES20.glGetUniformLocation(
-            programa,
-            "uMVPMatrix"
+        setContent(
+            content = {
+                MaterialTheme(
+                    colorScheme = darkColorScheme(
+                        primary = Destaque,
+                        onPrimary = Fundo,
+                        secondary = Laranja,
+                        background = Fundo,
+                        surface = Cartao,
+                        onSurface = Texto
+                    ),
+                    content = {
+                        TelaPrincipal()
+                    }
+                )
+            }
         )
     }
+}
 
-    override fun onSurfaceChanged(
-        gl: GL10?,
-        width: Int,
-        height: Int
-    ) {
+/* EXPORTACAO STL ASCII: cubos e cilindros */
+private data class PontoSTL(val x: Float, val y: Float, val z: Float)
+private data class TrianguloSTL(val a: PontoSTL, val b: PontoSTL, val c: PontoSTL)
+
+private fun gerarStlAscii(objeto: Objeto3D): String {
+    val triangulos = mutableListOf<TrianguloSTL>()
+    val meioX = objeto.largura / 2f
+    val meioY = objeto.altura / 2f
+    val meioZ = objeto.profundidade / 2f
+
+    fun adicionarFace(a: PontoSTL, b: PontoSTL, c: PontoSTL, d: PontoSTL) {
+        triangulos += TrianguloSTL(a, b, c)
+        triangulos += TrianguloSTL(a, c, d)
+    }
+
+    when (objeto.tipo) {
+        "Cilindro" -> {
+            val segmentos = 64
+            val centroSuperior = PontoSTL(0f, meioY, 0f)
+            val centroInferior = PontoSTL(0f, -meioY, 0f)
+            for (i in 0 until segmentos) {
+                val angulo1 = (2.0 * Math.PI * i / segmentos).toFloat()
+                val angulo2 = (2.0 * Math.PI * (i + 1) / segmentos).toFloat()
+                val baixo1 = PontoSTL(meioX * cos(angulo1), -meioY, meioZ * sin(angulo1))
+                val baixo2 = PontoSTL(meioX * cos(angulo2), -meioY, meioZ * sin(angulo2))
+                val cima1 = PontoSTL(meioX * cos(angulo1), meioY, meioZ * sin(angulo1))
+                val cima2 = PontoSTL(meioX * cos(angulo2), meioY, meioZ * sin(angulo2))
+
+                // Parede lateral, tampa superior e tampa inferior.
+                triangulos += TrianguloSTL(baixo1, cima1, cima2)
+                triangulos += TrianguloSTL(baixo1, cima2, baixo2)
+                triangulos += TrianguloSTL(centroSuperior, cima2, cima1)
+                triangulos += TrianguloSTL(centroInferior, baixo1, baixo2)
+            }
+        }
+
+        else -> {
+            val x = meioX
+            val y = meioY
+            val z = meioZ
+            // Seis faces fechadas, com normais voltadas para fora.
+            adicionarFace(PontoSTL(-x, -y, z), PontoSTL(x, -y, z), PontoSTL(x, y, z), PontoSTL(-x, y, z))
+            adicionarFace(PontoSTL(x, -y, -z), PontoSTL(-x, -y, -z), PontoSTL(-x, y, -z), PontoSTL(x, y, -z))
+            adicionarFace(PontoSTL(x, -y, z), PontoSTL(x, -y, -z), PontoSTL(x, y, -z), PontoSTL(x, y, z))
+            adicionarFace(PontoSTL(-x, -y, -z), PontoSTL(-x, -y, z), PontoSTL(-x, y, z), PontoSTL(-x, y, -z))
+            adicionarFace(PontoSTL(-x, y, z), PontoSTL(x, y, z), PontoSTL(x, y, -z), PontoSTL(-x, y, -z))
+            adicionarFace(PontoSTL(-x, -y, -z), PontoSTL(x, -y, -z), PontoSTL(x, -y, z), PontoSTL(-x, -y, z))
+        }
+    }
+
+    fun normal(triangulo: TrianguloSTL): PontoSTL {
+        val ux = triangulo.b.x - triangulo.a.x
+        val uy = triangulo.b.y - triangulo.a.y
+        val uz = triangulo.b.z - triangulo.a.z
+        val vx = triangulo.c.x - triangulo.a.x
+        val vy = triangulo.c.y - triangulo.a.y
+        val vz = triangulo.c.z - triangulo.a.z
+        val nx = uy * vz - uz * vy
+        val ny = uz * vx - ux * vz
+        val nz = ux * vy - uy * vx
+        val comprimento = kotlin.math.sqrt(nx * nx + ny * ny + nz * nz)
+        if (comprimento <= 0.000001f) return PontoSTL(0f, 0f, 0f)
+        return PontoSTL(nx / comprimento, ny / comprimento, nz / comprimento)
+    }
+
+    fun Float.stlNumero(): String = String.format(Locale.US, "%.6f", this)
+    val nomeSolido = objeto.nome.replace(Regex("[^A-Za-z0-9_-]"), "_").ifBlank { "modelo_3d" }
+
+    return buildString {
+        appendLine("solid $nomeSolido")
+        triangulos.forEach { triangulo ->
+            val n = normal(triangulo)
+            appendLine("  facet normal ${n.x.stlNumero()} ${n.y.stlNumero()} ${n.z.stlNumero()}")
+            appendLine("    outer loop")
+            appendLine("      vertex ${triangulo.a.x.stlNumero()} ${triangulo.a.y.stlNumero()} ${triangulo.a.z.stlNumero()}")
+            appendLine("      vertex ${triangulo.b.x.stlNumero()} ${triangulo.b.y.stlNumero()} ${triangulo.b.z.stlNumero()}")
+            appendLine("      vertex ${triangulo.c.x.stlNumero()} ${triangulo.c.y.stlNumero()} ${triangulo.c.z.stlNumero()}")
+            appendLine("    endloop")
+            appendLine("  endfacet")
+        }
+        appendLine("endsolid $nomeSolido")
+    }
+}
+
+/* CONTROLE DO VISUALIZADOR OPENGL */
+private class Visualizador3D(context: Context) : GLSurfaceView(context) {
+    private val renderizador = Renderizador3D()
+    private var toqueX = 0f
+    private var toqueY = 0f
+    private var distanciaAnterior = 0f
+
+    init {
+        setEGLContextClientVersion(2)
+        setRenderer(renderizador)
+        renderMode = RENDERMODE_CONTINUOUSLY
+    }
+
+    fun definirObjeto(objeto: Objeto3D) {
+        renderizador.definirObjeto(objeto)
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                toqueX = event.x
+                toqueY = event.y
+                return true
+            }
+
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                if (event.pointerCount >= 2) {
+                    distanciaAnterior = calcularDistancia(event)
+                }
+                return true
+            }
+
+            MotionEvent.ACTION_MOVE -> {
+                if (event.pointerCount >= 2) {
+                    val novaDistancia = calcularDistancia(event)
+                    if (distanciaAnterior > 0f && novaDistancia > 0f) {
+                        renderizador.ajustarZoom(distanciaAnterior / novaDistancia)
+                    }
+                    distanciaAnterior = novaDistancia
+                } else {
+                    val deltaX = event.x - toqueX
+                    val deltaY = event.y - toqueY
+                    renderizador.girar(deltaX, deltaY)
+                    toqueX = event.x
+                    toqueY = event.y
+                }
+                return true
+            }
+
+            MotionEvent.ACTION_POINTER_UP -> {
+                distanciaAnterior = 0f
+                return true
+            }
+
+            MotionEvent.ACTION_UP,
+            MotionEvent.ACTION_CANCEL -> {
+                distanciaAnterior = 0f
+                return true
+            }
+        }
+        return true
+    }
+
+    private fun calcularDistancia(event: MotionEvent): Float {
+        if (event.pointerCount < 2) return 0f
+        val deltaX = event.getX(0) - event.getX(1)
+        val deltaY = event.getY(0) - event.getY(1)
+        return sqrt((deltaX * deltaX + deltaY * deltaY).toDouble()).toFloat()
+    }
+}
+
+/* RENDERIZADOR 3D */
+private class Renderizador3D : GLSurfaceView.Renderer {
+    @Volatile
+    private var objeto = Objeto3D("Cubo", "Cubo", 20f, 20f, 20f)
+
+    @Volatile
+    private var geometriaAtualizada = true
+
+    @Volatile
+    private var rotacaoX = -20f
+
+    @Volatile
+    private var rotacaoY = 25f
+
+    @Volatile
+    private var zoom = 3.2f
+
+    private var programa = 0
+    private var bufferVertices: FloatBuffer? = null
+    private var quantidadeVertices = 0
+
+    private val matrizProjecao = FloatArray(16)
+    private val matrizModelo = FloatArray(16)
+    private val matrizCamera = FloatArray(16)
+    private val matrizMvp = FloatArray(16)
+
+    fun definirObjeto(novoObjeto: Objeto3D) {
+        objeto = novoObjeto
+        geometriaAtualizada = true
+    }
+
+    fun girar(deltaX: Float, deltaY: Float) {
+        rotacaoY += deltaX * 0.6f
+        rotacaoX = (rotacaoX + deltaY * 0.6f).coerceIn(-89f, 89f)
+    }
+
+    fun ajustarZoom(fator: Float) {
+        zoom = (zoom * fator).coerceIn(1.5f, 8f)
+    }
+
+    override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
+        GLES20.glClearColor(0.055f, 0.10f, 0.16f, 1f)
+        GLES20.glEnable(GLES20.GL_DEPTH_TEST)
+        GLES20.glEnable(GLES20.GL_CULL_FACE)
+        GLES20.glCullFace(GLES20.GL_BACK)
+        programa = criarPrograma(VERTEX_SHADER, FRAGMENT_SHADER)
+    }
+
+    override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
+        val larguraSegura = width.coerceAtLeast(1)
         val alturaSegura = height.coerceAtLeast(1)
-
-        GLES20.glViewport(
-            0,
-            0,
-            width,
-            alturaSegura
-        )
-
-        val proporcao = width.toFloat() / alturaSegura.toFloat()
-
+        GLES20.glViewport(0, 0, larguraSegura, alturaSegura)
         Matrix.perspectiveM(
             matrizProjecao,
             0,
-            45f,
-            proporcao,
+            42f,
+            larguraSegura.toFloat() / alturaSegura.toFloat(),
             0.1f,
             100f
         )
     }
 
     override fun onDrawFrame(gl: GL10?) {
-        GLES20.glClear(
-            GLES20.GL_COLOR_BUFFER_BIT or
-                GLES20.GL_DEPTH_BUFFER_BIT
-        )
-
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
         if (programa == 0) return
 
+        if (geometriaAtualizada || bufferVertices == null) {
+            // Ponto de extensão: novas geometrias devem ser adicionadas neste when.
+            val vertices = when (objeto.tipo) {
+                "Cilindro" -> criarCilindro()
+                else -> criarCubo()
+            }
+
+            quantidadeVertices = vertices.size / 6
+            bufferVertices = ByteBuffer
+                .allocateDirect(vertices.size * 4)
+                .order(ByteOrder.nativeOrder())
+                .asFloatBuffer()
+                .apply {
+                    put(vertices)
+                    position(0)
+                }
+            geometriaAtualizada = false
+        }
+
+        val maxDimensao = maxOf(
+            objeto.largura,
+            objeto.profundidade,
+            objeto.altura
+        ).coerceAtLeast(1f)
+
         Matrix.setIdentityM(matrizModelo, 0)
-
-        Matrix.rotateM(
-            matrizModelo,
-            0,
-            rotacaoX,
-            1f,
-            0f,
-            0f
-        )
-
-        Matrix.rotateM(
-            matrizModelo,
-            0,
-            rotacaoY,
-            0f,
-            1f,
-            0f
-        )
-
-        val escala = zoom.coerceIn(0.55f, 3f)
-
+        Matrix.rotateM(matrizModelo, 0, rotacaoX, 1f, 0f, 0f)
+        Matrix.rotateM(matrizModelo, 0, rotacaoY, 0f, 1f, 0f)
         Matrix.scaleM(
             matrizModelo,
             0,
-            escala,
-            escala,
-            escala
+            (objeto.largura / maxDimensao) * 2f,
+            (objeto.altura / maxDimensao) * 2f,
+            (objeto.profundidade / maxDimensao) * 2f
         )
 
         Matrix.setLookAtM(
-            matrizVista,
+            matrizCamera,
             0,
-            0f, 0f, 4.2f,
+            0f, 0f, zoom,
             0f, 0f, 0f,
             0f, 1f, 0f
         )
-
-        Matrix.multiplyMM(
-            matrizTemporaria,
-            0,
-            matrizVista,
-            0,
-            matrizModelo,
-            0
-        )
-
-        Matrix.multiplyMM(
-            matrizFinal,
-            0,
-            matrizProjecao,
-            0,
-            matrizTemporaria,
-            0
-        )
+        Matrix.multiplyMM(matrizMvp, 0, matrizCamera, 0, matrizModelo, 0)
+        Matrix.multiplyMM(matrizMvp, 0, matrizProjecao, 0, matrizMvp, 0)
 
         GLES20.glUseProgram(programa)
+        val posicao = GLES20.glGetAttribLocation(programa, "aPosition")
+        val normal = GLES20.glGetAttribLocation(programa, "aNormal")
+        val localMvp = GLES20.glGetUniformLocation(programa, "uMVP")
+        val localCor = GLES20.glGetUniformLocation(programa, "uColor")
 
-        bufferVertices.position(0)
-        bufferCores.position(0)
+        GLES20.glUniformMatrix4fv(localMvp, 1, false, matrizMvp, 0)
+        GLES20.glUniform4f(localCor, 0.0f, 0.78f, 0.96f, 1f)
 
-        GLES20.glEnableVertexAttribArray(localPosicao)
-        GLES20.glEnableVertexAttribArray(localCor)
-
+        val dados = bufferVertices ?: return
+        dados.position(0)
+        GLES20.glEnableVertexAttribArray(posicao)
         GLES20.glVertexAttribPointer(
-            localPosicao,
-            3,
-            GLES20.GL_FLOAT,
-            false,
-            0,
-            bufferVertices
+            posicao, 3, GLES20.GL_FLOAT, false, 24, dados
         )
 
+        dados.position(3)
+        GLES20.glEnableVertexAttribArray(normal)
         GLES20.glVertexAttribPointer(
-            localCor,
-            4,
-            GLES20.GL_FLOAT,
-            false,
-            0,
-            bufferCores
+            normal, 3, GLES20.GL_FLOAT, false, 24, dados
         )
 
-        GLES20.glUniformMatrix4fv(
-            localMatriz,
-            1,
-            false,
-            matrizFinal,
-            0
-        )
-
-        GLES20.glDrawArrays(
-            GLES20.GL_TRIANGLES,
-            0,
-            malha.vertices.size / 3
-        )
-
-        GLES20.glDisableVertexAttribArray(localPosicao)
-        GLES20.glDisableVertexAttribArray(localCor)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, quantidadeVertices)
+        GLES20.glDisableVertexAttribArray(posicao)
+        GLES20.glDisableVertexAttribArray(normal)
     }
 
-    private fun criarBuffer(dados: FloatArray): FloatBuffer {
-        val buffer = ByteBuffer
-            .allocateDirect(dados.size * 4)
-            .order(ByteOrder.nativeOrder())
-            .asFloatBuffer()
+    private fun criarCubo(): FloatArray {
+        val resultado = ArrayList<Float>()
 
-        buffer.put(dados)
-        buffer.position(0)
-
-        return buffer
-    }
-
-    private fun criarPrograma(
-        codigoVertex: String,
-        codigoFragment: String
-    ): Int {
-        val vertex = compilarShader(
-            GLES20.GL_VERTEX_SHADER,
-            codigoVertex
-        )
-
-        val fragment = compilarShader(
-            GLES20.GL_FRAGMENT_SHADER,
-            codigoFragment
-        )
-
-        val programaNovo = GLES20.glCreateProgram()
-
-        GLES20.glAttachShader(programaNovo, vertex)
-        GLES20.glAttachShader(programaNovo, fragment)
-        GLES20.glLinkProgram(programaNovo)
-
-        val status = IntArray(1)
-
-        GLES20.glGetProgramiv(
-            programaNovo,
-            GLES20.GL_LINK_STATUS,
-            status,
-            0
-        )
-
-        GLES20.glDeleteShader(vertex)
-        GLES20.glDeleteShader(fragment)
-
-        if (status[0] == 0) {
-            val mensagem = GLES20.glGetProgramInfoLog(programaNovo)
-            GLES20.glDeleteProgram(programaNovo)
-            throw IllegalStateException(
-                "Falha ao vincular programa OpenGL: $mensagem"
-            )
+        fun face(nx: Float, ny: Float, nz: Float, pontos: FloatArray) {
+            val triangulos = intArrayOf(0, 1, 2, 0, 2, 3)
+            for (indice in triangulos) {
+                val base = indice * 3
+                resultado.add(pontos[base])
+                resultado.add(pontos[base + 1])
+                resultado.add(pontos[base + 2])
+                resultado.add(nx)
+                resultado.add(ny)
+                resultado.add(nz)
+            }
         }
 
-        return programaNovo
+        face(0f, 0f, 1f, floatArrayOf(-0.5f, -0.5f, 0.5f, 0.5f, -0.5f, 0.5f, 0.5f, 0.5f, 0.5f, -0.5f, 0.5f, 0.5f))
+        face(0f, 0f, -1f, floatArrayOf(0.5f, -0.5f, -0.5f, -0.5f, -0.5f, -0.5f, -0.5f, 0.5f, -0.5f, 0.5f, 0.5f, -0.5f))
+        face(1f, 0f, 0f, floatArrayOf(0.5f, -0.5f, 0.5f, 0.5f, -0.5f, -0.5f, 0.5f, 0.5f, -0.5f, 0.5f, 0.5f, 0.5f))
+        face(-1f, 0f, 0f, floatArrayOf(-0.5f, -0.5f, -0.5f, -0.5f, -0.5f, 0.5f, -0.5f, 0.5f, 0.5f, -0.5f, 0.5f, -0.5f))
+        face(0f, 1f, 0f, floatArrayOf(-0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, -0.5f, -0.5f, 0.5f, -0.5f))
+        face(0f, -1f, 0f, floatArrayOf(-0.5f, -0.5f, -0.5f, 0.5f, -0.5f, -0.5f, 0.5f, -0.5f, 0.5f, -0.5f, -0.5f, 0.5f))
+
+        return resultado.toFloatArray()
     }
 
-    private fun compilarShader(
-        tipo: Int,
-        codigo: String
-    ): Int {
-        val shader = GLES20.glCreateShader(tipo)
+    private fun criarCilindro(): FloatArray {
+        val resultado = ArrayList<Float>()
+        val segmentos = 48
 
-        GLES20.glShaderSource(shader, codigo)
+        fun vertice(
+            x: Float, y: Float, z: Float,
+            nx: Float, ny: Float, nz: Float
+        ) {
+            resultado.add(x)
+            resultado.add(y)
+            resultado.add(z)
+            resultado.add(nx)
+            resultado.add(ny)
+            resultado.add(nz)
+        }
+
+        for (i in 0 until segmentos) {
+            val angulo1 = (2.0 * Math.PI * i / segmentos).toFloat()
+            val angulo2 = (2.0 * Math.PI * (i + 1) / segmentos).toFloat()
+            val x1 = 0.5f * cos(angulo1)
+            val z1 = 0.5f * sin(angulo1)
+            val x2 = 0.5f * cos(angulo2)
+            val z2 = 0.5f * sin(angulo2)
+
+            // Parede lateral
+            vertice(x1, -0.5f, z1, cos(angulo1), 0f, sin(angulo1))
+            vertice(x2, -0.5f, z2, cos(angulo2), 0f, sin(angulo2))
+            vertice(x2, 0.5f, z2, cos(angulo2), 0f, sin(angulo2))
+
+            vertice(x1, -0.5f, z1, cos(angulo1), 0f, sin(angulo1))
+            vertice(x2, 0.5f, z2, cos(angulo2), 0f, sin(angulo2))
+            vertice(x1, 0.5f, z1, cos(angulo1), 0f, sin(angulo1))
+
+            // Tampa superior
+            vertice(0f, 0.5f, 0f, 0f, 1f, 0f)
+            vertice(x1, 0.5f, z1, 0f, 1f, 0f)
+            vertice(x2, 0.5f, z2, 0f, 1f, 0f)
+
+            // Tampa inferior
+            vertice(0f, -0.5f, 0f, 0f, -1f, 0f)
+            vertice(x2, -0.5f, z2, 0f, -1f, 0f)
+            vertice(x1, -0.5f, z1, 0f, -1f, 0f)
+        }
+
+        return resultado.toFloatArray()
+    }
+
+    private fun criarPrograma(vertexSource: String, fragmentSource: String): Int {
+        val vertexShader = compilarShader(GLES20.GL_VERTEX_SHADER, vertexSource)
+        val fragmentShader = compilarShader(GLES20.GL_FRAGMENT_SHADER, fragmentSource)
+        val programaGl = GLES20.glCreateProgram()
+
+        GLES20.glAttachShader(programaGl, vertexShader)
+        GLES20.glAttachShader(programaGl, fragmentShader)
+        GLES20.glLinkProgram(programaGl)
+
+        val status = IntArray(1)
+        GLES20.glGetProgramiv(programaGl, GLES20.GL_LINK_STATUS, status, 0)
+        if (status[0] == 0) {
+            val log = GLES20.glGetProgramInfoLog(programaGl)
+            GLES20.glDeleteProgram(programaGl)
+            throw RuntimeException("Falha ao vincular shaders: $log")
+        }
+
+        GLES20.glDeleteShader(vertexShader)
+        GLES20.glDeleteShader(fragmentShader)
+        return programaGl
+    }
+
+    private fun compilarShader(tipo: Int, source: String): Int {
+        val shader = GLES20.glCreateShader(tipo)
+        GLES20.glShaderSource(shader, source)
         GLES20.glCompileShader(shader)
 
         val status = IntArray(1)
-
-        GLES20.glGetShaderiv(
-            shader,
-            GLES20.GL_COMPILE_STATUS,
-            status,
-            0
-        )
-
+        GLES20.glGetShaderiv(shader, GLES20.GL_COMPILE_STATUS, status, 0)
         if (status[0] == 0) {
-            val mensagem = GLES20.glGetShaderInfoLog(shader)
+            val log = GLES20.glGetShaderInfoLog(shader)
             GLES20.glDeleteShader(shader)
-            throw IllegalStateException(
-                "Falha ao compilar shader OpenGL: $mensagem"
-            )
+            throw RuntimeException("Falha ao compilar shader: $log")
         }
-
         return shader
     }
 
     companion object {
-        private const val CODIGO_VERTEX = """
-            attribute vec4 aPosition;
-            attribute vec4 aColor;
-            uniform mat4 uMVPMatrix;
-            varying vec4 vColor;
-
+        private const val VERTEX_SHADER = """
+            attribute vec3 aPosition;
+            attribute vec3 aNormal;
+            uniform mat4 uMVP;
+            varying float vLight;
             void main() {
-                gl_Position = uMVPMatrix * aPosition;
-                vColor = aColor;
+                gl_Position = uMVP * vec4(aPosition, 1.0);
+                vec3 lightDirection = normalize(vec3(0.4, 0.8, 0.7));
+                vLight = 0.35 + 0.65 * max(dot(normalize(aNormal), lightDirection), 0.0);
             }
         """
 
-        private const val CODIGO_FRAGMENT = """
+        private const val FRAGMENT_SHADER = """
             precision mediump float;
-            varying vec4 vColor;
-
+            uniform vec4 uColor;
+            varying float vLight;
             void main() {
-                gl_FragColor = vColor;
+                gl_FragColor = vec4(uColor.rgb * vLight, uColor.a);
             }
         """
     }
 }
 
-/* ---------------------------------------------------------
-   TELA 3D COM CONTROLE DE TOQUE
-   --------------------------------------------------------- */
-
-private class VisualizadorGL(
-    context: Context,
-    objeto: Objeto3D
-) : GLSurfaceView(context) {
-
-    private val renderizador = Renderizador3D(objeto)
-
-    private var ultimoX = 0f
-    private var ultimoY = 0f
-    private var ultimaDistancia = 0f
-
-    init {
-        setEGLContextClientVersion(2)
-        setRenderer(renderizador)
-        renderMode = RENDERMODE_CONTINUOUSLY
-        preserveEGLContextOnPause = true
-    }
-
-    override fun onTouchEvent(event: MotionEvent): Boolean {
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                ultimoX = event.x
-                ultimoY = event.y
-                ultimaDistancia = 0f
-            }
-
-            MotionEvent.ACTION_POINTER_DOWN -> {
-                ultimaDistancia = calcularDistancia(event)
-            }
-
-            MotionEvent.ACTION_MOVE -> {
-                if (event.pointerCount >= 2) {
-                    val distanciaAtual = calcularDistancia(event)
-
-                    if (ultimaDistancia > 1f && distanciaAtual > 1f) {
-                        val fator = distanciaAtual / ultimaDistancia
-
-                        renderizador.zoom = (
-                            renderizador.zoom * fator
-                        ).coerceIn(0.55f, 3f)
-                    }
-
-                    ultimaDistancia = distanciaAtual
-                } else {
-                    val diferencaX = event.x - ultimoX
-                    val diferencaY = event.y - ultimoY
-
-                    renderizador.rotacaoY += diferencaX * 0.6f
-
-                    renderizador.rotacaoX = (
-                        renderizador.rotacaoX + diferencaY * 0.6f
-                    ).coerceIn(-85f, 85f)
-
-                    ultimoX = event.x
-                    ultimoY = event.y
-                }
-            }
-
-            MotionEvent.ACTION_POINTER_UP -> {
-                ultimaDistancia = 0f
-
-                val indice = if (event.actionIndex == 0) 1 else 0
-
-                if (indice < event.pointerCount) {
-                    ultimoX = event.getX(indice)
-                    ultimoY = event.getY(indice)
-                }
-            }
-
-            MotionEvent.ACTION_UP -> {
-                ultimaDistancia = 0f
-                performClick()
-            }
-
-            MotionEvent.ACTION_CANCEL -> {
-                ultimaDistancia = 0f
-            }
-        }
-
-        return true
-    }
-
-    override fun performClick(): Boolean {
-        super.performClick()
-        return true
-    }
-
-    private fun calcularDistancia(event: MotionEvent): Float {
-        if (event.pointerCount < 2) return 0f
-
-        val diferencaX = event.getX(0) - event.getX(1)
-        val diferencaY = event.getY(0) - event.getY(1)
-
-        return sqrt(
-            diferencaX * diferencaX +
-                diferencaY * diferencaY
-        )
-    }
-}
