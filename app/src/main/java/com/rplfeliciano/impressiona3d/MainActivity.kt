@@ -762,4 +762,528 @@ private fun criarCubo(
 
     construtor.quadrilatero(
         trasA, frenteA, frenteD, trasD,
-        corObjet
+        corObjeto(0.72f)
+    )
+
+    construtor.quadrilatero(
+        frenteD, frenteC, trasC, trasD,
+        corObjeto(1.08f)
+    )
+
+    construtor.quadrilatero(
+        trasA, trasB, frenteB, frenteA,
+        corObjeto(0.55f)
+    )
+}
+
+private fun criarCilindro(
+    construtor: ConstrutorMalha,
+    rx: Float,
+    ry: Float,
+    rz: Float
+) {
+    val segmentos = 48
+    val centroTopo = floatArrayOf(0f, ry, 0f)
+    val centroBase = floatArrayOf(0f, -ry, 0f)
+
+    for (i in 0 until segmentos) {
+        val angulo1 = i.toDouble() / segmentos * 2.0 * PI
+        val angulo2 = (i + 1).toDouble() / segmentos * 2.0 * PI
+
+        val x1 = cos(angulo1).toFloat()
+        val z1 = sin(angulo1).toFloat()
+        val x2 = cos(angulo2).toFloat()
+        val z2 = sin(angulo2).toFloat()
+
+        val base1 = floatArrayOf(rx * x1, -ry, rz * z1)
+        val topo1 = floatArrayOf(rx * x1, ry, rz * z1)
+        val base2 = floatArrayOf(rx * x2, -ry, rz * z2)
+        val topo2 = floatArrayOf(rx * x2, ry, rz * z2)
+
+        val intensidade = 0.68f + (i % 8) * 0.045f
+
+        construtor.quadrilatero(
+            base1,
+            base2,
+            topo2,
+            topo1,
+            corObjeto(intensidade)
+        )
+
+        construtor.triangulo(
+            centroTopo,
+            topo1,
+            topo2,
+            corObjeto(1.08f)
+        )
+
+        construtor.triangulo(
+            centroBase,
+            base2,
+            base1,
+            corObjeto(0.52f)
+        )
+    }
+}
+
+private fun criarEsfera(
+    construtor: ConstrutorMalha,
+    rx: Float,
+    ry: Float,
+    rz: Float
+) {
+    val faixas = 24
+    val segmentos = 36
+
+    fun ponto(latitude: Double, longitude: Double): FloatArray {
+        val cosLat = cos(latitude).toFloat()
+
+        return floatArrayOf(
+            rx * cosLat * cos(longitude).toFloat(),
+            ry * sin(latitude).toFloat(),
+            rz * cosLat * sin(longitude).toFloat()
+        )
+    }
+
+    for (i in 0 until faixas) {
+        val latitude1 = -PI / 2.0 + (i.toDouble() / faixas) * PI
+        val latitude2 = -PI / 2.0 + ((i + 1).toDouble() / faixas) * PI
+
+        for (j in 0 until segmentos) {
+            val longitude1 = (j.toDouble() / segmentos) * 2.0 * PI
+            val longitude2 = ((j + 1).toDouble() / segmentos) * 2.0 * PI
+
+            val p1 = ponto(latitude1, longitude1)
+            val p2 = ponto(latitude2, longitude1)
+            val p3 = ponto(latitude2, longitude2)
+            val p4 = ponto(latitude1, longitude2)
+
+            val intensidade = 0.72f + (i.toFloat() / faixas) * 0.3f
+
+            construtor.quadrilatero(
+                p1,
+                p2,
+                p3,
+                p4,
+                corObjeto(intensidade)
+            )
+        }
+    }
+}
+
+/* ---------------------------------------------------------
+   RENDERIZADOR OPENGL ES
+   --------------------------------------------------------- */
+
+private class Renderizador3D(
+    objeto: Objeto3D
+) : GLSurfaceView.Renderer {
+
+    @Volatile
+    var rotacaoX = 24f
+
+    @Volatile
+    var rotacaoY = -28f
+
+    @Volatile
+    var zoom = 1f
+
+    private val malha = criarMalha(objeto)
+
+    private lateinit var bufferVertices: FloatBuffer
+    private lateinit var bufferCores: FloatBuffer
+
+    private var programa = 0
+    private var localPosicao = 0
+    private var localCor = 0
+    private var localMatriz = 0
+
+    private val matrizModelo = FloatArray(16)
+    private val matrizVista = FloatArray(16)
+    private val matrizProjecao = FloatArray(16)
+    private val matrizTemporaria = FloatArray(16)
+    private val matrizFinal = FloatArray(16)
+
+    override fun onSurfaceCreated(
+        gl: GL10?,
+        config: EGLConfig?
+    ) {
+        GLES20.glClearColor(
+            0.035f,
+            0.055f,
+            0.085f,
+            1f
+        )
+
+        GLES20.glEnable(GLES20.GL_DEPTH_TEST)
+        GLES20.glDepthFunc(GLES20.GL_LEQUAL)
+
+        bufferVertices = criarBuffer(malha.vertices)
+        bufferCores = criarBuffer(malha.cores)
+
+        programa = criarPrograma(
+            CODIGO_VERTEX,
+            CODIGO_FRAGMENT
+        )
+
+        localPosicao = GLES20.glGetAttribLocation(
+            programa,
+            "aPosition"
+        )
+
+        localCor = GLES20.glGetAttribLocation(
+            programa,
+            "aColor"
+        )
+
+        localMatriz = GLES20.glGetUniformLocation(
+            programa,
+            "uMVPMatrix"
+        )
+    }
+
+    override fun onSurfaceChanged(
+        gl: GL10?,
+        width: Int,
+        height: Int
+    ) {
+        val alturaSegura = height.coerceAtLeast(1)
+
+        GLES20.glViewport(
+            0,
+            0,
+            width,
+            alturaSegura
+        )
+
+        val proporcao = width.toFloat() / alturaSegura.toFloat()
+
+        Matrix.perspectiveM(
+            matrizProjecao,
+            0,
+            45f,
+            proporcao,
+            0.1f,
+            100f
+        )
+    }
+
+    override fun onDrawFrame(gl: GL10?) {
+        GLES20.glClear(
+            GLES20.GL_COLOR_BUFFER_BIT or
+                GLES20.GL_DEPTH_BUFFER_BIT
+        )
+
+        if (programa == 0) return
+
+        Matrix.setIdentityM(matrizModelo, 0)
+
+        Matrix.rotateM(
+            matrizModelo,
+            0,
+            rotacaoX,
+            1f,
+            0f,
+            0f
+        )
+
+        Matrix.rotateM(
+            matrizModelo,
+            0,
+            rotacaoY,
+            0f,
+            1f,
+            0f
+        )
+
+        val escala = zoom.coerceIn(0.55f, 3f)
+
+        Matrix.scaleM(
+            matrizModelo,
+            0,
+            escala,
+            escala,
+            escala
+        )
+
+        Matrix.setLookAtM(
+            matrizVista,
+            0,
+            0f, 0f, 4.2f,
+            0f, 0f, 0f,
+            0f, 1f, 0f
+        )
+
+        Matrix.multiplyMM(
+            matrizTemporaria,
+            0,
+            matrizVista,
+            0,
+            matrizModelo,
+            0
+        )
+
+        Matrix.multiplyMM(
+            matrizFinal,
+            0,
+            matrizProjecao,
+            0,
+            matrizTemporaria,
+            0
+        )
+
+        GLES20.glUseProgram(programa)
+
+        bufferVertices.position(0)
+        bufferCores.position(0)
+
+        GLES20.glEnableVertexAttribArray(localPosicao)
+        GLES20.glEnableVertexAttribArray(localCor)
+
+        GLES20.glVertexAttribPointer(
+            localPosicao,
+            3,
+            GLES20.GL_FLOAT,
+            false,
+            0,
+            bufferVertices
+        )
+
+        GLES20.glVertexAttribPointer(
+            localCor,
+            4,
+            GLES20.GL_FLOAT,
+            false,
+            0,
+            bufferCores
+        )
+
+        GLES20.glUniformMatrix4fv(
+            localMatriz,
+            1,
+            false,
+            matrizFinal,
+            0
+        )
+
+        GLES20.glDrawArrays(
+            GLES20.GL_TRIANGLES,
+            0,
+            malha.vertices.size / 3
+        )
+
+        GLES20.glDisableVertexAttribArray(localPosicao)
+        GLES20.glDisableVertexAttribArray(localCor)
+    }
+
+    private fun criarBuffer(dados: FloatArray): FloatBuffer {
+        val buffer = ByteBuffer
+            .allocateDirect(dados.size * 4)
+            .order(ByteOrder.nativeOrder())
+            .asFloatBuffer()
+
+        buffer.put(dados)
+        buffer.position(0)
+
+        return buffer
+    }
+
+    private fun criarPrograma(
+        codigoVertex: String,
+        codigoFragment: String
+    ): Int {
+        val vertex = compilarShader(
+            GLES20.GL_VERTEX_SHADER,
+            codigoVertex
+        )
+
+        val fragment = compilarShader(
+            GLES20.GL_FRAGMENT_SHADER,
+            codigoFragment
+        )
+
+        val programaNovo = GLES20.glCreateProgram()
+
+        GLES20.glAttachShader(programaNovo, vertex)
+        GLES20.glAttachShader(programaNovo, fragment)
+        GLES20.glLinkProgram(programaNovo)
+
+        val status = IntArray(1)
+
+        GLES20.glGetProgramiv(
+            programaNovo,
+            GLES20.GL_LINK_STATUS,
+            status,
+            0
+        )
+
+        GLES20.glDeleteShader(vertex)
+        GLES20.glDeleteShader(fragment)
+
+        if (status[0] == 0) {
+            val mensagem = GLES20.glGetProgramInfoLog(programaNovo)
+            GLES20.glDeleteProgram(programaNovo)
+            throw IllegalStateException(
+                "Falha ao vincular programa OpenGL: $mensagem"
+            )
+        }
+
+        return programaNovo
+    }
+
+    private fun compilarShader(
+        tipo: Int,
+        codigo: String
+    ): Int {
+        val shader = GLES20.glCreateShader(tipo)
+
+        GLES20.glShaderSource(shader, codigo)
+        GLES20.glCompileShader(shader)
+
+        val status = IntArray(1)
+
+        GLES20.glGetShaderiv(
+            shader,
+            GLES20.GL_COMPILE_STATUS,
+            status,
+            0
+        )
+
+        if (status[0] == 0) {
+            val mensagem = GLES20.glGetShaderInfoLog(shader)
+            GLES20.glDeleteShader(shader)
+            throw IllegalStateException(
+                "Falha ao compilar shader OpenGL: $mensagem"
+            )
+        }
+
+        return shader
+    }
+
+    companion object {
+        private const val CODIGO_VERTEX = """
+            attribute vec4 aPosition;
+            attribute vec4 aColor;
+            uniform mat4 uMVPMatrix;
+            varying vec4 vColor;
+
+            void main() {
+                gl_Position = uMVPMatrix * aPosition;
+                vColor = aColor;
+            }
+        """
+
+        private const val CODIGO_FRAGMENT = """
+            precision mediump float;
+            varying vec4 vColor;
+
+            void main() {
+                gl_FragColor = vColor;
+            }
+        """
+    }
+}
+
+/* ---------------------------------------------------------
+   TELA 3D COM CONTROLE DE TOQUE
+   --------------------------------------------------------- */
+
+private class VisualizadorGL(
+    context: Context,
+    objeto: Objeto3D
+) : GLSurfaceView(context) {
+
+    private val renderizador = Renderizador3D(objeto)
+
+    private var ultimoX = 0f
+    private var ultimoY = 0f
+    private var ultimaDistancia = 0f
+
+    init {
+        setEGLContextClientVersion(2)
+        setRenderer(renderizador)
+        renderMode = RENDERMODE_CONTINUOUSLY
+        preserveEGLContextOnPause = true
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                ultimoX = event.x
+                ultimoY = event.y
+                ultimaDistancia = 0f
+            }
+
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                ultimaDistancia = calcularDistancia(event)
+            }
+
+            MotionEvent.ACTION_MOVE -> {
+                if (event.pointerCount >= 2) {
+                    val distanciaAtual = calcularDistancia(event)
+
+                    if (ultimaDistancia > 1f && distanciaAtual > 1f) {
+                        val fator = distanciaAtual / ultimaDistancia
+
+                        renderizador.zoom = (
+                            renderizador.zoom * fator
+                        ).coerceIn(0.55f, 3f)
+                    }
+
+                    ultimaDistancia = distanciaAtual
+                } else {
+                    val diferencaX = event.x - ultimoX
+                    val diferencaY = event.y - ultimoY
+
+                    renderizador.rotacaoY += diferencaX * 0.6f
+
+                    renderizador.rotacaoX = (
+                        renderizador.rotacaoX + diferencaY * 0.6f
+                    ).coerceIn(-85f, 85f)
+
+                    ultimoX = event.x
+                    ultimoY = event.y
+                }
+            }
+
+            MotionEvent.ACTION_POINTER_UP -> {
+                ultimaDistancia = 0f
+
+                val indice = if (event.actionIndex == 0) 1 else 0
+
+                if (indice < event.pointerCount) {
+                    ultimoX = event.getX(indice)
+                    ultimoY = event.getY(indice)
+                }
+            }
+
+            MotionEvent.ACTION_UP -> {
+                ultimaDistancia = 0f
+                performClick()
+            }
+
+            MotionEvent.ACTION_CANCEL -> {
+                ultimaDistancia = 0f
+            }
+        }
+
+        return true
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        return true
+    }
+
+    private fun calcularDistancia(event: MotionEvent): Float {
+        if (event.pointerCount < 2) return 0f
+
+        val diferencaX = event.getX(0) - event.getX(1)
+        val diferencaY = event.getY(0) - event.getY(1)
+
+        return sqrt(
+            diferencaX * diferencaX +
+                diferencaY * diferencaY
+        )
+    }
+}
