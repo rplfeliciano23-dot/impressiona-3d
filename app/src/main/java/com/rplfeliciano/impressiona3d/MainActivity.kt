@@ -1,7 +1,11 @@
-
 package com.rplfeliciano.impressiona3d
 
+import android.content.Context
+import android.opengl.GLES20
+import android.opengl.GLSurfaceView
+import android.opengl.Matrix
 import android.os.Bundle
+import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -10,15 +14,28 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.FloatBuffer
+import javax.microedition.khronos.egl.EGLConfig
+import javax.microedition.khronos.opengles.GL10
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 private val Fundo = Color(0xFF101722)
 private val Cartao = Color(0xFF1C2938)
@@ -82,13 +99,15 @@ fun ImpressionaApp() {
                 "modelos" -> TelaModelos(
                     voltar = { tela = "inicio" },
                     selecionar = { tipo ->
-                        objetoSelecionado = Objeto3D(
+                        val modelo = Objeto3D(
                             nome = "Novo $tipo",
                             tipo = tipo,
                             largura = 20f,
                             profundidade = 20f,
                             altura = 20f
                         )
+                        objetos = objetos + modelo
+                        objetoSelecionado = modelo
                         tela = "visualizar"
                     }
                 )
@@ -132,6 +151,7 @@ fun TelaInicial(
             fontSize = 27.sp,
             fontWeight = FontWeight.Bold
         )
+
         Text(
             text = "3D",
             color = Ciano,
@@ -180,7 +200,7 @@ fun TelaInicial(
         Spacer(modifier = Modifier.weight(1f))
 
         Text(
-            text = "IMPRESSIONA 3D • VERSÃO 1.0",
+            text = "IMPRESSIONA 3D • VERSÃO 1.1",
             color = Secundario,
             fontSize = 11.sp,
             modifier = Modifier.align(Alignment.CenterHorizontally)
@@ -220,7 +240,9 @@ fun CartaoAcao(
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold
             )
+
             Spacer(modifier = Modifier.height(5.dp))
+
             Text(
                 text = descricao,
                 color = Secundario,
@@ -258,12 +280,18 @@ fun TelaCriacao(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        Text("Formato", color = Texto, fontWeight = FontWeight.Bold)
+        Text(
+            "Formato",
+            color = Texto,
+            fontWeight = FontWeight.Bold
+        )
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf("Cubo", "Cilindro").forEach { formato ->
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf("Cubo", "Cilindro", "Esfera").forEach { formato ->
                 FilterChip(
                     selected = tipo == formato,
                     onClick = { tipo = formato },
@@ -293,21 +321,25 @@ fun TelaCriacao(
         Spacer(modifier = Modifier.height(14.dp))
 
         if (erro.isNotBlank()) {
-            Text(erro, color = Color(0xFFFF7777))
+            Text(
+                text = erro,
+                color = Color(0xFFFF7777)
+            )
         }
 
         Spacer(modifier = Modifier.weight(1f))
 
         Button(
             onClick = {
-                val l = largura.toFloatOrNull()
-                val p = profundidade.toFloatOrNull()
-                val a = altura.toFloatOrNull()
+                val l = largura.replace(",", ".").toFloatOrNull()
+                val p = profundidade.replace(",", ".").toFloatOrNull()
+                val a = altura.replace(",", ".").toFloatOrNull()
 
                 if (nome.isBlank()) {
                     erro = "Digite um nome para o objeto."
                 } else if (
                     l == null || p == null || a == null ||
+                    !l.isFinite() || !p.isFinite() || !a.isFinite() ||
                     l <= 0f || p <= 0f || a <= 0f
                 ) {
                     erro = "Informe medidas válidas maiores que zero."
@@ -332,7 +364,10 @@ fun TelaCriacao(
                 contentColor = Fundo
             )
         ) {
-            Text("GERAR OBJETO", fontWeight = FontWeight.Bold)
+            Text(
+                "GERAR OBJETO",
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }
@@ -386,7 +421,7 @@ fun TelaModelos(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        listOf("Cubo", "Cilindro").forEach { tipo ->
+        listOf("Cubo", "Cilindro", "Esfera").forEach { tipo ->
             CartaoAcao(
                 titulo = tipo,
                 descricao = "Criar um modelo básico de $tipo",
@@ -394,6 +429,7 @@ fun TelaModelos(
                 cor = Ciano,
                 acao = { selecionar(tipo) }
             )
+
             Spacer(modifier = Modifier.height(12.dp))
         }
     }
@@ -429,7 +465,10 @@ fun TelaProjetos(
 
                     CartaoAcao(
                         titulo = objeto.nome,
-                        descricao = "${objeto.tipo} • ${objeto.largura} × ${objeto.profundidade} × ${objeto.altura} mm",
+                        descricao = "${objeto.tipo} • " +
+                            "${objeto.largura} × " +
+                            "${objeto.profundidade} × " +
+                            "${objeto.altura} mm",
                         simbolo = "▣",
                         cor = Ciano,
                         acao = { abrir(objeto) }
@@ -449,11 +488,12 @@ fun TelaVisualizacao(
         modifier = Modifier
             .fillMaxSize()
             .background(Fundo)
+            .verticalScroll(rememberScrollState())
             .padding(20.dp)
     ) {
-        Cabecalho("Detalhes do objeto", voltar)
+        Cabecalho("Visualizador 3D", voltar)
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
         if (objeto != null) {
             Text(
@@ -463,22 +503,94 @@ fun TelaVisualizacao(
                 fontWeight = FontWeight.Bold
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-            Text("Formato: ${objeto.tipo}", color = Secundario)
-            Text("Largura: ${objeto.largura} mm", color = Secundario)
-            Text("Profundidade: ${objeto.profundidade} mm", color = Secundario)
-            Text("Altura: ${objeto.altura} mm", color = Secundario)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(320.dp)
+                    .background(
+                        Color(0xFF0B121C),
+                        RoundedCornerShape(18.dp)
+                    )
+            ) {
+                Visualizador3D(
+                    objeto = objeto,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = "Objeto cadastrado. A visualização 3D interativa e a exportação STL serão integradas nas próximas etapas.",
+                text = "CONTROLES",
                 color = Ciano,
-                fontSize = 14.sp
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.sp
+            )
+
+            Text(
+                text = "• Arraste um dedo para girar o objeto.\n" +
+                    "• Use dois dedos para aproximar ou afastar.\n" +
+                    "• O modelo é construído em 3D com as medidas informadas.",
+                color = Secundario,
+                fontSize = 13.sp
+            )
+
+            Spacer(modifier = Modifier.height(22.dp))
+
+            Text(
+                text = "DIMENSÕES",
+                color = Ciano,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = "Formato: ${objeto.tipo}",
+                color = Texto
+            )
+
+            Text(
+                text = "Largura: ${objeto.largura} mm",
+                color = Texto
+            )
+
+            Text(
+                text = "Profundidade: ${objeto.profundidade} mm",
+                color = Texto
+            )
+
+            Text(
+                text = "Altura: ${objeto.altura} mm",
+                color = Texto
+            )
+        } else {
+            Text(
+                text = "Nenhum objeto selecionado.",
+                color = Secundario
             )
         }
+
+        Spacer(modifier = Modifier.height(24.dp))
     }
+}
+
+@Composable
+fun Visualizador3D(
+    objeto: Objeto3D,
+    modifier: Modifier = Modifier
+) {
+    val contexto = LocalContext.current
+
+    AndroidView(
+        factory = { context ->
+            VisualizadorGL(context, objeto)
+        },
+        modifier = modifier
+    )
 }
 
 @Composable
@@ -507,3 +619,147 @@ fun Cabecalho(
         )
     }
 }
+
+/* ---------------------------------------------------------
+   MOTOR DE GEOMETRIA 3D
+   --------------------------------------------------------- */
+
+private data class Malha3D(
+    val vertices: FloatArray,
+    val cores: FloatArray
+)
+
+private class ConstrutorMalha {
+    private val vertices = ArrayList<Float>()
+    private val cores = ArrayList<Float>()
+
+    private fun adicionarVertice(
+        ponto: FloatArray,
+        cor: FloatArray
+    ) {
+        vertices.add(ponto[0])
+        vertices.add(ponto[1])
+        vertices.add(ponto[2])
+
+        cores.add(cor[0])
+        cores.add(cor[1])
+        cores.add(cor[2])
+        cores.add(cor[3])
+    }
+
+    fun triangulo(
+        a: FloatArray,
+        b: FloatArray,
+        c: FloatArray,
+        cor: FloatArray
+    ) {
+        adicionarVertice(a, cor)
+        adicionarVertice(b, cor)
+        adicionarVertice(c, cor)
+    }
+
+    fun quadrilatero(
+        a: FloatArray,
+        b: FloatArray,
+        c: FloatArray,
+        d: FloatArray,
+        cor: FloatArray
+    ) {
+        triangulo(a, b, c, cor)
+        triangulo(a, c, d, cor)
+    }
+
+    fun construir(): Malha3D {
+        return Malha3D(
+            vertices = vertices.toFloatArray(),
+            cores = cores.toFloatArray()
+        )
+    }
+}
+
+private fun corObjeto(fator: Float): FloatArray {
+    return floatArrayOf(
+        (0.10f * fator).coerceIn(0f, 1f),
+        (0.76f * fator).coerceIn(0f, 1f),
+        (0.88f * fator).coerceIn(0f, 1f),
+        1f
+    )
+}
+
+private fun criarMalha(objeto: Objeto3D): Malha3D {
+    val maiorMedida = maxOf(
+        objeto.largura,
+        objeto.profundidade,
+        objeto.altura
+    ).coerceAtLeast(0.001f)
+
+    val largura = objeto.largura / maiorMedida * 1.7f
+    val profundidade = objeto.profundidade / maiorMedida * 1.7f
+    val altura = objeto.altura / maiorMedida * 1.7f
+
+    val rx = largura / 2f
+    val ry = altura / 2f
+    val rz = profundidade / 2f
+
+    val construtor = ConstrutorMalha()
+
+    when (objeto.tipo.lowercase()) {
+        "cilindro" -> criarCilindro(
+            construtor,
+            rx,
+            ry,
+            rz
+        )
+
+        "esfera" -> criarEsfera(
+            construtor,
+            rx,
+            ry,
+            rz
+        )
+
+        else -> criarCubo(
+            construtor,
+            rx,
+            ry,
+            rz
+        )
+    }
+
+    return construtor.construir()
+}
+
+private fun criarCubo(
+    construtor: ConstrutorMalha,
+    rx: Float,
+    ry: Float,
+    rz: Float
+) {
+    val frenteA = floatArrayOf(-rx, -ry, rz)
+    val frenteB = floatArrayOf(rx, -ry, rz)
+    val frenteC = floatArrayOf(rx, ry, rz)
+    val frenteD = floatArrayOf(-rx, ry, rz)
+
+    val trasA = floatArrayOf(-rx, -ry, -rz)
+    val trasB = floatArrayOf(rx, -ry, -rz)
+    val trasC = floatArrayOf(rx, ry, -rz)
+    val trasD = floatArrayOf(-rx, ry, -rz)
+
+    construtor.quadrilatero(
+        frenteA, frenteB, frenteC, frenteD,
+        corObjeto(1f)
+    )
+
+    construtor.quadrilatero(
+        trasB, trasA, trasD, trasC,
+        corObjeto(0.62f)
+    )
+
+    construtor.quadrilatero(
+        frenteB, trasB, trasC, frenteC,
+        corObjeto(0.82f)
+    )
+
+    construtor.quadrilatero(
+        trasA, frenteA, frenteD, trasD,
+        corObjet
