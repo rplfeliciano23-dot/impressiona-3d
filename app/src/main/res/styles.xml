@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Impressiona3D" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowBackground">@color/impressiona_splash_background</item>
+        <item name="android:statusBarColor">#071126</item>
+        <item name="android:navigationBarColor">#071126</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Theme.Impressiona3D.Splash" parent="Theme.Impressiona3D">
+        <item name="android:windowBackground">@drawable/splash_screen</item>
+    </style>
+</resources>
