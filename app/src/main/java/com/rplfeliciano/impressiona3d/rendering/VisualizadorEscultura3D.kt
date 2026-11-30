@@ -8,7 +8,11 @@ import android.opengl.Matrix
 import android.view.MotionEvent
 import com.rplfeliciano.impressiona3d.editor.ControladorEscultura
 import com.rplfeliciano.impressiona3d.editor.InteracaoEscultura3D
+import com.rplfeliciano.impressiona3d.models.HitResult
 import com.rplfeliciano.impressiona3d.models.SculptMesh
+import com.rplfeliciano.impressiona3d.models.Vec3
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.math.sqrt
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
@@ -16,8 +20,7 @@ import javax.microedition.khronos.opengles.GL10
 /**
  * Visualizador independente para a escultura digital.
  *
- * A malha é manipulada na thread OpenGL.
- * Um dedo esculpe quando o modo de escultura está ativo.
+ * Um dedo esculpe ou gira a câmera.
  * Dois dedos controlam o zoom.
  */
 class VisualizadorEscultura3D(
@@ -25,7 +28,8 @@ class VisualizadorEscultura3D(
     private val controlador: ControladorEscultura
 ) : GLSurfaceView(context) {
 
-    private val renderizador = RenderizadorEscultura3D(controlador)
+    private val renderizador =
+        RenderizadorEscultura3D(controlador)
 
     private var modoEscultura = true
 
@@ -43,9 +47,7 @@ class VisualizadorEscultura3D(
         modoEscultura = ativo
 
         if (!ativo) {
-            queueEvent {
-                renderizador.finalizarToque()
-            }
+            finalizarEscultura()
         }
     }
 
@@ -210,6 +212,9 @@ private class RenderizadorEscultura3D(
     private val interacao =
         InteracaoEscultura3D(controlador)
 
+    private val indicador =
+        IndicadorPincelOpenGL()
+
     private var programa = 0
 
     private var largura = 1
@@ -248,9 +253,6 @@ private class RenderizadorEscultura3D(
         )
 
         GLES20.glEnable(GLES20.GL_DEPTH_TEST)
-
-        // Desabilitamos o descarte de faces nesta primeira versão
-        // para evitar que faces com orientação invertida desapareçam.
         GLES20.glDisable(GLES20.GL_CULL_FACE)
 
         programa = criarPrograma(
@@ -261,6 +263,8 @@ private class RenderizadorEscultura3D(
         desenhador.atualizar(
             controlador.obterCopiaMalha()
         )
+
+        indicador.inicializar()
     }
 
     override fun onSurfaceChanged(
@@ -312,6 +316,18 @@ private class RenderizadorEscultura3D(
             matrizMVP = matrizMVP,
             cor = corMalha
         )
+
+        val impacto = interacao.ultimoImpacto
+
+        if (impacto != null) {
+            val raio = controlador.configuracaoPincel.raio
+
+            indicador.desenhar(
+                impacto = impacto,
+                raio = raio,
+                matrizMVP = matrizMVP
+            )
+        }
     }
 
     private fun atualizarMatrizCamera() {
@@ -323,10 +339,7 @@ private class RenderizadorEscultura3D(
             0f, 1f, 0f
         )
 
-        Matrix.setIdentityM(
-            matrizRotacao,
-            0
-        )
+        Matrix.setIdentityM(matrizRotacao, 0)
 
         Matrix.rotateM(
             matrizRotacao,
@@ -400,6 +413,7 @@ private class RenderizadorEscultura3D(
 
     fun girar(dx: Float, dy: Float) {
         rotacaoY += dx * 0.6f
+
         rotacaoX = (rotacaoX + dy * 0.6f)
             .coerceIn(-89f, 89f)
     }
@@ -518,6 +532,249 @@ private class RenderizadorEscultura3D(
                     uColor.rgb * vLight,
                     uColor.a
                 );
+            }
+        """
+    }
+}
+
+/**
+ * Desenha o contorno circular do pincel na superfície.
+ */
+private class IndicadorPincelOpenGL {
+
+    private var programa = 0
+
+    private val vertices = FloatArray(
+        (SEGMENTOS + 1) * 3
+    )
+
+    private val matrizModelo = FloatArray(16)
+    private val matrizFinal = FloatArray(16)
+
+    private val eixoX = Vec3()
+    private val eixoY = Vec3()
+
+    fun inicializar() {
+        programa = criarPrograma(
+            VERTEX_SHADER,
+            FRAGMENT_SHADER
+        )
+    }
+
+    fun desenhar(
+        impacto: HitResult,
+        raio: Float,
+        matrizMVP: FloatArray
+    ) {
+        if (programa == 0) return
+
+        val normal = impacto.normal.normalized()
+
+        if (normal.lengthSquared() < 0.000001f) {
+            return
+        }
+
+        val referencia = if (
+            kotlin.math.abs(normal.y) < 0.9f
+        ) {
+            Vec3(0f, 1f, 0f)
+        } else {
+            Vec3(1f, 0f, 0f)
+        }
+
+        eixoX.set(normal.cross(referencia).normalized())
+        eixoY.set(normal.cross(eixoX).normalized())
+
+        val centro = impacto.point + normal * 0.003f
+        val raioSeguro = raio.coerceIn(0.01f, 10f)
+
+        for (i in 0..SEGMENTOS) {
+            val angulo =
+                (i.toFloat() / SEGMENTOS) *
+                    (Math.PI * 2.0).toFloat()
+
+            val deslocamentoX =
+                cos(angulo) * raioSeguro
+
+            val deslocamentoY =
+                sin(angulo) * raioSeguro
+
+            val ponto =
+                centro +
+                    eixoX * deslocamentoX +
+                    eixoY * deslocamentoY
+
+            vertices[i * 3] = ponto.x
+            vertices[i * 3 + 1] = ponto.y
+            vertices[i * 3 + 2] = ponto.z
+        }
+
+        Matrix.setIdentityM(matrizModelo, 0)
+
+        Matrix.multiplyMM(
+            matrizFinal,
+            0,
+            matrizMVP,
+            0,
+            matrizModelo,
+            0
+        )
+
+        val buffer = java.nio.ByteBuffer
+            .allocateDirect(vertices.size * 4)
+            .order(java.nio.ByteOrder.nativeOrder())
+            .asFloatBuffer()
+
+        buffer.put(vertices)
+        buffer.position(0)
+
+        GLES20.glUseProgram(programa)
+
+        val posicao = GLES20.glGetAttribLocation(
+            programa,
+            "aPosition"
+        )
+
+        val mvp = GLES20.glGetUniformLocation(
+            programa,
+            "uMVP"
+        )
+
+        val cor = GLES20.glGetUniformLocation(
+            programa,
+            "uColor"
+        )
+
+        GLES20.glUniformMatrix4fv(
+            mvp,
+            1,
+            false,
+            matrizFinal,
+            0
+        )
+
+        GLES20.glUniform4f(
+            cor,
+            1f,
+            0.88f,
+            0.12f,
+            1f
+        )
+
+        GLES20.glEnableVertexAttribArray(posicao)
+
+        GLES20.glVertexAttribPointer(
+            posicao,
+            3,
+            GLES20.GL_FLOAT,
+            false,
+            0,
+            buffer
+        )
+
+        GLES20.glLineWidth(3f)
+
+        GLES20.glDrawArrays(
+            GLES20.GL_LINE_STRIP,
+            0,
+            SEGMENTOS + 1
+        )
+
+        GLES20.glDisableVertexAttribArray(posicao)
+    }
+
+    private fun criarPrograma(
+        vertex: String,
+        fragment: String
+    ): Int {
+        val vs = compilar(
+            GLES20.GL_VERTEX_SHADER,
+            vertex
+        )
+
+        val fs = compilar(
+            GLES20.GL_FRAGMENT_SHADER,
+            fragment
+        )
+
+        val p = GLES20.glCreateProgram()
+
+        GLES20.glAttachShader(p, vs)
+        GLES20.glAttachShader(p, fs)
+        GLES20.glLinkProgram(p)
+
+        val status = IntArray(1)
+
+        GLES20.glGetProgramiv(
+            p,
+            GLES20.GL_LINK_STATUS,
+            status,
+            0
+        )
+
+        if (status[0] == 0) {
+            val log = GLES20.glGetProgramInfoLog(p)
+            GLES20.glDeleteProgram(p)
+
+            throw RuntimeException(
+                "Falha ao vincular indicador: $log"
+            )
+        }
+
+        GLES20.glDeleteShader(vs)
+        GLES20.glDeleteShader(fs)
+
+        return p
+    }
+
+    private fun compilar(
+        tipo: Int,
+        codigo: String
+    ): Int {
+        val shader = GLES20.glCreateShader(tipo)
+
+        GLES20.glShaderSource(shader, codigo)
+        GLES20.glCompileShader(shader)
+
+        val status = IntArray(1)
+
+        GLES20.glGetShaderiv(
+            shader,
+            GLES20.GL_COMPILE_STATUS,
+            status,
+            0
+        )
+
+        if (status[0] == 0) {
+            val log = GLES20.glGetShaderInfoLog(shader)
+            GLES20.glDeleteShader(shader)
+
+            throw RuntimeException(
+                "Falha ao compilar indicador: $log"
+            )
+        }
+
+        return shader
+    }
+
+    companion object {
+        private const val SEGMENTOS = 64
+
+        private const val VERTEX_SHADER = """
+            attribute vec3 aPosition;
+            uniform mat4 uMVP;
+
+            void main() {
+                gl_Position = uMVP * vec4(aPosition, 1.0);
+            }
+        """
+
+        private const val FRAGMENT_SHADER = """
+            precision mediump float;
+            uniform vec4 uColor;
+
+            void main() {
+                gl_FragColor = uColor;
             }
         """
     }
