@@ -33,6 +33,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.rplfeliciano.impressiona3d.editor.ControladorEscultura
 import com.rplfeliciano.impressiona3d.editor.TipoPincelEscultura
 import com.rplfeliciano.impressiona3d.models.FabricaMalhasEscultura
+import com.rplfeliciano.impressiona3d.models.DadosMalha3D
 import com.rplfeliciano.impressiona3d.rendering.VisualizadorEscultura3D
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -65,7 +66,8 @@ data class Peca3D(
     val z: Float = 0f,
     val rotacaoX: Float = 0f,
     val rotacaoY: Float = 0f,
-    val rotacaoZ: Float = 0f
+    val rotacaoZ: Float = 0f,
+    val malhaPersonalizada: DadosMalha3D? = null
 )
 
 data class Projeto3D(
@@ -217,7 +219,8 @@ private fun Voltar(acao: () -> Unit) {
 
 @Composable
 private fun TelaEscultura(
-    onVoltar: () -> Unit
+    onVoltar: () -> Unit,
+    onSalvar: (String, DadosMalha3D) -> Unit
 ) {
     val controlador = remember {
         ControladorEscultura(
@@ -240,6 +243,7 @@ private fun TelaEscultura(
     var intensidade by remember { mutableFloatStateOf(0.35f) }
     var suavidade by remember { mutableFloatStateOf(0.5f) }
     var modoGirar by remember { mutableStateOf(false) }
+    var nomeObjeto by remember { mutableStateOf("Minha escultura") }
 
     fun selecionarPincel(tipo: TipoPincelEscultura) {
         pincelSelecionado = tipo
@@ -474,6 +478,38 @@ private fun TelaEscultura(
                 Text("↷ Refazer")
             }
         }
+
+        OutlinedTextField(
+            value = nomeObjeto,
+            onValueChange = { nomeObjeto = it },
+            label = { Text("Nome da escultura") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+
+        Button(
+            onClick = {
+                controlador.finalizarOperacao()
+                val copia = controlador.obterCopiaMalha()
+                val dados = DadosMalha3D(
+                    vertices = copia.vertices.toList(),
+                    indices = copia.indices.toList()
+                )
+                if (nomeObjeto.isNotBlank() && dados.validar()) {
+                    onSalvar(nomeObjeto.trim(), dados)
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = Destaque)
+        ) {
+            Text("Salvar escultura no projeto", color = Fundo)
+        }
+
+        Text(
+            "A escultura será salva como uma peça editável do projeto e poderá ser visualizada e exportada em STL.",
+            color = Secundario,
+            fontSize = 12.sp
+        )
 
         Text(
             "Dica: use um dedo para esculpir e dois dedos para controlar o zoom. Para girar o objeto com um dedo, selecione Girar objeto.",
@@ -980,7 +1016,20 @@ private fun carregarProjetos(contexto: Context): List<Projeto3D> {
                                 z = p.optDouble("z", 0.0).toFloat(),
                                 rotacaoX = p.optDouble("rotacaoX", 0.0).toFloat(),
                                 rotacaoY = p.optDouble("rotacaoY", 0.0).toFloat(),
-                                rotacaoZ = p.optDouble("rotacaoZ", 0.0).toFloat()
+                                rotacaoZ = p.optDouble("rotacaoZ", 0.0).toFloat(),
+                                malhaPersonalizada = p.optJSONObject("malhaPersonalizada")?.let { malhaJson ->
+                                    val verticesJson = malhaJson.optJSONArray("vertices")
+                                    val indicesJson = malhaJson.optJSONArray("indices")
+                                    if (verticesJson == null || indicesJson == null) null else {
+                                        val vertices = buildList {
+                                            for (k in 0 until verticesJson.length()) add(verticesJson.optDouble(k).toFloat())
+                                        }
+                                        val indices = buildList {
+                                            for (k in 0 until indicesJson.length()) add(indicesJson.optInt(k))
+                                        }
+                                        DadosMalha3D(vertices, indices).takeIf { it.validar() }
+                                    }
+                                }
                             )
                         )
                     }
@@ -1040,6 +1089,11 @@ private fun salvarProjetos(
                     .put("rotacaoX", p.rotacaoX)
                     .put("rotacaoY", p.rotacaoY)
                     .put("rotacaoZ", p.rotacaoZ)
+                    .put("malhaPersonalizada", p.malhaPersonalizada?.let { malha ->
+                        JSONObject()
+                            .put("vertices", JSONArray(malha.vertices))
+                            .put("indices", JSONArray(malha.indices))
+                    })
             )
         }
 
@@ -1125,7 +1179,25 @@ private fun TelaPrincipal() {
             )
 
             "escultura" -> TelaEscultura(
-                onVoltar = voltar
+                onVoltar = voltar,
+                onSalvar = { nome, malha ->
+                    val peca = Peca3D(
+                        nome = nome,
+                        tipo = "Escultura",
+                        largura = 20f,
+                        profundidade = 20f,
+                        altura = 20f,
+                        malhaPersonalizada = malha
+                    )
+                    val projeto = Projeto3D(
+                        nome = nome,
+                        pecas = listOf(peca)
+                    )
+                    salvar(projeto)
+                    projetoAtual = projeto
+                    retornoVisualizacao = "criacoes"
+                    tela = "visualizacao"
+                }
             )
 
             "criacao" -> TelaCriacao(
@@ -1261,7 +1333,26 @@ private fun triangulosDaPeca(peca: Peca3D): List<Triangulo3D> {
         resultado.add(Triangulo3D(a, c, d))
     }
 
-    if (peca.tipo == "Cilindro") {
+    val malha = peca.malhaPersonalizada
+    if (malha != null && malha.validar()) {
+        fun ponto(indice: Int): Vetor3 {
+            val offset = indice * 3
+            return Vetor3(
+                malha.vertices[offset] * peca.largura / 2f,
+                malha.vertices[offset + 1] * peca.altura / 2f,
+                malha.vertices[offset + 2] * peca.profundidade / 2f
+            )
+        }
+        for (i in malha.indices.indices step 3) {
+            resultado.add(
+                Triangulo3D(
+                    transformarPonto(ponto(malha.indices[i]), peca),
+                    transformarPonto(ponto(malha.indices[i + 1]), peca),
+                    transformarPonto(ponto(malha.indices[i + 2]), peca)
+                )
+            )
+        }
+    } else if (peca.tipo == "Cilindro") {
         val segmentos = 64
         val topo = Vetor3(0f, y, 0f)
         val base = Vetor3(0f, -y, 0f)
@@ -1522,6 +1613,7 @@ private class Renderizador3D : GLSurfaceView.Renderer {
 
     private val geometriaCubo by lazy { criarCubo() }
     private val geometriaCilindro by lazy { criarCilindro() }
+    private val geometriasPersonalizadas = HashMap<String, FloatArray>()
 
     fun definirProjeto(novo: Projeto3D) {
         projeto = novo
@@ -1609,10 +1701,13 @@ private class Renderizador3D : GLSurfaceView.Renderer {
         val localCor = GLES20.glGetUniformLocation(programa, "uColor")
 
         pecas.forEachIndexed { indice, peca ->
-            val vertices = if (peca.tipo == "Cilindro") {
-                geometriaCilindro
-            } else {
-                geometriaCubo
+            val vertices = when {
+                peca.malhaPersonalizada?.validar() == true ->
+                    geometriasPersonalizadas.getOrPut(peca.id) {
+                        criarGeometriaPersonalizada(peca)
+                    }
+                peca.tipo == "Cilindro" -> geometriaCilindro
+                else -> geometriaCubo
             }
 
             val buffer = ByteBuffer.allocateDirect(vertices.size * 4)
@@ -1694,6 +1789,57 @@ private class Renderizador3D : GLSurfaceView.Renderer {
             GLES20.glDisableVertexAttribArray(posicao)
             GLES20.glDisableVertexAttribArray(normal)
         }
+    }
+
+    private fun criarGeometriaPersonalizada(peca: Peca3D): FloatArray {
+        val malha = peca.malhaPersonalizada ?: return geometriaCubo
+        val dados = ArrayList<Float>(malha.indices.size * 6)
+
+        for (i in malha.indices.indices step 3) {
+            val ia = malha.indices[i] * 3
+            val ib = malha.indices[i + 1] * 3
+            val ic = malha.indices[i + 2] * 3
+
+            val ax = malha.vertices[ia] * 0.5f
+            val ay = malha.vertices[ia + 1] * 0.5f
+            val az = malha.vertices[ia + 2] * 0.5f
+            val bx = malha.vertices[ib] * 0.5f
+            val by = malha.vertices[ib + 1] * 0.5f
+            val bz = malha.vertices[ib + 2] * 0.5f
+            val cx = malha.vertices[ic] * 0.5f
+            val cy = malha.vertices[ic + 1] * 0.5f
+            val cz = malha.vertices[ic + 2] * 0.5f
+
+            val ux = bx - ax
+            val uy = by - ay
+            val uz = bz - az
+            val vx = cx - ax
+            val vy = cy - ay
+            val vz = cz - az
+            var nx = uy * vz - uz * vy
+            var ny = uz * vx - ux * vz
+            var nz = ux * vy - uy * vx
+            val comprimento = sqrt(nx * nx + ny * ny + nz * nz)
+            if (comprimento > 0.000001f) {
+                nx /= comprimento
+                ny /= comprimento
+                nz /= comprimento
+            } else {
+                nx = 0f
+                ny = 1f
+                nz = 0f
+            }
+
+            for (v in intArrayOf(ia, ib, ic)) {
+                dados.add(malha.vertices[v] * 0.5f)
+                dados.add(malha.vertices[v + 1] * 0.5f)
+                dados.add(malha.vertices[v + 2] * 0.5f)
+                dados.add(nx)
+                dados.add(ny)
+                dados.add(nz)
+            }
+        }
+        return dados.toFloatArray().takeIf { it.isNotEmpty() } ?: geometriaCubo
     }
 
     private fun criarCubo(): FloatArray {
