@@ -1,2 +1,62 @@
-# impressiona-3d
-Plataforma inteligente de modelagem 3D, preparação, otimização e fabricação compatível com diferentes impressoras 3D.
+# Impressiona 3D
+
+Aplicativo Android de modelagem, escultura e preparação de modelos para impressão 3D.
+
+> Projeto em desenvolvimento. O APK gerado pelo GitHub Actions é uma compilação de validação, não uma declaração de que todos os recursos planejados estejam concluídos.
+
+## Objetivo
+
+Reunir em um único aplicativo ferramentas para criar peças técnicas paramétricas, montar projetos com várias peças, esculpir formas orgânicas, visualizar modelos em 3D e exportar arquivos STL.
+
+## Recursos implementados
+
+- Aplicativo Android nativo com Kotlin e Jetpack Compose.
+- Visualização 3D com OpenGL ES e interação por toque.
+- Criação de peças primitivas e componentes com dimensões em milímetros.
+- Projetos com múltiplas peças, seleção, busca, duplicação, posicionamento e rotação.
+- Alinhamento geométrico entre peças usando dimensões nominais.
+- Ferramentas de escultura com histórico de desfazer/refazer.
+- Salvamento local de projetos.
+- Exportação STL da montagem.
+- Importação de foto como referência visual vinculada ao projeto.
+- Splash screen nativa, ícone próprio e navegação de retorno do Android.
+
+## Foto de referência
+
+O editor permite selecionar uma imagem do dispositivo, substituí-la ou removê-la. A referência é vinculada ao projeto e seu acesso é persistido para que continue disponível após fechar o aplicativo.
+
+A imagem atualmente é uma referência visual. **Ela ainda não é convertida automaticamente em uma malha 3D.** Uma única fotografia não contém informação suficiente para reconstruir com precisão todos os lados de um objeto. A reconstrução futura deverá considerar múltiplas vistas ou um serviço/modelo especializado, com aviso de aproximação e revisão da malha gerada.
+
+## Limitações conhecidas e próximas etapas
+
+- Geração de malha 3D por IA a partir de texto e imagens: requer integração com um modelo/serviço compatível e configuração de credenciais.
+- Remoção de fundo das fotos: ainda não integrada.
+- Assistente de impressão: precisa evoluir para perfis de impressoras e materiais, análise de orientação/suportes e recomendações verificáveis.
+- Estimativas precisas de tempo e material: dependem de integração com um fatiador. O aplicativo não deve apresentar estimativas geométricas simplificadas como resultado de fatiamento.
+- Diagnóstico avançado de malha: precisa incluir verificações topológicas e testes com modelos reais.
+- Testes finais em aparelhos físicos e validação em diferentes impressoras ainda são necessários.
+
+## Estrutura principal
+
+- `app/src/main/java/com/rplfeliciano/impressiona3d/`: telas e fluxo principal do aplicativo.
+- `editor/`: operações e histórico de edição/escultura.
+- `models/`: estruturas de dados e geração de malhas.
+- `rendering/`: visualização e renderização OpenGL ES.
+
+A separação por responsabilidade será ampliada gradualmente para reduzir a concentração de código na Activity principal.
+
+## Compilação
+
+O projeto usa Gradle, Kotlin, Java 17 e Android SDK 35.
+
+Para compilar localmente:
+
+```bash
+gradle assembleDebug
+```
+
+O workflow `.github/workflows/android.yml` executa a compilação e publica o APK de depuração como artefato `Impressiona-3D-APK` quando o build termina com sucesso.
+
+## Estado do projeto
+
+O foco atual é consolidar o editor, preservar projetos, ampliar a importação de referências e preparar a arquitetura para recursos avançados de modelagem e impressão. Cada recurso deve ser considerado concluído somente após implementação, compilação e validação compatível com sua finalidade.
