@@ -613,15 +613,15 @@ private fun criarMalhaTubo(
         face(internoBase1, internoBase2, internoTopo2, internoTopo1)
 
         val anelTopoExterno1 = ponto(raioExterno * c1, 0.5f, raioExterno * s1)
-        val anelTopoInterno1 = ponto(raioInterno * c1, 0.5f, raioInterno * s1)
-        val anelTopoInterno2 = ponto(raioInterno * c2, 0.5f, raioInterno * s2)
+        val anelTopoInterno1 = ponto(raioInternoX * c1, 0.5f, raioInternoZ * s1)
+        val anelTopoInterno2 = ponto(raioInternoX * c2, 0.5f, raioInternoZ * s2)
         val anelTopoExterno2 = ponto(raioExterno * c2, 0.5f, raioExterno * s2)
         face(anelTopoExterno1, anelTopoInterno1, anelTopoInterno2, anelTopoExterno2)
 
         val anelBaseExterno1 = ponto(raioExterno * c1, -0.5f, raioExterno * s1)
         val anelBaseExterno2 = ponto(raioExterno * c2, -0.5f, raioExterno * s2)
-        val anelBaseInterno2 = ponto(raioInterno * c2, -0.5f, raioInterno * s2)
-        val anelBaseInterno1 = ponto(raioInterno * c1, -0.5f, raioInterno * s1)
+        val anelBaseInterno2 = ponto(raioInternoX * c2, -0.5f, raioInternoZ * s2)
+        val anelBaseInterno1 = ponto(raioInternoX * c1, -0.5f, raioInternoZ * s1)
         face(anelBaseExterno1, anelBaseExterno2, anelBaseInterno2, anelBaseInterno1)
     }
 
