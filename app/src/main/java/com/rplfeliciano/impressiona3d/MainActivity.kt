@@ -238,6 +238,7 @@ private fun TelaEscultura(
 
     var raio by remember { mutableFloatStateOf(0.25f) }
     var intensidade by remember { mutableFloatStateOf(0.35f) }
+    var suavidade by remember { mutableFloatStateOf(0.5f) }
     var modoGirar by remember { mutableStateOf(false) }
 
     fun selecionarPincel(tipo: TipoPincelEscultura) {
@@ -429,6 +430,26 @@ private fun TelaEscultura(
                 controlador.definirIntensidade(it)
             },
             valueRange = 0.05f..1f
+        )
+
+        Text(
+            "SUAVIDADE DO PINCEL",
+            color = Texto,
+            fontWeight = FontWeight.Medium
+        )
+
+        Text(
+            "${(suavidade * 100).toInt()}%",
+            color = Destaque
+        )
+
+        Slider(
+            value = suavidade,
+            onValueChange = {
+                suavidade = it
+                controlador.definirSuavidade(it)
+            },
+            valueRange = 0f..1f
         )
 
         Row(
