@@ -362,31 +362,41 @@ private fun TelaEscultura(
 
     Column(
         Modifier.fillMaxSize()
+            .background(Fundo)
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Voltar(onVoltar)
 
-        Text(
-            "Escultura 3D",
-            color = Texto,
-            fontSize = 27.sp,
-            fontWeight = FontWeight.Bold
-        )
-
-        Text(
-            "Toque e arraste sobre a esfera para esculpir. Use dois dedos para aproximar ou afastar.",
-            color = Secundario,
-            fontSize = 13.sp
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(
+                "OFICINA DE MODELAGEM ORGÂNICA",
+                color = Destaque,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.4.sp
+            )
+            Text(
+                "Escultura 3D",
+                color = Texto,
+                fontSize = 28.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Text(
+                "Dê forma ao seu modelo com pincéis digitais. Você pode desfazer etapas e continuar de qualquer ponto do histórico.",
+                color = Secundario,
+                fontSize = 13.sp,
+                lineHeight = 19.sp
+            )
+        }
 
         Box(
             Modifier.fillMaxWidth()
                 .height(340.dp)
-                .background(
-                    Color(0xFF101F31),
-                    RoundedCornerShape(18.dp)
+                 .background(
+                    Color(0xFF0C1724),
+                    RoundedCornerShape(24.dp)
                 )
         ) {
             AndroidView(
@@ -445,8 +455,10 @@ private fun TelaEscultura(
         }
 
         Text(
-            "PINÇÉIS",
-            color = Secundario,
+            "FERRAMENTAS DE ESCULTURA",
+            color = Destaque,
+            fontSize = 10.sp,
+            letterSpacing = 1.3.sp,
             fontWeight = FontWeight.Bold
         )
 
@@ -504,7 +516,7 @@ private fun TelaEscultura(
             }
         }
 
-        Divider(color = Secundario.copy(alpha = 0.3f))
+        Divider(color = Secundario.copy(alpha = 0.2f))
 
         Text(
             "TAMANHO DO PINCEL",
@@ -774,18 +786,34 @@ fun TelaCriacao(
 
     Column(
         Modifier.fillMaxSize()
+            .background(Fundo)
             .verticalScroll(rememberScrollState())
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Voltar(onVoltar)
 
-        Text(
-            if (projetoInicial == null) "Novo projeto" else "Editar projeto",
-            color = Texto,
-            fontSize = 27.sp,
-            fontWeight = FontWeight.Bold
-        )
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(
+                if (projetoInicial == null) "COMECE A CONSTRUIR" else "EDIÇÃO DE PROJETO",
+                color = Destaque,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.4.sp
+            )
+            Text(
+                if (projetoInicial == null) "Novo projeto" else "Editar projeto",
+                color = Texto,
+                fontSize = 28.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Text(
+                "Adicione peças, ajuste medidas e organize sua montagem em milímetros.",
+                color = Secundario,
+                fontSize = 13.sp,
+                lineHeight = 19.sp
+            )
+        }
 
         Campo("Nome do projeto", nome, KeyboardType.Text) {
             nome = it
@@ -793,8 +821,10 @@ fun TelaCriacao(
         }
 
         Text(
-            "PEÇAS DO PROJETO (${pecas.size})",
-            color = Secundario,
+            "PEÇAS DO PROJETO  •  ${pecas.size}",
+            color = Destaque,
+            fontSize = 10.sp,
+            letterSpacing = 1.2.sp,
             fontWeight = FontWeight.Bold
         )
 
