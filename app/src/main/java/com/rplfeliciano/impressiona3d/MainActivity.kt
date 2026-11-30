@@ -816,7 +816,6 @@ fun TelaCriacao(
                 )
             }
             fotoReferenciaUri = uri.toString()
-            erro = null
         }
     }
 
