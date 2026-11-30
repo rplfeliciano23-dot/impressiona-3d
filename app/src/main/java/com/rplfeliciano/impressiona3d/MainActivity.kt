@@ -8,9 +8,11 @@ import android.opengl.Matrix
 import android.os.Bundle
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -83,7 +85,7 @@ data class Objeto3D(
     val id: String = UUID.randomUUID().toString()
 )
 
-/* TELA INICIAL ATUALIZADA */
+/* TELA INICIAL */
 @Composable
 fun TelaInicial(
     onNovoProjeto: () -> Unit,
@@ -850,7 +852,7 @@ fun TelaCriacoes(
     }
 }
 
-/* NAVEGACAO ENTRE AS TELAS */
+/* PERSISTENCIA DOS PROJETOS */
 private const val PREFERENCIAS_PROJETOS = "impressiona3d_projetos"
 private const val CHAVE_LISTA_PROJETOS = "lista_projetos"
 
@@ -922,6 +924,7 @@ private fun salvarProjetos(
         .apply()
 }
 
+/* NAVEGACAO ENTRE AS TELAS */
 @Composable
 private fun TelaPrincipal() {
     val contexto = LocalContext.current
@@ -950,6 +953,35 @@ private fun TelaPrincipal() {
         mutableStateListOf<Objeto3D>().apply {
             addAll(carregarProjetos(contexto))
         }
+    }
+
+    fun voltarTela() {
+        when (telaAtual) {
+            "criacao" -> {
+                telaAtual = telaAntesDaCriacao
+                objetoEmEdicao = null
+            }
+
+            "visualizacao" -> {
+                telaAtual = telaAntesDaVisualizacao
+            }
+
+            "modelos", "criacoes" -> {
+                telaAtual = "inicio"
+            }
+
+            else -> {
+                telaAtual = "inicio"
+            }
+        }
+    }
+
+    /*
+     * Captura o botão físico e o gesto de voltar do Android.
+     * Na tela inicial, o comportamento padrão do sistema é mantido.
+     */
+    BackHandler(enabled = telaAtual != "inicio") {
+        voltarTela()
     }
 
     fun salvarOuAtualizarObjeto(objeto: Objeto3D) {
@@ -988,8 +1020,7 @@ private fun TelaPrincipal() {
             "criacao" -> TelaCriacao(
                 objetoInicial = objetoEmEdicao,
                 onVoltar = {
-                    telaAtual = telaAntesDaCriacao
-                    objetoEmEdicao = null
+                    voltarTela()
                 },
                 onCriar = { novoObjeto ->
                     salvarOuAtualizarObjeto(novoObjeto)
@@ -1007,7 +1038,7 @@ private fun TelaPrincipal() {
             "visualizacao" -> TelaVisualizacao(
                 objeto = objetoAtual,
                 onVoltar = {
-                    telaAtual = telaAntesDaVisualizacao
+                    voltarTela()
                 },
                 onEditar = { objeto ->
                     objetoEmEdicao = objeto
@@ -1018,7 +1049,7 @@ private fun TelaPrincipal() {
 
             "modelos" -> TelaModelos(
                 onVoltar = {
-                    telaAtual = "inicio"
+                    voltarTela()
                 },
                 onEscolher = { tipo ->
                     val novoObjeto = Objeto3D(
@@ -1039,7 +1070,7 @@ private fun TelaPrincipal() {
             "criacoes" -> TelaCriacoes(
                 objetos = objetosSalvos,
                 onVoltar = {
-                    telaAtual = "inicio"
+                    voltarTela()
                 },
                 onAbrir = { objeto ->
                     objetoAtual = objeto
@@ -1066,6 +1097,8 @@ private fun TelaPrincipal() {
 
             else -> TelaInicial(
                 onNovoProjeto = {
+                    objetoEmEdicao = null
+                    telaAntesDaCriacao = "inicio"
                     telaAtual = "criacao"
                 },
                 onModelos = {
@@ -1079,8 +1112,12 @@ private fun TelaPrincipal() {
     }
 }
 
+/* ATIVIDADE PRINCIPAL E SPLASH SCREEN */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Ativa a tela de abertura nativa antes da criação da Activity.
+        installSplashScreen()
+
         super.onCreate(savedInstanceState)
 
         setContent {
