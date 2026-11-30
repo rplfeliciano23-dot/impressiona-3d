@@ -819,20 +819,42 @@ fun TelaCriacao(
             Text("Dimensões (mm)", color = Texto, fontWeight = FontWeight.Medium)
 
             Campo("Largura", selecionada.largura.toString()) {
-                it.numero()?.takeIf { v -> v > 0f }?.let { v ->
+                it.numero()?.takeIf { v ->
+                    v > 0f && (selecionada.tipo != "Tubo com furo" || v >= 0.5264f)
+                }?.let { v ->
+                    val novoDiametro = if (selecionada.tipo == "Tubo com furo") {
+                        minOf(selecionada.diametroFuroMm, minOf(v, selecionada.profundidade) * 0.95f)
+                    } else selecionada.diametroFuroMm
                     val malha = if (selecionada.tipo == "Tubo com furo") {
-                        criarMalhaTubo(v, selecionada.profundidade, selecionada.diametroFuroMm)
+                        criarMalhaTubo(v, selecionada.profundidade, novoDiametro)
                     } else selecionada.malhaPersonalizada
-                    atualizarPeca(selecionada.copy(largura = v, malhaPersonalizada = malha))
+                    atualizarPeca(
+                        selecionada.copy(
+                            largura = v,
+                            diametroFuroMm = novoDiametro,
+                            malhaPersonalizada = malha
+                        )
+                    )
                 }
             }
 
             Campo("Profundidade", selecionada.profundidade.toString()) {
-                it.numero()?.takeIf { v -> v > 0f }?.let { v ->
+                it.numero()?.takeIf { v ->
+                    v > 0f && (selecionada.tipo != "Tubo com furo" || v >= 0.5264f)
+                }?.let { v ->
+                    val novoDiametro = if (selecionada.tipo == "Tubo com furo") {
+                        minOf(selecionada.diametroFuroMm, minOf(selecionada.largura, v) * 0.95f)
+                    } else selecionada.diametroFuroMm
                     val malha = if (selecionada.tipo == "Tubo com furo") {
-                        criarMalhaTubo(selecionada.largura, v, selecionada.diametroFuroMm)
+                        criarMalhaTubo(selecionada.largura, v, novoDiametro)
                     } else selecionada.malhaPersonalizada
-                    atualizarPeca(selecionada.copy(profundidade = v, malhaPersonalizada = malha))
+                    atualizarPeca(
+                        selecionada.copy(
+                            profundidade = v,
+                            diametroFuroMm = novoDiametro,
+                            malhaPersonalizada = malha
+                        )
+                    )
                 }
             }
 
