@@ -33,6 +33,9 @@ class ControladorEscultura(
     val podeRefazer: Boolean
         get() = historico.podeRefazer
 
+    val quantidadeOperacoes: Int
+        get() = (historico.quantidadeEstados - 1).coerceAtLeast(0)
+
     init {
         historico.iniciar(malhaAtual)
     }
@@ -102,11 +105,12 @@ class ControladorEscultura(
      * Deve ser chamado ao terminar cada movimento
      * contínuo do pincel, e não a cada quadro.
      */
-    fun finalizarOperacao() {
-        if (!possuiAlteracoes) return
+    fun finalizarOperacao(): Boolean {
+        if (!possuiAlteracoes) return false
 
         historico.registrar(malhaAtual)
         possuiAlteracoes = false
+        return true
     }
 
     /**
