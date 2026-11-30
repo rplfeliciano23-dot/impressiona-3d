@@ -1702,7 +1702,7 @@ private class Renderizador3D : GLSurfaceView.Renderer {
 
         pecas.forEachIndexed { indice, peca ->
             val vertices = when {
-                peca.malhaPersonalizada?.validar() == true ->
+                peca.malhaPersonalizada != null ->
                     geometriasPersonalizadas.getOrPut(peca.id) {
                         criarGeometriaPersonalizada(peca)
                     }
@@ -1793,6 +1793,7 @@ private class Renderizador3D : GLSurfaceView.Renderer {
 
     private fun criarGeometriaPersonalizada(peca: Peca3D): FloatArray {
         val malha = peca.malhaPersonalizada ?: return geometriaCubo
+        if (!malha.validar()) return geometriaCubo
         val dados = ArrayList<Float>(malha.indices.size * 6)
 
         for (i in malha.indices.indices step 3) {
