@@ -936,7 +936,43 @@ fun TelaCriacao(
         }
 
         if (selecionada != null) {
-            Divider(color = Secundario.copy(alpha = 0.3f))
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Cartao),
+                shape = RoundedCornerShape(20.dp)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                "PAINEL DE EDIÇÃO",
+                                color = Destaque,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.2.sp
+                            )
+                            Text(
+                                selecionada.nome,
+                                color = Texto,
+                                fontSize = 19.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Text(
+                            selecionada.tipo.uppercase(),
+                            color = Laranja,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Divider(color = Secundario.copy(alpha = 0.3f))
 
             Text(
                 "EDITAR PEÇA: ${selecionada.nome}",
@@ -1110,6 +1146,8 @@ fun TelaCriacao(
                     modifier = Modifier.weight(1f)
                 ) {
                     Text("Centralizar")
+                }
+            }
                 }
             }
         }
