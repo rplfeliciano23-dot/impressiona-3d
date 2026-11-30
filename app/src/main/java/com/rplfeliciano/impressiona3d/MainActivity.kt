@@ -68,7 +68,8 @@ data class Peca3D(
     val rotacaoX: Float = 0f,
     val rotacaoY: Float = 0f,
     val rotacaoZ: Float = 0f,
-    val malhaPersonalizada: DadosMalha3D? = null
+    val malhaPersonalizada: DadosMalha3D? = null,
+    val diametroFuroMm: Float = 4.4f
 )
 
 data class Projeto3D(
@@ -566,7 +567,11 @@ private fun ControleEixo(
     }
 }
 
-private fun criarMalhaTubo(): DadosMalha3D {
+private fun criarMalhaTubo(
+    largura: Float = 20f,
+    profundidade: Float = 20f,
+    diametroFuroMm: Float = 4.4f
+): DadosMalha3D {
     val vertices = mutableListOf<Float>()
     val indices = mutableListOf<Int>()
 
@@ -583,8 +588,9 @@ private fun criarMalhaTubo(): DadosMalha3D {
     }
 
     val segmentos = 64
-    val raioExterno = 0.5f
-    val raioInterno = 0.22f
+    val raioExterno = 1f
+    val raioInternoX = (diametroFuroMm / largura).coerceIn(0.01f, 0.98f)
+    val raioInternoZ = (diametroFuroMm / profundidade).coerceIn(0.01f, 0.98f)
 
     for (i in 0 until segmentos) {
         val a1 = (2.0 * Math.PI * i / segmentos).toFloat()
@@ -600,10 +606,10 @@ private fun criarMalhaTubo(): DadosMalha3D {
         val externoBase2 = ponto(raioExterno * c2, -0.5f, raioExterno * s2)
         face(externoBase1, externoTopo1, externoTopo2, externoBase2)
 
-        val internoBase1 = ponto(raioInterno * c1, -0.5f, raioInterno * s1)
-        val internoBase2 = ponto(raioInterno * c2, -0.5f, raioInterno * s2)
-        val internoTopo2 = ponto(raioInterno * c2, 0.5f, raioInterno * s2)
-        val internoTopo1 = ponto(raioInterno * c1, 0.5f, raioInterno * s1)
+        val internoBase1 = ponto(raioInternoX * c1, -0.5f, raioInternoZ * s1)
+        val internoBase2 = ponto(raioInternoX * c2, -0.5f, raioInternoZ * s2)
+        val internoTopo2 = ponto(raioInternoX * c2, 0.5f, raioInternoZ * s2)
+        val internoTopo1 = ponto(raioInternoX * c1, 0.5f, raioInternoZ * s1)
         face(internoBase1, internoBase2, internoTopo2, internoTopo1)
 
         val anelTopoExterno1 = ponto(raioExterno * c1, 0.5f, raioExterno * s1)
@@ -741,7 +747,8 @@ fun TelaCriacao(
                         profundidade = 20f,
                         altura = 20f,
                         x = pecas.size * 5f,
-                        malhaPersonalizada = criarMalhaTubo()
+                        malhaPersonalizada = criarMalhaTubo(),
+                        diametroFuroMm = 4.4f
                     )
                     pecas.add(tubo)
                     selecionadaId = tubo.id
@@ -812,21 +819,51 @@ fun TelaCriacao(
             Text("Dimensões (mm)", color = Texto, fontWeight = FontWeight.Medium)
 
             Campo("Largura", selecionada.largura.toString()) {
-                it.numero()?.let { v ->
-                    atualizarPeca(selecionada.copy(largura = v))
+                it.numero()?.takeIf { v -> v > 0f }?.let { v ->
+                    val malha = if (selecionada.tipo == "Tubo com furo") {
+                        criarMalhaTubo(v, selecionada.profundidade, selecionada.diametroFuroMm)
+                    } else selecionada.malhaPersonalizada
+                    atualizarPeca(selecionada.copy(largura = v, malhaPersonalizada = malha))
                 }
             }
 
             Campo("Profundidade", selecionada.profundidade.toString()) {
-                it.numero()?.let { v ->
-                    atualizarPeca(selecionada.copy(profundidade = v))
+                it.numero()?.takeIf { v -> v > 0f }?.let { v ->
+                    val malha = if (selecionada.tipo == "Tubo com furo") {
+                        criarMalhaTubo(selecionada.largura, v, selecionada.diametroFuroMm)
+                    } else selecionada.malhaPersonalizada
+                    atualizarPeca(selecionada.copy(profundidade = v, malhaPersonalizada = malha))
                 }
             }
 
             Campo("Altura", selecionada.altura.toString()) {
-                it.numero()?.let { v ->
+                it.numero()?.takeIf { v -> v > 0f }?.let { v ->
                     atualizarPeca(selecionada.copy(altura = v))
                 }
+            }
+
+            if (selecionada.tipo == "Tubo com furo") {
+                Campo("Diâmetro interno do furo (mm)", selecionada.diametroFuroMm.toString()) {
+                    it.numero()?.let { v ->
+                        val limite = minOf(selecionada.largura, selecionada.profundidade) * 0.95f
+                        if (v >= 0.5f && v < limite) {
+                            atualizarPeca(
+                                selecionada.copy(
+                                    diametroFuroMm = v,
+                                    malhaPersonalizada = criarMalhaTubo(
+                                        selecionada.largura,
+                                        selecionada.profundidade,
+                                        v
+                                    )
+                                )
+                            )
+                            erro = null
+                        } else {
+                            erro = "O furo deve ter pelo menos 0,5 mm e ser menor que ${"%.1f".format(limite)} mm."
+                        }
+                    }
+                }
+                Text("O diâmetro é mantido em milímetros mesmo quando você altera a largura ou a profundidade.", color = Secundario, fontSize = 12.sp)
             }
 
             Text("Posição no projeto (mm)", color = Texto, fontWeight = FontWeight.Medium)
@@ -1211,6 +1248,7 @@ private fun carregarProjetos(contexto: Context): List<Projeto3D> {
                                 rotacaoX = p.optDouble("rotacaoX", 0.0).toFloat(),
                                 rotacaoY = p.optDouble("rotacaoY", 0.0).toFloat(),
                                 rotacaoZ = p.optDouble("rotacaoZ", 0.0).toFloat(),
+                                diametroFuroMm = p.optDouble("diametroFuroMm", 4.4).toFloat(),
                                 malhaPersonalizada = p.optJSONObject("malhaPersonalizada")?.let { malhaJson ->
                                     val verticesJson = malhaJson.optJSONArray("vertices")
                                     val indicesJson = malhaJson.optJSONArray("indices")
@@ -1283,6 +1321,7 @@ private fun salvarProjetos(
                     .put("rotacaoX", p.rotacaoX)
                     .put("rotacaoY", p.rotacaoY)
                     .put("rotacaoZ", p.rotacaoZ)
+                    .put("diametroFuroMm", p.diametroFuroMm)
                     .put("malhaPersonalizada", p.malhaPersonalizada?.let { malha ->
                         JSONObject()
                             .put("vertices", JSONArray(malha.vertices))
@@ -1937,7 +1976,9 @@ private class Renderizador3D : GLSurfaceView.Renderer {
         pecas.forEachIndexed { indice, peca ->
             val vertices = when {
                 peca.malhaPersonalizada != null ->
-                    geometriasPersonalizadas.getOrPut(peca.id) {
+                    geometriasPersonalizadas.getOrPut(
+                        "${peca.id}:${peca.malhaPersonalizada.hashCode()}"
+                    ) {
                         criarGeometriaPersonalizada(peca)
                     }
                 peca.tipo == "Cilindro" -> geometriaCilindro
