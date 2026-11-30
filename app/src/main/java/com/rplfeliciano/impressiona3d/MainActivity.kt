@@ -539,6 +539,34 @@ private fun TelaEscultura(
 }
 
 @Composable
+private fun ControleEixo(
+    eixo: String,
+    valor: Float,
+    onAlterar: (Float) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            "$eixo: ${"%.1f".format(valor)} mm",
+            color = Texto,
+            modifier = Modifier.weight(1f),
+            fontSize = 13.sp
+        )
+        listOf(-5f, -1f, 1f, 5f).forEach { passo ->
+            OutlinedButton(
+                onClick = { onAlterar(valor + passo) },
+                contentPadding = PaddingValues(horizontal = 9.dp, vertical = 4.dp)
+            ) {
+                Text(if (passo > 0) "+${passo.toInt()}" else passo.toInt().toString())
+            }
+        }
+    }
+}
+
+@Composable
 fun TelaCriacao(
     projetoInicial: Projeto3D?,
     tipoInicial: String?,
@@ -739,6 +767,22 @@ fun TelaCriacao(
                 it.numero()?.let { v ->
                     atualizarPeca(selecionada.copy(z = v))
                 }
+            }
+
+            Text("Ajuste rápido de posição", color = Texto, fontWeight = FontWeight.Medium)
+            Text(
+                "Use os botões para mover a peça em milímetros.",
+                color = Secundario,
+                fontSize = 12.sp
+            )
+            ControleEixo("Eixo X", selecionada.x) { novoValor ->
+                atualizarPeca(selecionada.copy(x = novoValor))
+            }
+            ControleEixo("Eixo Y", selecionada.y) { novoValor ->
+                atualizarPeca(selecionada.copy(y = novoValor))
+            }
+            ControleEixo("Eixo Z", selecionada.z) { novoValor ->
+                atualizarPeca(selecionada.copy(z = novoValor))
             }
 
             Text("Rotação (graus)", color = Texto, fontWeight = FontWeight.Medium)
