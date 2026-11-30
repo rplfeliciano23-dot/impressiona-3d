@@ -654,6 +654,37 @@ private fun TelaEscultura(
 }
 
 @Composable
+private fun ControleRotacao(
+    eixo: String,
+    valor: Float,
+    onAlterar: (Float) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(eixo, color = Texto, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Text(
+                "${"%.0f".format(valor)}°",
+                color = Destaque,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        listOf(-15f, -5f, 5f, 15f).forEach { passo ->
+            OutlinedButton(
+                onClick = { onAlterar(valor + passo) },
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 3.dp)
+            ) {
+                Text(if (passo > 0) "+${passo.toInt()}" else passo.toInt().toString())
+            }
+        }
+    }
+}
+
+@Composable
 private fun ControleEixo(
     eixo: String,
     valor: Float,
@@ -1110,6 +1141,26 @@ fun TelaCriacao(
                 it.numero()?.let { v ->
                     atualizarPeca(selecionada.copy(rotacaoZ = v))
                 }
+            }
+
+            Text(
+                "Ajuste rápido de rotação",
+                color = Texto,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                "Gire a peça em passos de 5 ou 15 graus.",
+                color = Secundario,
+                fontSize = 12.sp
+            )
+            ControleRotacao("Eixo X", selecionada.rotacaoX) { valor ->
+                atualizarPeca(selecionada.copy(rotacaoX = valor))
+            }
+            ControleRotacao("Eixo Y", selecionada.rotacaoY) { valor ->
+                atualizarPeca(selecionada.copy(rotacaoY = valor))
+            }
+            ControleRotacao("Eixo Z", selecionada.rotacaoZ) { valor ->
+                atualizarPeca(selecionada.copy(rotacaoZ = valor))
             }
 
             Row(
