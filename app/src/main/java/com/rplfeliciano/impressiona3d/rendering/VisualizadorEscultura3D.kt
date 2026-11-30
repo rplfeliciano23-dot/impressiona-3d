@@ -5,6 +5,8 @@ import android.content.Context
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.opengl.Matrix
+import android.os.Handler
+import android.os.Looper
 import android.view.MotionEvent
 import com.rplfeliciano.impressiona3d.editor.ControladorEscultura
 import com.rplfeliciano.impressiona3d.editor.InteracaoEscultura3D
@@ -25,11 +27,17 @@ import javax.microedition.khronos.opengles.GL10
  */
 class VisualizadorEscultura3D(
     context: Context,
-    private val controlador: ControladorEscultura
+    private val controlador: ControladorEscultura,
+    private val aoAtualizarHistorico: (() -> Unit)? = null
 ) : GLSurfaceView(context) {
 
-    private val renderizador =
-        RenderizadorEscultura3D(controlador)
+    private val manipuladorPrincipal = Handler(Looper.getMainLooper())
+
+    private val renderizador = RenderizadorEscultura3D(controlador) {
+        manipuladorPrincipal.post {
+            aoAtualizarHistorico?.invoke()
+        }
+    }
 
     private var modoEscultura = true
 
@@ -63,6 +71,7 @@ class VisualizadorEscultura3D(
                 renderizador.atualizarMalha(
                     controlador.obterCopiaMalha()
                 )
+                notificarHistoricoAtualizado()
             }
         }
     }
@@ -73,6 +82,7 @@ class VisualizadorEscultura3D(
                 renderizador.atualizarMalha(
                     controlador.obterCopiaMalha()
                 )
+                notificarHistoricoAtualizado()
             }
         }
     }
@@ -80,6 +90,12 @@ class VisualizadorEscultura3D(
     fun finalizarEscultura() {
         queueEvent {
             renderizador.finalizarToque()
+        }
+    }
+
+    private fun notificarHistoricoAtualizado() {
+        manipuladorPrincipal.post {
+            aoAtualizarHistorico?.invoke()
         }
     }
 
@@ -204,7 +220,8 @@ class VisualizadorEscultura3D(
 }
 
 private class RenderizadorEscultura3D(
-    private val controlador: ControladorEscultura
+    private val controlador: ControladorEscultura,
+    private val aoAtualizarHistorico: () -> Unit
 ) : GLSurfaceView.Renderer {
 
     private val desenhador = DesenhadorEsculturaOpenGL()
@@ -408,7 +425,9 @@ private class RenderizadorEscultura3D(
     }
 
     fun finalizarToque() {
-        interacao.finalizarToque()
+        if (interacao.finalizarToque()) {
+            aoAtualizarHistorico()
+        }
     }
 
     fun girar(dx: Float, dy: Float) {
