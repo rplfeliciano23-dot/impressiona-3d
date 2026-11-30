@@ -1044,6 +1044,32 @@ fun TelaCriacao(
                         ) {
                             Text("↓", color = if (indice < pecas.lastIndex) Destaque else Secundario)
                         }
+
+                        TextButton(
+                            onClick = {
+                                if (pecas.size < 100) {
+                                    val nomeBase = "${peca.nome} (cópia)"
+                                    var nomeCopia = nomeBase
+                                    var numeroCopia = 2
+                                    while (pecas.any { it.nome.equals(nomeCopia, ignoreCase = true) }) {
+                                        nomeCopia = "$nomeBase $numeroCopia"
+                                        numeroCopia++
+                                    }
+
+                                    val copia = peca.copy(
+                                        id = UUID.randomUUID().toString(),
+                                        nome = nomeCopia,
+                                        x = peca.x + maxOf(5f, peca.largura * 0.6f)
+                                    )
+                                    pecas.add(indice + 1, copia)
+                                    selecionadaId = copia.id
+                                }
+                            },
+                            enabled = pecas.size < 100,
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                        ) {
+                            Text("Duplicar", color = if (pecas.size < 100) Destaque else Secundario, fontSize = 10.sp)
+                        }
                     }
 
                     TextButton(
