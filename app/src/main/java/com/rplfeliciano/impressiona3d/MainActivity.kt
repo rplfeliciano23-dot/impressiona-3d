@@ -566,6 +566,62 @@ private fun ControleEixo(
     }
 }
 
+private fun criarMalhaTubo(): DadosMalha3D {
+    val vertices = mutableListOf<Float>()
+    val indices = mutableListOf<Int>()
+
+    fun ponto(x: Float, y: Float, z: Float): Int {
+        val indice = vertices.size / 3
+        vertices.add(x)
+        vertices.add(y)
+        vertices.add(z)
+        return indice
+    }
+
+    fun face(a: Int, b: Int, c: Int, d: Int) {
+        indices.addAll(listOf(a, b, c, a, c, d))
+    }
+
+    val segmentos = 64
+    val raioExterno = 0.5f
+    val raioInterno = 0.22f
+
+    for (i in 0 until segmentos) {
+        val a1 = (2.0 * Math.PI * i / segmentos).toFloat()
+        val a2 = (2.0 * Math.PI * (i + 1) / segmentos).toFloat()
+        val c1 = kotlin.math.cos(a1)
+        val s1 = kotlin.math.sin(a1)
+        val c2 = kotlin.math.cos(a2)
+        val s2 = kotlin.math.sin(a2)
+
+        val externoBase1 = ponto(raioExterno * c1, -0.5f, raioExterno * s1)
+        val externoTopo1 = ponto(raioExterno * c1, 0.5f, raioExterno * s1)
+        val externoTopo2 = ponto(raioExterno * c2, 0.5f, raioExterno * s2)
+        val externoBase2 = ponto(raioExterno * c2, -0.5f, raioExterno * s2)
+        face(externoBase1, externoTopo1, externoTopo2, externoBase2)
+
+        val internoBase1 = ponto(raioInterno * c1, -0.5f, raioInterno * s1)
+        val internoBase2 = ponto(raioInterno * c2, -0.5f, raioInterno * s2)
+        val internoTopo2 = ponto(raioInterno * c2, 0.5f, raioInterno * s2)
+        val internoTopo1 = ponto(raioInterno * c1, 0.5f, raioInterno * s1)
+        face(internoBase1, internoBase2, internoTopo2, internoTopo1)
+
+        val anelTopoExterno1 = ponto(raioExterno * c1, 0.5f, raioExterno * s1)
+        val anelTopoInterno1 = ponto(raioInterno * c1, 0.5f, raioInterno * s1)
+        val anelTopoInterno2 = ponto(raioInterno * c2, 0.5f, raioInterno * s2)
+        val anelTopoExterno2 = ponto(raioExterno * c2, 0.5f, raioExterno * s2)
+        face(anelTopoExterno1, anelTopoInterno1, anelTopoInterno2, anelTopoExterno2)
+
+        val anelBaseExterno1 = ponto(raioExterno * c1, -0.5f, raioExterno * s1)
+        val anelBaseExterno2 = ponto(raioExterno * c2, -0.5f, raioExterno * s2)
+        val anelBaseInterno2 = ponto(raioInterno * c2, -0.5f, raioInterno * s2)
+        val anelBaseInterno1 = ponto(raioInterno * c1, -0.5f, raioInterno * s1)
+        face(anelBaseExterno1, anelBaseExterno2, anelBaseInterno2, anelBaseInterno1)
+    }
+
+    return DadosMalha3D(vertices, indices)
+}
+
 @Composable
 fun TelaCriacao(
     projetoInicial: Projeto3D?,
@@ -671,6 +727,30 @@ fun TelaCriacao(
             ) {
                 Text("+ Cilindro")
             }
+        }
+
+        OutlinedButton(
+            onClick = {
+                if (pecas.size >= 100) {
+                    erro = "O projeto atingiu o limite de 100 peças."
+                } else {
+                    val tubo = Peca3D(
+                        nome = "Tubo com furo ${pecas.size + 1}",
+                        tipo = "Tubo com furo",
+                        largura = 20f,
+                        profundidade = 20f,
+                        altura = 20f,
+                        x = pecas.size * 5f,
+                        malhaPersonalizada = criarMalhaTubo()
+                    )
+                    pecas.add(tubo)
+                    selecionadaId = tubo.id
+                    erro = null
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("+ Tubo com furo central")
         }
 
         if (pecas.isEmpty()) {
