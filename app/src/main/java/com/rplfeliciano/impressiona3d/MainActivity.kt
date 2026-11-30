@@ -30,6 +30,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.rplfeliciano.impressiona3d.editor.ControladorEscultura
+import com.rplfeliciano.impressiona3d.editor.TipoPincelEscultura
+import com.rplfeliciano.impressiona3d.models.FabricaMalhasEscultura
+import com.rplfeliciano.impressiona3d.rendering.VisualizadorEscultura3D
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.Locale
@@ -74,16 +78,27 @@ data class Projeto3D(
 fun TelaInicial(
     onNovoProjeto: () -> Unit,
     onModelos: () -> Unit,
-    onCriacoes: () -> Unit
+    onCriacoes: () -> Unit,
+    onEscultura: () -> Unit
 ) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp),
+        Modifier.fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(22.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("IMPRESSIONA 3D", color = Destaque, fontWeight = FontWeight.Bold)
-            Text("Seu estúdio 3D", color = Texto, fontSize = 29.sp, fontWeight = FontWeight.Bold)
-            Text("Transforme suas ideias em modelos imprimíveis.", color = Secundario)
+            Text(
+                "Seu estúdio 3D",
+                color = Texto,
+                fontSize = 29.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                "Transforme suas ideias em modelos imprimíveis.",
+                color = Secundario
+            )
         }
 
         Card(colors = CardDefaults.cardColors(containerColor = Cartao)) {
@@ -91,8 +106,16 @@ fun TelaInicial(
                 Modifier.fillMaxWidth().padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("Vamos criar algo?", color = Texto, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                Text("Monte projetos com várias peças independentes.", color = Secundario)
+                Text(
+                    "Vamos criar algo?",
+                    color = Texto,
+                    fontSize = 21.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "Monte projetos com várias peças independentes.",
+                    color = Secundario
+                )
                 Button(
                     onClick = onNovoProjeto,
                     modifier = Modifier.fillMaxWidth(),
@@ -100,6 +123,32 @@ fun TelaInicial(
                 ) {
                     Text("＋ Novo projeto", color = Fundo)
                 }
+            }
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onEscultura),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF173B50))
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Text("✦", color = Destaque, fontSize = 34.sp)
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "Escultura 3D",
+                        color = Texto,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "Modele volumes com os dedos usando pincéis digitais.",
+                        color = Secundario
+                    )
+                }
+                Text("→", color = Destaque, fontSize = 24.sp)
             }
         }
 
@@ -164,6 +213,255 @@ private fun Voltar(acao: () -> Unit) {
     }
 }
 
+/* ÁREA DE ESCULTURA DIGITAL */
+
+@Composable
+private fun TelaEscultura(
+    onVoltar: () -> Unit
+) {
+    val controlador = remember {
+        ControladorEscultura(
+            FabricaMalhasEscultura.criarEsferaDetalhada(
+                nivel = 2,
+                radius = 1f
+            )
+        )
+    }
+
+    var visualizador by remember {
+        mutableStateOf<VisualizadorEscultura3D?>(null)
+    }
+
+    var pincelSelecionado by remember {
+        mutableStateOf(TipoPincelEscultura.INFLAR)
+    }
+
+    var raio by remember { mutableFloatStateOf(0.25f) }
+    var intensidade by remember { mutableFloatStateOf(0.35f) }
+    var modoGirar by remember { mutableStateOf(false) }
+
+    fun selecionarPincel(tipo: TipoPincelEscultura) {
+        pincelSelecionado = tipo
+        controlador.selecionarPincel(tipo)
+        visualizador?.definirModoEscultura(true)
+        modoGirar = false
+    }
+
+    Column(
+        Modifier.fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Voltar(onVoltar)
+
+        Text(
+            "Escultura 3D",
+            color = Texto,
+            fontSize = 27.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        Text(
+            "Toque e arraste sobre a esfera para esculpir. Use dois dedos para aproximar ou afastar.",
+            color = Secundario,
+            fontSize = 13.sp
+        )
+
+        Box(
+            Modifier.fillMaxWidth()
+                .height(340.dp)
+                .background(
+                    Color(0xFF101F31),
+                    RoundedCornerShape(18.dp)
+                )
+        ) {
+            AndroidView(
+                factory = { contexto ->
+                    VisualizadorEscultura3D(
+                        contexto,
+                        controlador
+                    ).also {
+                        visualizador = it
+                        it.definirModoEscultura(!modoGirar)
+                    }
+                },
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedButton(
+                onClick = {
+                    modoGirar = false
+                    visualizador?.definirModoEscultura(true)
+                },
+                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = if (!modoGirar) {
+                        Color(0xFF20445A)
+                    } else {
+                        Color.Transparent
+                    }
+                )
+            ) {
+                Text("✦ Esculpir")
+            }
+
+            OutlinedButton(
+                onClick = {
+                    modoGirar = true
+                    visualizador?.definirModoEscultura(false)
+                },
+                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = if (modoGirar) {
+                        Color(0xFF20445A)
+                    } else {
+                        Color.Transparent
+                    }
+                )
+            ) {
+                Text("↻ Girar objeto")
+            }
+        }
+
+        Text(
+            "PINÇÉIS",
+            color = Secundario,
+            fontWeight = FontWeight.Bold
+        )
+
+        val pinceladas = listOf(
+            TipoPincelEscultura.INFLAR to "Inflar",
+            TipoPincelEscultura.EMPURRAR to "Empurrar",
+            TipoPincelEscultura.SUAVIZAR to "Suavizar",
+            TipoPincelEscultura.PUXAR to "Puxar",
+            TipoPincelEscultura.ARGILA to "Argila"
+        )
+
+        pinceladas.chunked(3).forEach { linha ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                linha.forEach { (tipo, nome) ->
+                    val selecionado = pincelSelecionado == tipo
+
+                    Button(
+                        onClick = { selecionarPincel(tipo) },
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(
+                            horizontal = 5.dp,
+                            vertical = 9.dp
+                        ),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (selecionado) {
+                                Destaque
+                            } else {
+                                Cartao
+                            },
+                            contentColor = if (selecionado) {
+                                Fundo
+                            } else {
+                                Texto
+                            }
+                        )
+                    ) {
+                        Text(
+                            nome,
+                            fontSize = 12.sp,
+                            fontWeight = if (selecionado) {
+                                FontWeight.Bold
+                            } else {
+                                FontWeight.Normal
+                            }
+                        )
+                    }
+                }
+
+                if (linha.size < 3) {
+                    Spacer(Modifier.weight((3 - linha.size).toFloat()))
+                }
+            }
+        }
+
+        Divider(color = Secundario.copy(alpha = 0.3f))
+
+        Text(
+            "TAMANHO DO PINCEL",
+            color = Texto,
+            fontWeight = FontWeight.Medium
+        )
+
+        Text(
+            String.format(Locale.getDefault(), "%.2f", raio),
+            color = Destaque
+        )
+
+        Slider(
+            value = raio,
+            onValueChange = {
+                raio = it
+                controlador.definirRaio(it)
+            },
+            valueRange = 0.05f..0.8f
+        )
+
+        Text(
+            "INTENSIDADE",
+            color = Texto,
+            fontWeight = FontWeight.Medium
+        )
+
+        Text(
+            "${(intensidade * 100).toInt()}%",
+            color = Destaque
+        )
+
+        Slider(
+            value = intensidade,
+            onValueChange = {
+                intensidade = it
+                controlador.definirIntensidade(it)
+            },
+            valueRange = 0.05f..1f
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            OutlinedButton(
+                onClick = {
+                    visualizador?.desfazer()
+                },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("↶ Desfazer")
+            }
+
+            OutlinedButton(
+                onClick = {
+                    visualizador?.refazer()
+                },
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("↷ Refazer")
+            }
+        }
+
+        Text(
+            "Dica: use um dedo para esculpir e dois dedos para controlar o zoom. Para girar o objeto com um dedo, selecione Girar objeto.",
+            color = Secundario,
+            fontSize = 12.sp
+        )
+    }
+}
+
 @Composable
 fun TelaCriacao(
     projetoInicial: Projeto3D?,
@@ -207,7 +505,9 @@ fun TelaCriacao(
     }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
+        Modifier.fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Voltar(onVoltar)
@@ -224,7 +524,11 @@ fun TelaCriacao(
             erro = null
         }
 
-        Text("PEÇAS DO PROJETO (${pecas.size})", color = Secundario, fontWeight = FontWeight.Bold)
+        Text(
+            "PEÇAS DO PROJETO (${pecas.size})",
+            color = Secundario,
+            fontWeight = FontWeight.Bold
+        )
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
@@ -660,7 +964,6 @@ private fun carregarProjetos(contexto: Context): List<Projeto3D> {
                         )
                     }
                 } else {
-                    // Compatibilidade com projetos antigos de um único objeto.
                     val largura = item.optDouble("largura", 20.0).toFloat()
                     val profundidade = item.optDouble("profundidade", 20.0).toFloat()
                     val altura = item.optDouble("altura", 20.0).toFloat()
@@ -771,7 +1074,7 @@ private fun TelaPrincipal() {
             }
 
             "visualizacao" -> tela = retornoVisualizacao
-            "modelos", "criacoes" -> tela = "inicio"
+            "modelos", "criacoes", "escultura" -> tela = "inicio"
             else -> tela = "inicio"
         }
     }
@@ -794,7 +1097,14 @@ private fun TelaPrincipal() {
                 },
                 onCriacoes = {
                     tela = "criacoes"
+                },
+                onEscultura = {
+                    tela = "escultura"
                 }
+            )
+
+            "escultura" -> TelaEscultura(
+                onVoltar = voltar
             )
 
             "criacao" -> TelaCriacao(
@@ -821,7 +1131,8 @@ private fun TelaPrincipal() {
             } ?: TelaInicial(
                 { tela = "criacao" },
                 { tela = "modelos" },
-                { tela = "criacoes" }
+                { tela = "criacoes" },
+                { tela = "escultura" }
             )
 
             "modelos" -> TelaModelos({ tela = "inicio" }) { tipo ->
@@ -1064,7 +1375,7 @@ private fun gerarStlAscii(projeto: Projeto3D): String {
     }
 }
 
-/* VISUALIZADOR OPENGL */
+/* VISUALIZADOR OPENGL DOS PROJETOS */
 
 private class Visualizador3D(context: Context) : GLSurfaceView(context) {
     private val renderizador = Renderizador3D()
@@ -1185,8 +1496,6 @@ private class Renderizador3D : GLSurfaceView.Renderer {
     private val matrizCamera = FloatArray(16)
     private val matrizModelo = FloatArray(16)
     private val matrizMvp = FloatArray(16)
-
-    // Matrizes adicionais para aplicar a rotação geral da visualização.
     private val matrizRotacaoGlobal = FloatArray(16)
     private val matrizCameraRotacionada = FloatArray(16)
 
@@ -1206,10 +1515,7 @@ private class Renderizador3D : GLSurfaceView.Renderer {
         zoom = (zoom * fator).coerceIn(1.5f, 12f)
     }
 
-    override fun onSurfaceCreated(
-        gl: GL10?,
-        config: EGLConfig?
-    ) {
+    override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         GLES20.glClearColor(0.055f, 0.10f, 0.16f, 1f)
         GLES20.glEnable(GLES20.GL_DEPTH_TEST)
         GLES20.glEnable(GLES20.GL_CULL_FACE)
@@ -1218,11 +1524,7 @@ private class Renderizador3D : GLSurfaceView.Renderer {
         programa = criarPrograma(VERTEX_SHADER, FRAGMENT_SHADER)
     }
 
-    override fun onSurfaceChanged(
-        gl: GL10?,
-        width: Int,
-        height: Int
-    ) {
+    override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
         val w = width.coerceAtLeast(1)
         val h = height.coerceAtLeast(1)
 
@@ -1264,29 +1566,10 @@ private class Renderizador3D : GLSurfaceView.Renderer {
             0f, 1f, 0f
         )
 
-        /*
-         * CORREÇÃO PRINCIPAL:
-         * Os ângulos recebidos pelo gesto de arrastar agora são
-         * aplicados a uma matriz global antes de desenhar as peças.
-         *
-         * Assim, o conjunto inteiro gira com o movimento do dedo,
-         * enquanto o zoom continua sendo controlado separadamente.
-         */
         Matrix.setIdentityM(matrizRotacaoGlobal, 0)
 
-        Matrix.rotateM(
-            matrizRotacaoGlobal,
-            0,
-            rotacaoX,
-            1f, 0f, 0f
-        )
-
-        Matrix.rotateM(
-            matrizRotacaoGlobal,
-            0,
-            rotacaoY,
-            0f, 1f, 0f
-        )
+        Matrix.rotateM(matrizRotacaoGlobal, 0, rotacaoX, 1f, 0f, 0f)
+        Matrix.rotateM(matrizRotacaoGlobal, 0, rotacaoY, 0f, 1f, 0f)
 
         Matrix.multiplyMM(
             matrizCameraRotacionada,
@@ -1329,26 +1612,9 @@ private class Renderizador3D : GLSurfaceView.Renderer {
                 peca.z / extensao * 2f
             )
 
-            Matrix.rotateM(
-                matrizModelo,
-                0,
-                peca.rotacaoX,
-                1f, 0f, 0f
-            )
-
-            Matrix.rotateM(
-                matrizModelo,
-                0,
-                peca.rotacaoY,
-                0f, 1f, 0f
-            )
-
-            Matrix.rotateM(
-                matrizModelo,
-                0,
-                peca.rotacaoZ,
-                0f, 0f, 1f
-            )
+            Matrix.rotateM(matrizModelo, 0, peca.rotacaoX, 1f, 0f, 0f)
+            Matrix.rotateM(matrizModelo, 0, peca.rotacaoY, 0f, 1f, 0f)
+            Matrix.rotateM(matrizModelo, 0, peca.rotacaoZ, 0f, 0f, 1f)
 
             Matrix.scaleM(
                 matrizModelo,
@@ -1358,7 +1624,6 @@ private class Renderizador3D : GLSurfaceView.Renderer {
                 peca.profundidade / extensao * 2f
             )
 
-            // Primeiro: câmera + rotação geral + transformação da peça.
             Matrix.multiplyMM(
                 matrizMvp,
                 0,
@@ -1368,7 +1633,6 @@ private class Renderizador3D : GLSurfaceView.Renderer {
                 0
             )
 
-            // Depois: projeção em perspectiva.
             Matrix.multiplyMM(
                 matrizMvp,
                 0,
@@ -1378,13 +1642,7 @@ private class Renderizador3D : GLSurfaceView.Renderer {
                 0
             )
 
-            GLES20.glUniformMatrix4fv(
-                localMvp,
-                1,
-                false,
-                matrizMvp,
-                0
-            )
+            GLES20.glUniformMatrix4fv(localMvp, 1, false, matrizMvp, 0)
 
             val cor = if (indice % 2 == 0) {
                 floatArrayOf(0f, 0.78f, 0.96f, 1f)
@@ -1392,38 +1650,18 @@ private class Renderizador3D : GLSurfaceView.Renderer {
                 floatArrayOf(1f, 0.48f, 0.12f, 1f)
             }
 
-            GLES20.glUniform4f(
-                localCor,
-                cor[0],
-                cor[1],
-                cor[2],
-                cor[3]
-            )
+            GLES20.glUniform4f(localCor, cor[0], cor[1], cor[2], cor[3])
 
             buffer.position(0)
-
             GLES20.glEnableVertexAttribArray(posicao)
-
             GLES20.glVertexAttribPointer(
-                posicao,
-                3,
-                GLES20.GL_FLOAT,
-                false,
-                24,
-                buffer
+                posicao, 3, GLES20.GL_FLOAT, false, 24, buffer
             )
 
             buffer.position(3)
-
             GLES20.glEnableVertexAttribArray(normal)
-
             GLES20.glVertexAttribPointer(
-                normal,
-                3,
-                GLES20.GL_FLOAT,
-                false,
-                24,
-                buffer
+                normal, 3, GLES20.GL_FLOAT, false, 24, buffer
             )
 
             GLES20.glDrawArrays(
@@ -1440,84 +1678,47 @@ private class Renderizador3D : GLSurfaceView.Renderer {
     private fun criarCubo(): FloatArray {
         val r = mutableListOf<Float>()
 
-        fun face(
-            nx: Float,
-            ny: Float,
-            nz: Float,
-            pontos: FloatArray
-        ) {
+        fun face(nx: Float, ny: Float, nz: Float, pontos: FloatArray) {
             for (i in intArrayOf(0, 1, 2, 0, 2, 3)) {
                 val b = i * 3
-
                 r.add(pontos[b])
                 r.add(pontos[b + 1])
                 r.add(pontos[b + 2])
-
                 r.add(nx)
                 r.add(ny)
                 r.add(nz)
             }
         }
 
-        face(
-            0f, 0f, 1f,
-            floatArrayOf(
-                -.5f, -.5f, .5f,
-                .5f, -.5f, .5f,
-                .5f, .5f, .5f,
-                -.5f, .5f, .5f
-            )
-        )
+        face(0f, 0f, 1f, floatArrayOf(
+            -.5f, -.5f, .5f, .5f, -.5f, .5f,
+            .5f, .5f, .5f, -.5f, .5f, .5f
+        ))
 
-        face(
-            0f, 0f, -1f,
-            floatArrayOf(
-                .5f, -.5f, -.5f,
-                -.5f, -.5f, -.5f,
-                -.5f, .5f, -.5f,
-                .5f, .5f, -.5f
-            )
-        )
+        face(0f, 0f, -1f, floatArrayOf(
+            .5f, -.5f, -.5f, -.5f, -.5f, -.5f,
+            -.5f, .5f, -.5f, .5f, .5f, -.5f
+        ))
 
-        face(
-            1f, 0f, 0f,
-            floatArrayOf(
-                .5f, -.5f, .5f,
-                .5f, -.5f, -.5f,
-                .5f, .5f, -.5f,
-                .5f, .5f, .5f
-            )
-        )
+        face(1f, 0f, 0f, floatArrayOf(
+            .5f, -.5f, .5f, .5f, -.5f, -.5f,
+            .5f, .5f, -.5f, .5f, .5f, .5f
+        ))
 
-        face(
-            -1f, 0f, 0f,
-            floatArrayOf(
-                -.5f, -.5f, -.5f,
-                -.5f, -.5f, .5f,
-                -.5f, .5f, .5f,
-                -.5f, .5f, -.5f
-            )
-        )
+        face(-1f, 0f, 0f, floatArrayOf(
+            -.5f, -.5f, -.5f, -.5f, -.5f, .5f,
+            -.5f, .5f, .5f, -.5f, .5f, -.5f
+        ))
 
-        face(
-            0f, 1f, 0f,
-            floatArrayOf(
-                -.5f, .5f, .5f,
-                .5f, .5f, .5f,
-                .5f, .5f, -.5f,
-                -.5f, .5f, -.5f
-            )
-        )
+        face(0f, 1f, 0f, floatArrayOf(
+            -.5f, .5f, .5f, .5f, .5f, .5f,
+            .5f, .5f, -.5f, -.5f, .5f, -.5f
+        ))
 
-        face(
-            0f, -1f, 0f,
-            floatArrayOf(
-                -.5f, -.5f, -.5f,
-                .5f, -.5f, -.5f,
-                .5f, -.5f, .5f,
-                -.5f, -.5f, .5f
-            )
-        )
+        face(0f, -1f, 0f, floatArrayOf(
+            -.5f, -.5f, -.5f, .5f, -.5f, -.5f,
+            .5f, -.5f, .5f, -.5f, -.5f, .5f
+        ))
 
         return r.toFloatArray()
     }
@@ -1527,12 +1728,8 @@ private class Renderizador3D : GLSurfaceView.Renderer {
         val segmentos = 48
 
         fun v(
-            x: Float,
-            y: Float,
-            z: Float,
-            nx: Float,
-            ny: Float,
-            nz: Float
+            x: Float, y: Float, z: Float,
+            nx: Float, ny: Float, nz: Float
         ) {
             r.add(x)
             r.add(y)
@@ -1571,27 +1768,17 @@ private class Renderizador3D : GLSurfaceView.Renderer {
         return r.toFloatArray()
     }
 
-    private fun criarPrograma(
-        vertex: String,
-        fragment: String
-    ): Int {
+    private fun criarPrograma(vertex: String, fragment: String): Int {
         val vs = compilarShader(GLES20.GL_VERTEX_SHADER, vertex)
         val fs = compilarShader(GLES20.GL_FRAGMENT_SHADER, fragment)
 
         val p = GLES20.glCreateProgram()
-
         GLES20.glAttachShader(p, vs)
         GLES20.glAttachShader(p, fs)
         GLES20.glLinkProgram(p)
 
         val status = IntArray(1)
-
-        GLES20.glGetProgramiv(
-            p,
-            GLES20.GL_LINK_STATUS,
-            status,
-            0
-        )
+        GLES20.glGetProgramiv(p, GLES20.GL_LINK_STATUS, status, 0)
 
         if (status[0] == 0) {
             val log = GLES20.glGetProgramInfoLog(p)
@@ -1601,27 +1788,16 @@ private class Renderizador3D : GLSurfaceView.Renderer {
 
         GLES20.glDeleteShader(vs)
         GLES20.glDeleteShader(fs)
-
         return p
     }
 
-    private fun compilarShader(
-        tipo: Int,
-        codigo: String
-    ): Int {
+    private fun compilarShader(tipo: Int, codigo: String): Int {
         val shader = GLES20.glCreateShader(tipo)
-
         GLES20.glShaderSource(shader, codigo)
         GLES20.glCompileShader(shader)
 
         val status = IntArray(1)
-
-        GLES20.glGetShaderiv(
-            shader,
-            GLES20.GL_COMPILE_STATUS,
-            status,
-            0
-        )
+        GLES20.glGetShaderiv(shader, GLES20.GL_COMPILE_STATUS, status, 0)
 
         if (status[0] == 0) {
             val log = GLES20.glGetShaderInfoLog(shader)
@@ -1641,9 +1817,7 @@ private class Renderizador3D : GLSurfaceView.Renderer {
 
             void main() {
                 gl_Position = uMVP * vec4(aPosition, 1.0);
-
                 vec3 lightDirection = normalize(vec3(0.4, 0.8, 0.7));
-
                 vLight = 0.35 + 0.65 *
                     max(dot(normalize(aNormal), lightDirection), 0.0);
             }
@@ -1651,7 +1825,6 @@ private class Renderizador3D : GLSurfaceView.Renderer {
 
         private const val FRAGMENT_SHADER = """
             precision mediump float;
-
             uniform vec4 uColor;
             varying float vLight;
 
