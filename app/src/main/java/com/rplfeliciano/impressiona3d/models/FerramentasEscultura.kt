@@ -1,0 +1,462 @@
+
+package com.rplfeliciano.impressiona3d.editor
+
+import com.rplfeliciano.impressiona3d.models.HitResult
+import com.rplfeliciano.impressiona3d.models.SculptMesh
+import com.rplfeliciano.impressiona3d.models.Vec3
+import kotlin.math.exp
+import kotlin.math.max
+import kotlin.math.min
+
+/**
+ * Ferramentas de escultura digital.
+ */
+enum class TipoPincelEscultura {
+    INFLAR,
+    EMPURRAR,
+    SUAVIZAR,
+    PUXAR,
+    ARGILA
+}
+
+/**
+ * Configurações dos pincéis.
+ */
+data class ConfiguracaoPincel(
+    val tipo: TipoPincelEscultura =
+        TipoPincelEscultura.INFLAR,
+    val raio: Float = 0.35f,
+    val intensidade: Float = 0.25f,
+    val suavidade: Float = 0.5f
+)
+
+/**
+ * Motor responsável por deformar a malha.
+ */
+object FerramentasEscultura {
+
+    /**
+     * Aplica um pincel sobre o ponto atingido.
+     */
+    fun aplicar(
+        malha: SculptMesh,
+        impacto: HitResult,
+        configuracao: ConfiguracaoPincel,
+        direcaoPuxar: Vec3? = null
+    ): Boolean {
+        if (malha.vertexCount == 0) return false
+
+        val raio = configuracao.raio.coerceIn(
+            0.01f,
+            10f
+        )
+
+        val intensidade = configuracao.intensidade.coerceIn(
+            0f,
+            1f
+        )
+
+        if (intensidade <= 0f) return false
+
+        val raioQuadrado = raio * raio
+        val ponto = impacto.point
+
+        var alterou = false
+
+        when (configuracao.tipo) {
+            TipoPincelEscultura.INFLAR -> {
+                alterou = aplicarInflar(
+                    malha,
+                    ponto,
+                    impacto.normal,
+                    raio,
+                    raioQuadrado,
+                    intensidade,
+                    configuracao.suavidade
+                )
+            }
+
+            TipoPincelEscultura.EMPURRAR -> {
+                alterou = aplicarEmpurrar(
+                    malha,
+                    ponto,
+                    impacto.normal,
+                    raio,
+                    raioQuadrado,
+                    intensidade,
+                    configuracao.suavidade
+                )
+            }
+
+            TipoPincelEscultura.SUAVIZAR -> {
+                alterou = aplicarSuavizar(
+                    malha,
+                    ponto,
+                    raio,
+                    raioQuadrado,
+                    intensidade
+                )
+            }
+
+            TipoPincelEscultura.PUXAR -> {
+                alterou = aplicarPuxar(
+                    malha,
+                    ponto,
+                    raio,
+                    raioQuadrado,
+                    intensidade,
+                    direcaoPuxar
+                )
+            }
+
+            TipoPincelEscultura.ARGILA -> {
+                alterou = aplicarArgila(
+                    malha,
+                    ponto,
+                    impacto.normal,
+                    raio,
+                    raioQuadrado,
+                    intensidade,
+                    configuracao.suavidade
+                )
+            }
+        }
+
+        if (alterou) {
+            malha.computeNormals()
+            malha.computeBounding()
+        }
+
+        return alterou
+    }
+
+    private fun peso(
+        distanciaQuadrada: Float,
+        raioQuadrado: Float,
+        suavidade: Float
+    ): Float {
+        if (distanciaQuadrada >= raioQuadrado) {
+            return 0f
+        }
+
+        val distancia = kotlin.math.sqrt(
+            distanciaQuadrada
+        )
+
+        val raio = kotlin.math.sqrt(raioQuadrado)
+
+        val normalizada = distancia / raio
+
+        val dureza = suavidade.coerceIn(0f, 1f)
+
+        val queda = 1f - normalizada
+
+        val gauss = exp(
+            -normalizada * normalizada * 4f
+        )
+
+        return (
+            queda * (1f - dureza) +
+            gauss * dureza
+        ).coerceIn(0f, 1f)
+    }
+
+    private fun aplicarInflar(
+        malha: SculptMesh,
+        centro: Vec3,
+        normal: Vec3,
+        raio: Float,
+        raioQuadrado: Float,
+        intensidade: Float,
+        suavidade: Float
+    ): Boolean {
+        var alterou = false
+
+        val direcao = normal.normalized()
+
+        for (i in 0 until malha.vertexCount) {
+            val offset = i * 3
+
+            val mascara = malha.masks?.get(i) ?: 0f
+            val protecao = 1f - mascara.coerceIn(0f, 1f)
+
+            if (protecao <= 0f) continue
+
+            val x = malha.vertices[offset]
+            val y = malha.vertices[offset + 1]
+            val z = malha.vertices[offset + 2]
+
+            val dx = x - centro.x
+            val dy = y - centro.y
+            val dz = z - centro.z
+
+            val distanciaQuadrada =
+                dx * dx + dy * dy + dz * dz
+
+            val influencia = peso(
+                distanciaQuadrada,
+                raioQuadrado,
+                suavidade
+            )
+
+            if (influencia <= 0f) continue
+
+            val deslocamento =
+                intensidade * raio * influencia * protecao
+
+            malha.vertices[offset] +=
+                direcao.x * deslocamento
+
+            malha.vertices[offset + 1] +=
+                direcao.y * deslocamento
+
+            malha.vertices[offset + 2] +=
+                direcao.z * deslocamento
+
+            alterou = true
+        }
+
+        return alterou
+    }
+
+    private fun aplicarEmpurrar(
+        malha: SculptMesh,
+        centro: Vec3,
+        normal: Vec3,
+        raio: Float,
+        raioQuadrado: Float,
+        intensidade: Float,
+        suavidade: Float
+    ): Boolean {
+        var alterou = false
+
+        val direcao = normal.normalized()
+
+        for (i in 0 until malha.vertexCount) {
+            val offset = i * 3
+
+            val protecao = 1f -
+                (malha.masks?.get(i) ?: 0f).coerceIn(0f, 1f)
+
+            if (protecao <= 0f) continue
+
+            val dx = malha.vertices[offset] - centro.x
+            val dy = malha.vertices[offset + 1] - centro.y
+            val dz = malha.vertices[offset + 2] - centro.z
+
+            val influencia = peso(
+                dx * dx + dy * dy + dz * dz,
+                raioQuadrado,
+                suavidade
+            )
+
+            if (influencia <= 0f) continue
+
+            val deslocamento =
+                intensidade * raio * influencia * protecao
+
+            malha.vertices[offset] -=
+                direcao.x * deslocamento
+
+            malha.vertices[offset + 1] -=
+                direcao.y * deslocamento
+
+            malha.vertices[offset + 2] -=
+                direcao.z * deslocamento
+
+            alterou = true
+        }
+
+        return alterou
+    }
+
+    private fun aplicarSuavizar(
+        malha: SculptMesh,
+        centro: Vec3,
+        raio: Float,
+        raioQuadrado: Float,
+        intensidade: Float
+    ): Boolean {
+        val verticesOriginais = malha.vertices.clone()
+        val novosValores = malha.vertices.clone()
+
+        var alterou = false
+
+        for (i in 0 until malha.vertexCount) {
+            val offset = i * 3
+
+            val dx = verticesOriginais[offset] - centro.x
+            val dy = verticesOriginais[offset + 1] - centro.y
+            val dz = verticesOriginais[offset + 2] - centro.z
+
+            val distanciaQuadrada =
+                dx * dx + dy * dy + dz * dz
+
+            val influencia = peso(
+                distanciaQuadrada,
+                raioQuadrado,
+                0.5f
+            )
+
+            if (influencia <= 0f) continue
+
+            val protecao = 1f -
+                (malha.masks?.get(i) ?: 0f).coerceIn(0f, 1f)
+
+            if (protecao <= 0f) continue
+
+            val vizinhos = malha.neighbors[i]
+
+            if (vizinhos.isEmpty()) continue
+
+            var mediaX = 0f
+            var mediaY = 0f
+            var mediaZ = 0f
+
+            for (vizinho in vizinhos) {
+                val vOffset = vizinho * 3
+
+                mediaX += verticesOriginais[vOffset]
+                mediaY += verticesOriginais[vOffset + 1]
+                mediaZ += verticesOriginais[vOffset + 2]
+            }
+
+            val quantidade = vizinhos.size.toFloat()
+
+            mediaX /= quantidade
+            mediaY /= quantidade
+            mediaZ /= quantidade
+
+            val forca = (
+                intensidade * influencia * protecao
+            ).coerceIn(0f, 1f)
+
+            novosValores[offset] =
+                verticesOriginais[offset] +
+                (mediaX - verticesOriginais[offset]) * forca
+
+            novosValores[offset + 1] =
+                verticesOriginais[offset + 1] +
+                (mediaY - verticesOriginais[offset + 1]) * forca
+
+            novosValores[offset + 2] =
+                verticesOriginais[offset + 2] +
+                (mediaZ - verticesOriginais[offset + 2]) * forca
+
+            alterou = true
+        }
+
+        if (alterou) {
+            novosValores.copyInto(malha.vertices)
+        }
+
+        return alterou
+    }
+
+    private fun aplicarPuxar(
+        malha: SculptMesh,
+        centro: Vec3,
+        raio: Float,
+        raioQuadrado: Float,
+        intensidade: Float,
+        direcaoPuxar: Vec3?
+    ): Boolean {
+        if (direcaoPuxar == null) return false
+
+        val direcao = direcaoPuxar.normalized()
+
+        if (direcao.lengthSquared() < 0.000001f) {
+            return false
+        }
+
+        var alterou = false
+
+        for (i in 0 until malha.vertexCount) {
+            val offset = i * 3
+
+            val protecao = 1f -
+                (malha.masks?.get(i) ?: 0f).coerceIn(0f, 1f)
+
+            if (protecao <= 0f) continue
+
+            val dx = malha.vertices[offset] - centro.x
+            val dy = malha.vertices[offset + 1] - centro.y
+            val dz = malha.vertices[offset + 2] - centro.z
+
+            val influencia = peso(
+                dx * dx + dy * dy + dz * dz,
+                raioQuadrado,
+                0.5f
+            )
+
+            if (influencia <= 0f) continue
+
+            val deslocamento =
+                intensidade * raio * influencia * protecao
+
+            malha.vertices[offset] +=
+                direcao.x * deslocamento
+
+            malha.vertices[offset + 1] +=
+                direcao.y * deslocamento
+
+            malha.vertices[offset + 2] +=
+                direcao.z * deslocamento
+
+            alterou = true
+        }
+
+        return alterou
+    }
+
+    private fun aplicarArgila(
+        malha: SculptMesh,
+        centro: Vec3,
+        normal: Vec3,
+        raio: Float,
+        raioQuadrado: Float,
+        intensidade: Float,
+        suavidade: Float
+    ): Boolean {
+        var alterou = false
+
+        val direcao = normal.normalized()
+
+        for (i in 0 until malha.vertexCount) {
+            val offset = i * 3
+
+            val protecao = 1f -
+                (malha.masks?.get(i) ?: 0f).coerceIn(0f, 1f)
+
+            if (protecao <= 0f) continue
+
+            val dx = malha.vertices[offset] - centro.x
+            val dy = malha.vertices[offset + 1] - centro.y
+            val dz = malha.vertices[offset + 2] - centro.z
+
+            val influencia = peso(
+                dx * dx + dy * dy + dz * dz,
+                raioQuadrado,
+                suavidade
+            )
+
+            if (influencia <= 0f) continue
+
+            val deslocamento =
+                intensidade * raio * influencia * protecao
+
+            malha.vertices[offset] +=
+                direcao.x * deslocamento
+
+            malha.vertices[offset + 1] +=
+                direcao.y * deslocamento
+
+            malha.vertices[offset + 2] +=
+                direcao.z * deslocamento
+
+            alterou = true
+        }
+
+        return alterou
+    }
+}
