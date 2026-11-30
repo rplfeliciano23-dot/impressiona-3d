@@ -34,6 +34,7 @@ import com.rplfeliciano.impressiona3d.editor.ControladorEscultura
 import com.rplfeliciano.impressiona3d.editor.TipoPincelEscultura
 import com.rplfeliciano.impressiona3d.models.FabricaMalhasEscultura
 import com.rplfeliciano.impressiona3d.models.DadosMalha3D
+import com.rplfeliciano.impressiona3d.models.SculptMesh
 import com.rplfeliciano.impressiona3d.rendering.VisualizadorEscultura3D
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -219,16 +220,32 @@ private fun Voltar(acao: () -> Unit) {
 
 @Composable
 private fun TelaEscultura(
+    projetoInicial: Projeto3D? = null,
+    pecaInicialId: String? = null,
     onVoltar: () -> Unit,
     onSalvar: (String, DadosMalha3D) -> Unit
 ) {
-    val controlador = remember {
-        ControladorEscultura(
+    val pecaInicial = projetoInicial?.pecas?.firstOrNull {
+        it.id == pecaInicialId
+    }
+
+    val controlador = remember(projetoInicial?.id, pecaInicial?.id) {
+        val malhaSalva = pecaInicial?.malhaPersonalizada
+            ?.takeIf { it.validar() }
+
+        val malhaInicial = if (malhaSalva != null) {
+            SculptMesh(
+                vertices = malhaSalva.vertices.toFloatArray(),
+                indices = malhaSalva.indices.toIntArray()
+            )
+        } else {
             FabricaMalhasEscultura.criarEsferaDetalhada(
                 nivel = 2,
                 radius = 1f
             )
-        )
+        }
+
+        ControladorEscultura(malhaInicial)
     }
 
     var visualizador by remember {
@@ -243,7 +260,9 @@ private fun TelaEscultura(
     var intensidade by remember { mutableFloatStateOf(0.35f) }
     var suavidade by remember { mutableFloatStateOf(0.5f) }
     var modoGirar by remember { mutableStateOf(false) }
-    var nomeObjeto by remember { mutableStateOf("Minha escultura") }
+    var nomeObjeto by remember(pecaInicial?.id) {
+        mutableStateOf(pecaInicial?.nome ?: "Minha escultura")
+    }
 
     fun selecionarPincel(tipo: TipoPincelEscultura) {
         pincelSelecionado = tipo
@@ -787,10 +806,14 @@ private fun String.numero(): Float? =
 fun TelaVisualizacao(
     projeto: Projeto3D,
     onVoltar: () -> Unit,
-    onEditar: () -> Unit
+    onEditar: () -> Unit,
+    onEditarEscultura: (String) -> Unit
 ) {
     val contexto = LocalContext.current
     var mensagem by remember { mutableStateOf<String?>(null) }
+    val pecaEsculpida = projeto.pecas.firstOrNull {
+        it.malhaPersonalizada?.validar() == true
+    }
 
     val exportador = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("model/stl")
@@ -846,6 +869,15 @@ fun TelaVisualizacao(
             color = Secundario,
             fontSize = 12.sp
         )
+
+        if (pecaEsculpida != null) {
+            OutlinedButton(
+                onClick = { onEditarEscultura(pecaEsculpida.id) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Continuar esculpindo")
+            }
+        }
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton(
@@ -1120,6 +1152,8 @@ private fun TelaPrincipal() {
     var retornoVisualizacao by remember { mutableStateOf("inicio") }
     var projetoAtual by remember { mutableStateOf<Projeto3D?>(null) }
     var projetoEdicao by remember { mutableStateOf<Projeto3D?>(null) }
+    var projetoEscultura by remember { mutableStateOf<Projeto3D?>(null) }
+    var pecaEsculturaId by remember { mutableStateOf<String?>(null) }
     var tipoInicial by remember { mutableStateOf<String?>(null) }
 
     val projetos = remember(contexto) {
@@ -1149,7 +1183,12 @@ private fun TelaPrincipal() {
             }
 
             "visualizacao" -> tela = retornoVisualizacao
-            "modelos", "criacoes", "escultura" -> tela = "inicio"
+            "modelos", "criacoes" -> tela = "inicio"
+            "escultura" -> tela = if (projetoEscultura != null) {
+                "visualizacao"
+            } else {
+                "inicio"
+            }
             else -> tela = "inicio"
         }
     }
@@ -1174,28 +1213,55 @@ private fun TelaPrincipal() {
                     tela = "criacoes"
                 },
                 onEscultura = {
+                    projetoEscultura = null
+                    pecaEsculturaId = null
                     tela = "escultura"
                 }
             )
 
             "escultura" -> TelaEscultura(
+                projetoInicial = projetoEscultura,
+                pecaInicialId = pecaEsculturaId,
                 onVoltar = voltar,
                 onSalvar = { nome, malha ->
-                    val peca = Peca3D(
-                        nome = nome,
-                        tipo = "Escultura",
-                        largura = 20f,
-                        profundidade = 20f,
-                        altura = 20f,
-                        malhaPersonalizada = malha
-                    )
-                    val projeto = Projeto3D(
-                        nome = nome,
-                        pecas = listOf(peca)
-                    )
+                    val projetoBase = projetoEscultura
+                    val projeto = if (projetoBase != null && pecaEsculturaId != null) {
+                        projetoBase.copy(
+                            pecas = projetoBase.pecas.map { peca ->
+                                if (peca.id == pecaEsculturaId) {
+                                    peca.copy(
+                                        nome = nome,
+                                        malhaPersonalizada = malha
+                                    )
+                                } else {
+                                    peca
+                                }
+                            }
+                        )
+                    } else {
+                        val peca = Peca3D(
+                            nome = nome,
+                            tipo = "Escultura",
+                            largura = 20f,
+                            profundidade = 20f,
+                            altura = 20f,
+                            malhaPersonalizada = malha
+                        )
+                        Projeto3D(
+                            nome = nome,
+                            pecas = listOf(peca)
+                        )
+                    }
+
                     salvar(projeto)
                     projetoAtual = projeto
-                    retornoVisualizacao = "criacoes"
+                    retornoVisualizacao = if (projetoBase != null) {
+                        "visualizacao"
+                    } else {
+                        "criacoes"
+                    }
+                    projetoEscultura = null
+                    pecaEsculturaId = null
                     tela = "visualizacao"
                 }
             )
@@ -1214,13 +1280,19 @@ private fun TelaPrincipal() {
 
             "visualizacao" -> projetoAtual?.let { p ->
                 TelaVisualizacao(
-                    p,
-                    voltar
-                ) {
-                    projetoEdicao = p
-                    retornoCriacao = "visualizacao"
-                    tela = "criacao"
-                }
+                    projeto = p,
+                    onVoltar = voltar,
+                    onEditar = {
+                        projetoEdicao = p
+                        retornoCriacao = "visualizacao"
+                        tela = "criacao"
+                    },
+                    onEditarEscultura = { pecaId ->
+                        projetoEscultura = p
+                        pecaEsculturaId = pecaId
+                        tela = "escultura"
+                    }
+                )
             } ?: TelaInicial(
                 { tela = "criacao" },
                 { tela = "modelos" },
