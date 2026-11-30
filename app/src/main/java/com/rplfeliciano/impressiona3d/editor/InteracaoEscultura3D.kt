@@ -67,14 +67,15 @@ class InteracaoEscultura3D(
         )
     }
 
-    fun finalizarToque() {
-        if (!toqueAtivo) return
+    fun finalizarToque(): Boolean {
+        if (!toqueAtivo) return false
 
-        controlador.finalizarOperacao()
+        val registrouOperacao = controlador.finalizarOperacao()
 
         toqueAtivo = false
         ultimoPonto = null
         ultimoImpacto = null
+        return registrouOperacao
     }
 
     fun cancelarToque() {
