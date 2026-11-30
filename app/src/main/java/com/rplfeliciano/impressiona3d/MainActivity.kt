@@ -48,10 +48,10 @@ import kotlin.math.sqrt
 import org.json.JSONArray
 import org.json.JSONObject
 
-private val Fundo = Color(0xFF0E1A2B)
-private val Cartao = Color(0xFF13283A)
-private val Destaque = Color(0xFF00D2FF)
-private val Laranja = Color(0xFFFF7A00)
+private val Fundo = Color(0xFF101722)
+private val Cartao = Color(0xFF1C2938)
+private val Destaque = Color(0xFF36D6E8)
+private val Laranja = Color(0xFFFFA34D)
 private val Texto = Color(0xFFF5F5FA)
 private val Secundario = Color(0xFFA7ADBD)
 
