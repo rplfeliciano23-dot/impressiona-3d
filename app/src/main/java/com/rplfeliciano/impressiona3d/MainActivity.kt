@@ -690,23 +690,39 @@ private fun ControleEixo(
     valor: Float,
     onAlterar: (Float) -> Unit
 ) {
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Text(
-            "$eixo: ${"%.1f".format(valor)} mm",
+            "$eixo: ${"%.2f".format(valor)} mm",
             color = Texto,
-            modifier = Modifier.weight(1f),
-            fontSize = 13.sp
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium
         )
-        listOf(-5f, -1f, 1f, 5f).forEach { passo ->
-            OutlinedButton(
-                onClick = { onAlterar(valor + passo) },
-                contentPadding = PaddingValues(horizontal = 9.dp, vertical = 4.dp)
+
+        listOf(
+            listOf(-10f, -1f, -0.1f),
+            listOf(0.1f, 1f, 10f)
+        ).forEach { linha ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text(if (passo > 0) "+${passo.toInt()}" else passo.toInt().toString())
+                linha.forEach { passo ->
+                    OutlinedButton(
+                        onClick = { onAlterar(valor + passo) },
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 5.dp)
+                    ) {
+                        val rotulo = when (passo) {
+                            -0.1f -> "−0,1"
+                            0.1f -> "+0,1"
+                            else -> if (passo > 0f) "+${passo.toInt()}" else passo.toInt().toString()
+                        }
+                        Text(rotulo, fontSize = 12.sp)
+                    }
+                }
             }
         }
     }
