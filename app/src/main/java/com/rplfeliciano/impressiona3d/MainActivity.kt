@@ -76,7 +76,8 @@ data class Peca3D(
 data class Projeto3D(
     val id: String = UUID.randomUUID().toString(),
     val nome: String,
-    val pecas: List<Peca3D>
+    val pecas: List<Peca3D>,
+    val fotoReferenciaUri: String? = null
 )
 
 @Composable
@@ -797,8 +798,26 @@ fun TelaCriacao(
     onVoltar: () -> Unit,
     onSalvar: (Projeto3D) -> Unit
 ) {
+    val contexto = LocalContext.current
     var nome by remember(projetoInicial?.id) {
         mutableStateOf(projetoInicial?.nome ?: "Meu projeto")
+    }
+    var fotoReferenciaUri by remember(projetoInicial?.id) {
+        mutableStateOf(projetoInicial?.fotoReferenciaUri)
+    }
+    val seletorFoto = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                contexto.contentResolver.takePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            fotoReferenciaUri = uri.toString()
+            erro = null
+        }
     }
 
     val pecas = remember(projetoInicial?.id) {
@@ -871,6 +890,66 @@ fun TelaCriacao(
         Campo("Nome do projeto", nome, KeyboardType.Text) {
             nome = it
             erro = null
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = Cartao)
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                Text(
+                    "FOTO DE REFERÊNCIA",
+                    color = Destaque,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.2.sp
+                )
+                Text(
+                    "Adicione uma ou mais imagens de inspiração para orientar a modelagem. A foto fica vinculada ao projeto.",
+                    color = Secundario,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp
+                )
+                if (fotoReferenciaUri.isNullOrBlank()) {
+                    OutlinedButton(
+                        onClick = { seletorFoto.launch(arrayOf("image/*")) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("＋  Importar foto do dispositivo")
+                    }
+                } else {
+                    Text(
+                        "Imagem vinculada ao projeto",
+                        color = Texto,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { seletorFoto.launch(arrayOf("image/*")) },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Trocar foto")
+                        }
+                        OutlinedButton(
+                            onClick = { fotoReferenciaUri = null },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Remover")
+                        }
+                    }
+                }
+                Text(
+                    "Nota: a imagem serve como referência visual. A conversão automática em malha 3D será adicionada em uma etapa própria.",
+                    color = Secundario,
+                    fontSize = 10.sp,
+                    lineHeight = 14.sp
+                )
+            }
         }
 
         Text(
@@ -1443,9 +1522,10 @@ fun TelaCriacao(
                 if (erro == null) {
                     onSalvar(
                         Projeto3D(
-                            projetoInicial?.id ?: UUID.randomUUID().toString(),
-                            nome.trim(),
-                            pecas.toList()
+                            id = projetoInicial?.id ?: UUID.randomUUID().toString(),
+                            nome = nome.trim(),
+                            pecas = pecas.toList(),
+                            fotoReferenciaUri = fotoReferenciaUri
                         )
                     )
                 }
@@ -1502,6 +1582,14 @@ fun TelaVisualizacao(
             Text("VISUALIZAÇÃO DO PROJETO", color = Destaque, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
             Text(projeto.nome, color = Texto, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
             Text("Confira sua montagem antes de exportar.", color = Secundario, fontSize = 13.sp)
+            if (!projeto.fotoReferenciaUri.isNullOrBlank()) {
+                Text(
+                    "✓ Foto de referência anexada ao projeto",
+                    color = Destaque,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
         }
 
         Box(
@@ -1823,7 +1911,10 @@ private fun carregarProjetos(contexto: Context): List<Projeto3D> {
                                 UUID.randomUUID().toString()
                             },
                             item.optString("nome", "Meu projeto"),
-                            pecas
+                            pecas,
+                            item.optString("fotoReferenciaUri").takeIf {
+                                it.isNotBlank() && it != "null"
+                            }
                         )
                     )
                 }
@@ -1869,6 +1960,7 @@ private fun salvarProjetos(
             JSONObject()
                 .put("id", projeto.id)
                 .put("nome", projeto.nome)
+                .put("fotoReferenciaUri", projeto.fotoReferenciaUri)
                 .put("pecas", pecasJson)
         )
     }
