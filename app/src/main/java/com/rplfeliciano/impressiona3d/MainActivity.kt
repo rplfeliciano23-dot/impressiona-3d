@@ -807,6 +807,7 @@ fun TelaCriacao(
     }
 
     var erro by remember { mutableStateOf<String?>(null) }
+    var filtroPecas by remember { mutableStateOf("") }
 
     val selecionada = pecas.firstOrNull { it.id == selecionadaId }
 
@@ -923,11 +924,35 @@ fun TelaCriacao(
             Text("+ Tubo com furo central")
         }
 
-        if (pecas.isEmpty()) {
-            Text("Adicione um cubo ou cilindro para começar.", color = Secundario)
+        Campo("Buscar peça por nome ou tipo", filtroPecas, KeyboardType.Text) {
+            filtroPecas = it
         }
 
-        pecas.forEachIndexed { indice, peca ->
+        if (pecas.isEmpty()) {
+            Text("Adicione um cubo ou cilindro para começar.", color = Secundario)
+        } else if (pecas.none {
+                it.nome.contains(filtroPecas.trim(), ignoreCase = true) ||
+                    it.tipo.contains(filtroPecas.trim(), ignoreCase = true)
+            }) {
+            Text("Nenhuma peça encontrada para essa busca.", color = Secundario)
+        } else if (filtroPecas.isNotBlank()) {
+            Text(
+                "${pecas.count {
+                    it.nome.contains(filtroPecas.trim(), ignoreCase = true) ||
+                        it.tipo.contains(filtroPecas.trim(), ignoreCase = true)
+                }} resultado(s) de ${pecas.size} peças",
+                color = Secundario,
+                fontSize = 11.sp
+            )
+        }
+
+        pecas.mapIndexed { indice, peca -> indice to peca }
+            .filter { (_, peca) ->
+                filtroPecas.isBlank() ||
+                    peca.nome.contains(filtroPecas.trim(), ignoreCase = true) ||
+                    peca.tipo.contains(filtroPecas.trim(), ignoreCase = true)
+            }
+            .forEach { (indice, peca) ->
             val estaSelecionada = peca.id == selecionadaId
             Card(
                 modifier = Modifier.fillMaxWidth().clickable {
