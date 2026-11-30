@@ -334,7 +334,8 @@ class SculptMesh(
             )
         }
 
-        radius = sqrt(maxDistanceSquared) * 1.05f
+        // Correção: aplica o limite mínimo ao raio calculado inteiro.
+        radius = (sqrt(maxDistanceSquared) * 1.05f)
             .coerceAtLeast(0.0001f)
     }
 
