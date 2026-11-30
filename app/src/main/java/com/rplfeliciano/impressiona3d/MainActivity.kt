@@ -1147,11 +1147,9 @@ fun TelaVisualizacao(
             mensagem = runCatching {
                 val stream = contexto.contentResolver.openOutputStream(uri)
                     ?: error("Não foi possível abrir o arquivo.")
-
                 stream.bufferedWriter(Charsets.UTF_8).use {
                     it.write(gerarStlAscii(projeto))
                 }
-
                 "Arquivo STL exportado com sucesso."
             }.getOrElse {
                 "Falha ao exportar: ${it.message}"
@@ -1160,43 +1158,53 @@ fun TelaVisualizacao(
     }
 
     Column(
-        Modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        Modifier.fillMaxSize().background(Fundo).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Voltar(onVoltar)
-
-        Text("Visualizador 3D", color = Texto, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-        Text(projeto.nome, color = Secundario)
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("VISUALIZAÇÃO DO PROJETO", color = Destaque, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+            Text(projeto.nome, color = Texto, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Confira sua montagem antes de exportar.", color = Secundario, fontSize = 13.sp)
+        }
 
         Box(
             Modifier.fillMaxWidth().weight(1f)
-                .background(Color(0xFF101F31), RoundedCornerShape(18.dp))
+                .background(Color(0xFF0C1724), RoundedCornerShape(24.dp))
+                .padding(1.dp)
         ) {
             AndroidView(
-                factory = {
-                    Visualizador3D(it).apply {
-                        definirProjeto(projeto)
-                    }
-                },
-                update = {
-                    it.definirProjeto(projeto)
-                },
+                factory = { Visualizador3D(it).apply { definirProjeto(projeto) } },
+                update = { it.definirProjeto(projeto) },
                 modifier = Modifier.fillMaxSize()
             )
         }
 
-        Text("${projeto.pecas.size} peça(s) • montagem completa", color = Texto)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = Cartao)
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(15.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("MONTAGEM", color = Secundario, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text("${projeto.pecas.size} peça(s)", color = Texto, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                }
+                Text("STL • 3D", color = Destaque, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+        }
 
-        Text(
-            "Arraste para girar. Use dois dedos para aproximar ou afastar.",
-            color = Secundario,
-            fontSize = 12.sp
-        )
+        Text("Arraste para girar. Use dois dedos para aproximar ou afastar.", color = Secundario, fontSize = 11.sp)
 
         if (pecaEsculpida != null) {
             OutlinedButton(
                 onClick = { onEditarEscultura(pecaEsculpida.id) },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                shape = RoundedCornerShape(14.dp)
             ) {
                 Text("Continuar esculpindo")
             }
@@ -1205,29 +1213,24 @@ fun TelaVisualizacao(
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton(
                 onClick = onEditar,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).height(52.dp),
+                shape = RoundedCornerShape(15.dp)
             ) {
                 Text("Editar peças")
             }
-
             Button(
                 onClick = {
-                    val nome = projeto.nome
-                        .replace(Regex("[^A-Za-z0-9._-]"), "_")
-                        .ifBlank { "projeto_3d" }
-
+                    val nome = projeto.nome.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "projeto_3d" }
                     exportador.launch("$nome.stl")
                 },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).height(52.dp),
+                shape = RoundedCornerShape(15.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Destaque)
             ) {
-                Text("Exportar STL", color = Fundo)
+                Text("Exportar STL", color = Fundo, fontWeight = FontWeight.Bold)
             }
         }
-
-        mensagem?.let {
-            Text(it, color = Destaque)
-        }
+        mensagem?.let { Text(it, color = Destaque, fontSize = 12.sp) }
     }
 }
 
@@ -1237,28 +1240,71 @@ fun TelaModelos(
     onEscolher: (String) -> Unit
 ) {
     Column(
-        Modifier.fillMaxSize().padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        Modifier.fillMaxSize().background(Fundo).verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         Voltar(onVoltar)
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text("BIBLIOTECA DE FORMAS", color = Destaque, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+            Text("Modelos básicos", color = Texto, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Escolha uma base para começar a construir sua peça.", color = Secundario, fontSize = 13.sp, lineHeight = 19.sp)
+        }
 
-        Text("Modelos básicos", color = Texto, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-
-        listOf("Cubo", "Cilindro").forEach { tipo ->
-            Card(
-                Modifier.fillMaxWidth().clickable {
-                    onEscolher(tipo)
-                },
-                colors = CardDefaults.cardColors(containerColor = Cartao)
+        Card(
+            modifier = Modifier.fillMaxWidth().clickable { onEscolher("Cubo") },
+            shape = RoundedCornerShape(22.dp),
+            colors = CardDefaults.cardColors(containerColor = Cartao)
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Row(
-                    Modifier.fillMaxWidth().padding(20.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(tipo, color = Texto)
-                    Text("Criar →", color = Destaque)
+                Box(Modifier.size(62.dp).background(Color(0xFF234052), RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
+                    Text("▧", color = Destaque, fontSize = 34.sp)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Cubo", color = Texto, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text("Base para blocos, suportes e peças retas.", color = Secundario, fontSize = 12.sp, lineHeight = 17.sp)
+                    Text("CRIAR MODELO  →", color = Destaque, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp)
                 }
             }
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth().clickable { onEscolher("Cilindro") },
+            shape = RoundedCornerShape(22.dp),
+            colors = CardDefaults.cardColors(containerColor = Cartao)
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Box(Modifier.size(62.dp).background(Color(0xFF3A3028), RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
+                    Text("◉", color = Laranja, fontSize = 34.sp)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Cilindro", color = Texto, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text("Ideal para eixos, colunas e componentes circulares.", color = Secundario, fontSize = 12.sp, lineHeight = 17.sp)
+                    Text("CRIAR MODELO  →", color = Laranja, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp)
+                }
+            }
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(17.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF172535))
+        ) {
+            Text(
+                "Dica: depois de criar a forma, você poderá ajustar as dimensões em milímetros e adicionar outras peças ao projeto.",
+                Modifier.padding(16.dp),
+                color = Secundario,
+                fontSize = 12.sp,
+                lineHeight = 18.sp
+            )
         }
     }
 }
@@ -1274,37 +1320,68 @@ fun TelaCriacoes(
     var excluir by remember { mutableStateOf<Projeto3D?>(null) }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        Modifier.fillMaxSize().background(Fundo).verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Voltar(onVoltar)
-
-        Text("Minhas criações", color = Texto, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-
-        if (projetos.isEmpty()) {
-            Text("Seus projetos aparecerão aqui.", color = Secundario)
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text("SUA BIBLIOTECA", color = Destaque, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+            Text("Minhas criações", color = Texto, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+            Text("${projetos.size} projeto(s) salvo(s) neste aparelho.", color = Secundario, fontSize = 13.sp)
         }
 
-        projetos.forEach { projeto ->
-            Card(colors = CardDefaults.cardColors(containerColor = Cartao)) {
+        if (projetos.isEmpty()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = Cartao)
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("◇", color = Destaque, fontSize = 38.sp)
+                    Text("Sua bancada está vazia", color = Texto, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text("Quando você salvar um projeto, ele aparecerá aqui para abrir, editar ou excluir.", color = Secundario, fontSize = 12.sp, lineHeight = 18.sp)
+                }
+            }
+        }
+
+        projetos.forEachIndexed { indice, projeto ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = Cartao)
+            ) {
                 Column(
                     Modifier.fillMaxWidth().padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(projeto.nome, color = Texto, fontWeight = FontWeight.Bold)
-                    Text("${projeto.pecas.size} peça(s)", color = Secundario)
-
-                    Row {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(
+                            Modifier.size(46.dp).background(Color(0xFF234052), RoundedCornerShape(14.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("3D", color = Destaque, fontSize = 16.sp, fontWeight = FontWeight.Black)
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(projeto.nome, color = Texto, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text("PROJETO ${indice + 1}  •  ${projeto.pecas.size} peça(s)", color = Secundario, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp)
+                        }
+                    }
+                    Divider(color = Secundario.copy(alpha = 0.16f))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         TextButton(onClick = { onAbrir(projeto) }) {
-                            Text("Abrir", color = Destaque)
+                            Text("Visualizar", color = Destaque, fontWeight = FontWeight.SemiBold)
                         }
-
                         TextButton(onClick = { onEditar(projeto) }) {
-                            Text("Editar", color = Destaque)
+                            Text("Editar", color = Texto, fontWeight = FontWeight.SemiBold)
                         }
-
+                        Spacer(Modifier.weight(1f))
                         TextButton(onClick = { excluir = projeto }) {
-                            Text("Excluir", color = Laranja)
+                            Text("Excluir", color = Laranja, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -1318,12 +1395,10 @@ fun TelaCriacoes(
             title = { Text("Excluir projeto?") },
             text = { Text("O projeto \"${p.nome}\" será removido do aparelho.") },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        onExcluir(p)
-                        excluir = null
-                    }
-                ) {
+                TextButton(onClick = {
+                    onExcluir(p)
+                    excluir = null
+                }) {
                     Text("Excluir", color = Laranja)
                 }
             },
