@@ -1,14 +1,15 @@
 
 package com.rplfeliciano.impressiona3d.editor
 
+import com.rplfeliciano.impressiona3d.models.HitResult
 import com.rplfeliciano.impressiona3d.models.Vec3
 import com.rplfeliciano.impressiona3d.rendering.ConversorToque3D
 
 /**
  * Gerencia os gestos de escultura realizados na tela.
  *
- * Converte os toques em raios 3D, identifica a superfície
- * atingida e aplica o pincel selecionado.
+ * Também disponibiliza o último impacto para que
+ * o visualizador desenhe o indicador do pincel.
  */
 class InteracaoEscultura3D(
     private val controlador: ControladorEscultura
@@ -17,9 +18,9 @@ class InteracaoEscultura3D(
     private var toqueAtivo = false
     private var ultimoPonto: Vec3? = null
 
-    /**
-     * Inicia uma operação de escultura.
-     */
+    var ultimoImpacto: HitResult? = null
+        private set
+
     fun iniciarToque(
         x: Float,
         y: Float,
@@ -34,6 +35,7 @@ class InteracaoEscultura3D(
 
         toqueAtivo = true
         ultimoPonto = null
+        ultimoImpacto = null
 
         return processarToque(
             x,
@@ -45,9 +47,6 @@ class InteracaoEscultura3D(
         )
     }
 
-    /**
-     * Continua a operação enquanto o dedo se movimenta.
-     */
     fun moverToque(
         x: Float,
         y: Float,
@@ -68,11 +67,6 @@ class InteracaoEscultura3D(
         )
     }
 
-    /**
-     * Finaliza o gesto e registra uma única operação
-     * no histórico, independentemente da quantidade
-     * de movimentos realizados durante o gesto.
-     */
     fun finalizarToque() {
         if (!toqueAtivo) return
 
@@ -80,21 +74,13 @@ class InteracaoEscultura3D(
 
         toqueAtivo = false
         ultimoPonto = null
+        ultimoImpacto = null
     }
 
-    /**
-     * Cancela o gesto atual.
-     *
-     * As deformações já realizadas permanecem e são
-     * registradas como uma operação concluída.
-     */
     fun cancelarToque() {
         finalizarToque()
     }
 
-    /**
-     * Processa um ponto do gesto.
-     */
     private fun processarToque(
         x: Float,
         y: Float,
@@ -111,14 +97,27 @@ class InteracaoEscultura3D(
             altura = altura,
             matrizProjecao = matrizProjecao,
             matrizVisualizacao = matrizVisualizacao
-        ) ?: return false
+        ) ?: run {
+            ultimoImpacto = null
+            return false
+        }
 
         val malha = controlador.malha
 
         val impacto = SeletorSuperficie3D.selecionar(
             malha = malha,
             raio = raio
-        ) ?: return false
+        ) ?: run {
+            ultimoImpacto = null
+            return false
+        }
+
+        ultimoImpacto = HitResult(
+            distance = impacto.distance,
+            point = impacto.point.copy(),
+            normal = impacto.normal.copy(),
+            triangleIndex = impacto.triangleIndex
+        )
 
         val direcaoPuxar = ultimoPonto?.let { anterior ->
             impacto.point - anterior
@@ -134,9 +133,6 @@ class InteracaoEscultura3D(
         return alterou
     }
 
-    /**
-     * Informa se existe um gesto em andamento.
-     */
     fun existeToqueAtivo(): Boolean {
         return toqueAtivo
     }
