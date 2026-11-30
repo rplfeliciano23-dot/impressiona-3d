@@ -253,6 +253,17 @@ private fun TelaEscultura(
         mutableStateOf<VisualizadorEscultura3D?>(null)
     }
 
+    var revisaoHistorico by remember { mutableIntStateOf(0) }
+    val quantidadeOperacoes = remember(revisaoHistorico) {
+        controlador.quantidadeOperacoes
+    }
+    val podeDesfazer = remember(revisaoHistorico) {
+        controlador.podeDesfazer
+    }
+    val podeRefazer = remember(revisaoHistorico) {
+        controlador.podeRefazer
+    }
+
     var pincelSelecionado by remember {
         mutableStateOf(TipoPincelEscultura.INFLAR)
     }
@@ -306,7 +317,9 @@ private fun TelaEscultura(
                     VisualizadorEscultura3D(
                         contexto,
                         controlador
-                    ).also {
+                    ) {
+                        revisaoHistorico++
+                    }.also {
                         visualizador = it
                         it.definirModoEscultura(!modoGirar)
                     }
@@ -476,6 +489,16 @@ private fun TelaEscultura(
             valueRange = 0f..1f
         )
 
+        Text(
+            if (quantidadeOperacoes == 0) {
+                "Nenhuma etapa de escultura registrada ainda."
+            } else {
+                "$quantidadeOperacoes etapas de escultura no histórico."
+            },
+            color = Secundario,
+            fontSize = 12.sp
+        )
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -484,6 +507,7 @@ private fun TelaEscultura(
                 onClick = {
                     visualizador?.desfazer()
                 },
+                enabled = podeDesfazer,
                 modifier = Modifier.weight(1f)
             ) {
                 Text("↶ Desfazer")
@@ -493,6 +517,7 @@ private fun TelaEscultura(
                 onClick = {
                     visualizador?.refazer()
                 },
+                enabled = podeRefazer,
                 modifier = Modifier.weight(1f)
             ) {
                 Text("↷ Refazer")
