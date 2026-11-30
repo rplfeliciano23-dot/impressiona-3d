@@ -87,89 +87,160 @@ fun TelaInicial(
 ) {
     Column(
         Modifier.fillMaxSize()
+            .background(Fundo)
             .verticalScroll(rememberScrollState())
-            .padding(22.dp),
-        verticalArrangement = Arrangement.spacedBy(22.dp)
+            .padding(horizontal = 20.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("IMPRESSIONA 3D", color = Destaque, fontWeight = FontWeight.Bold)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(11.dp)
+            ) {
+                Box(
+                    Modifier.size(44.dp)
+                        .background(Destaque.copy(alpha = 0.14f), RoundedCornerShape(14.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("3D", color = Destaque, fontSize = 19.sp, fontWeight = FontWeight.Black)
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text("IMPRESSIONA", color = Texto, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                    Text("ESTÚDIO 3D", color = Destaque, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                }
+            }
+            Box(
+                Modifier.background(Color(0xFF1B3043), RoundedCornerShape(50))
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            ) {
+                Text("ANDROID • BETA", color = Secundario, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("SEU ESPAÇO DE CRIAÇÃO", color = Destaque, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
             Text(
-                "Seu estúdio 3D",
+                "Ideias que ganham\nforma em 3D.",
                 color = Texto,
-                fontSize = 29.sp,
-                fontWeight = FontWeight.Bold
+                fontSize = 32.sp,
+                lineHeight = 37.sp,
+                fontWeight = FontWeight.ExtraBold
             )
             Text(
-                "Transforme suas ideias em modelos imprimíveis.",
-                color = Secundario
+                "Modele, esculpa e prepare suas criações para impressão.",
+                color = Secundario,
+                fontSize = 14.sp,
+                lineHeight = 20.sp
             )
         }
 
-        Card(colors = CardDefaults.cardColors(containerColor = Cartao)) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF17364A))
+        ) {
             Column(
                 Modifier.fillMaxWidth().padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("COMECE UM PROJETO", color = Color(0xFF9CECF5), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+                    Text("✦", color = Laranja, fontSize = 23.sp)
+                }
                 Text(
-                    "Vamos criar algo?",
+                    "Tire sua ideia do papel.",
                     color = Texto,
                     fontSize = 21.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    "Monte projetos com várias peças independentes.",
-                    color = Secundario
+                    "Crie peças, combine componentes e construa seu próximo modelo.",
+                    color = Color(0xFFC1D0DC),
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp
                 )
                 Button(
                     onClick = onNovoProjeto,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(15.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Destaque)
                 ) {
-                    Text("＋ Novo projeto", color = Fundo)
+                    Text("＋  Criar novo projeto", color = Fundo, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
             }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("FERRAMENTAS DE CRIAÇÃO", color = Texto, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp)
+            Text("EXPLORE", color = Secundario, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         }
 
         Card(
             modifier = Modifier.fillMaxWidth().clickable(onClick = onEscultura),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF173B50))
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF1B3043))
         ) {
             Row(
-                Modifier.fillMaxWidth().padding(18.dp),
+                Modifier.fillMaxWidth().padding(17.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Text("✦", color = Destaque, fontSize = 34.sp)
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        "Escultura 3D",
-                        color = Texto,
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        "Modele volumes com os dedos usando pincéis digitais.",
-                        color = Secundario
-                    )
+                Box(
+                    Modifier.size(52.dp).background(Color(0xFF254A5B), RoundedCornerShape(16.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("✦", color = Destaque, fontSize = 27.sp)
                 }
-                Text("→", color = Destaque, fontSize = 24.sp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Escultura 3D", color = Texto, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text("Modele volumes livremente com os dedos.", color = Secundario, fontSize = 12.sp, lineHeight = 17.sp)
+                }
+                Text("›", color = Destaque, fontSize = 30.sp)
             }
         }
-
-        Text("FERRAMENTAS", color = Secundario, fontWeight = FontWeight.Bold)
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Ferramenta("◇", "Modelos básicos", Modifier.weight(1f), onModelos)
             Ferramenta("▦", "Minhas criações", Modifier.weight(1f), onCriacoes)
         }
 
-        Spacer(Modifier.height(12.dp))
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF182638))
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(15.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text("ⓘ", color = Laranja, fontSize = 22.sp)
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("Seu estúdio, suas possibilidades", color = Texto, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Crie com calma. Você pode salvar e continuar depois.", color = Secundario, fontSize = 11.sp, lineHeight = 16.sp)
+                }
+            }
+        }
 
         Text(
-            "IMPRESSIONA 3D • ANDROID",
-            color = Secundario,
-            modifier = Modifier.align(Alignment.CenterHorizontally),
-            fontSize = 11.sp
+            "IMPRESSIONA 3D  •  CRIATIVIDADE SEM LIMITES",
+            color = Secundario.copy(alpha = 0.65f),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            fontSize = 9.sp,
+            letterSpacing = 1.sp
         )
     }
 }
@@ -182,14 +253,20 @@ private fun Ferramenta(
     acao: () -> Unit
 ) {
     Column(
-        modifier.background(Cartao, RoundedCornerShape(16.dp))
+        modifier.background(Color(0xFF1B2B3D), RoundedCornerShape(19.dp))
             .clickable(onClick = acao)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(16.dp)
+            .heightIn(min = 112.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
-        Text(simbolo, color = Destaque, fontSize = 27.sp)
-        Text(nome, color = Texto, fontWeight = FontWeight.Medium)
-        Text("Abrir →", color = Destaque, fontSize = 12.sp)
+        Box(
+            Modifier.size(38.dp).background(Destaque.copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(simbolo, color = Destaque, fontSize = 23.sp)
+        }
+        Text(nome, color = Texto, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 17.sp)
+        Text("Abrir  →", color = Destaque, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
