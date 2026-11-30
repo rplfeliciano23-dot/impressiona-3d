@@ -927,40 +927,110 @@ fun TelaCriacao(
             Text("Adicione um cubo ou cilindro para começar.", color = Secundario)
         }
 
-        pecas.forEach { peca ->
+        pecas.forEachIndexed { indice, peca ->
+            val estaSelecionada = peca.id == selecionadaId
             Card(
                 modifier = Modifier.fillMaxWidth().clickable {
                     selecionadaId = peca.id
                 },
                 colors = CardDefaults.cardColors(
-                    containerColor = if (peca.id == selecionadaId) {
+                    containerColor = if (estaSelecionada) {
                         Color(0xFF20445A)
                     } else {
                         Cartao
                     }
-                )
+                ),
+                border = if (estaSelecionada) {
+                    androidx.compose.foundation.BorderStroke(1.dp, Destaque.copy(alpha = 0.75f))
+                } else null,
+                shape = RoundedCornerShape(16.dp)
             ) {
                 Row(
-                    Modifier.fillMaxWidth().padding(12.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(peca.nome, color = Texto, fontWeight = FontWeight.Bold)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            Text(
+                                "${indice + 1}.",
+                                color = Destaque,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                peca.nome,
+                                color = Texto,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (estaSelecionada) {
+                                Text(
+                                    "EM EDIÇÃO",
+                                    color = Destaque,
+                                    fontSize = 8.sp,
+                                    fontWeight = FontWeight.Black
+                                )
+                            }
+                        }
                         Text(
-                            "${peca.tipo} • ${peca.largura} × ${peca.profundidade} × ${peca.altura} mm",
+                            "${peca.tipo}  •  ${peca.largura} × ${peca.profundidade} × ${peca.altura} mm",
                             color = Secundario,
-                            fontSize = 12.sp
+                            fontSize = 11.sp
+                        )
+                        Text(
+                            "Posição: X ${peca.x}  Y ${peca.y}  Z ${peca.z} mm",
+                            color = Secundario.copy(alpha = 0.82f),
+                            fontSize = 10.sp
                         )
                     }
 
-                    TextButton(onClick = {
-                        pecas.removeAll { it.id == peca.id }
-                        if (selecionadaId == peca.id) {
-                            selecionadaId = pecas.firstOrNull()?.id
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(0.dp)
+                    ) {
+                        TextButton(
+                            onClick = {
+                                if (indice > 0) {
+                                    val item = pecas.removeAt(indice)
+                                    pecas.add(indice - 1, item)
+                                }
+                            },
+                            enabled = indice > 0,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                        ) {
+                            Text("↑", color = if (indice > 0) Destaque else Secundario)
                         }
-                    }) {
-                        Text("Excluir", color = Laranja)
+                        TextButton(
+                            onClick = {
+                                if (indice < pecas.lastIndex) {
+                                    val item = pecas.removeAt(indice)
+                                    pecas.add(indice + 1, item)
+                                }
+                            },
+                            enabled = indice < pecas.lastIndex,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                        ) {
+                            Text("↓", color = if (indice < pecas.lastIndex) Destaque else Secundario)
+                        }
+                    }
+
+                    TextButton(
+                        onClick = {
+                            pecas.removeAll { it.id == peca.id }
+                            if (selecionadaId == peca.id) {
+                                selecionadaId = pecas.firstOrNull()?.id
+                            }
+                        },
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp)
+                    ) {
+                        Text("Excluir", color = Laranja, fontSize = 11.sp)
                     }
                 }
             }
