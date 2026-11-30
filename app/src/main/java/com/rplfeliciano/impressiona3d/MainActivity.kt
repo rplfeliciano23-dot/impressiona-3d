@@ -760,6 +760,43 @@ fun TelaCriacao(
                     atualizarPeca(selecionada.copy(rotacaoZ = v))
                 }
             }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        if (pecas.size >= 100) {
+                            erro = "O projeto atingiu o limite de 100 peças."
+                        } else {
+                            val copia = selecionada.copy(
+                                id = UUID.randomUUID().toString(),
+                                nome = "${selecionada.nome} (cópia)",
+                                x = selecionada.x + 10f
+                            )
+                            pecas.add(copia)
+                            selecionadaId = copia.id
+                            erro = null
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Duplicar peça")
+                }
+
+                OutlinedButton(
+                    onClick = {
+                        atualizarPeca(
+                            selecionada.copy(x = 0f, y = 0f, z = 0f)
+                        )
+                        erro = null
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Centralizar")
+                }
+            }
         }
 
         erro?.let {
@@ -770,6 +807,7 @@ fun TelaCriacao(
             onClick = {
                 erro = when {
                     nome.isBlank() -> "Informe o nome do projeto."
+                    pecas.size > 100 -> "O projeto pode ter no máximo 100 peças."
                     pecas.isEmpty() -> "Adicione pelo menos uma peça."
                     pecas.any { it.nome.isBlank() } -> "Todas as peças precisam ter um nome."
                     pecas.any {
