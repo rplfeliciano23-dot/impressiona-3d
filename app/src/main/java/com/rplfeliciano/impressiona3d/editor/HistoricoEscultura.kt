@@ -9,7 +9,7 @@ import com.rplfeliciano.impressiona3d.models.SculptMesh
  * Mantém cópias da malha para permitir desfazer e refazer.
  */
 class HistoricoEscultura(
-    private val limite: Int = 40
+    private val limite: Int = 80
 ) {
 
     private val estados = mutableListOf<SculptMesh>()
