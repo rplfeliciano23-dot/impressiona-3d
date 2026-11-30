@@ -824,8 +824,12 @@ fun TelaCriacao(
 
     var erro by remember { mutableStateOf<String?>(null) }
     var filtroPecas by remember { mutableStateOf("") }
+    var alinhamentoAlvoId by remember(projetoInicial?.id) {
+        mutableStateOf(pecas.firstOrNull { it.id != selecionadaId }?.id)
+    }
 
     val selecionada = pecas.firstOrNull { it.id == selecionadaId }
+    val alvoAlinhamento = pecas.firstOrNull { it.id == alinhamentoAlvoId && it.id != selecionadaId }
 
     fun atualizarPeca(nova: Peca3D) {
         val indice = pecas.indexOfFirst { it.id == nova.id }
@@ -1258,6 +1262,81 @@ fun TelaCriacao(
             }
             ControleEixo("Eixo Z", selecionada.z) { novoValor ->
                 atualizarPeca(selecionada.copy(z = novoValor))
+            }
+
+            if (pecas.size > 1) {
+                Spacer(Modifier.height(8.dp))
+                Divider(color = Secundario.copy(alpha = 0.22f))
+                Text("ALINHAMENTO ENTRE PEÇAS", color = Destaque, fontWeight = FontWeight.Bold, fontSize = 11.sp, letterSpacing = 1.sp)
+                Text(
+                    "Escolha uma peça de referência. O alinhamento ajusta a posição da peça selecionada sem alterar tamanho ou rotação.",
+                    color = Secundario,
+                    fontSize = 12.sp
+                )
+                pecas.filter { it.id != selecionada.id }.forEach { referencia ->
+                    OutlinedButton(
+                        onClick = { alinhamentoAlvoId = referencia.id },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = if (alinhamentoAlvoId == referencia.id) Destaque.copy(alpha = 0.16f) else Color.Transparent
+                        )
+                    ) {
+                        Text(
+                            if (alinhamentoAlvoId == referencia.id) "✓ ${referencia.nome} (referência)" else "Usar ${referencia.nome} como referência",
+                            color = if (alinhamentoAlvoId == referencia.id) Destaque else Texto,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+
+                if (alvoAlinhamento != null) {
+                    Text("Alinhar eixo X (esquerda / centro / direita)", color = Texto, fontWeight = FontWeight.Medium, fontSize = 12.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("Esquerda" to -1f, "Centro" to 0f, "Direita" to 1f).forEach { (rotulo, lado) ->
+                            OutlinedButton(
+                                onClick = {
+                                    val novaPosicao = alvoAlinhamento.x + lado * (alvoAlinhamento.largura - selecionada.largura) / 2f
+                                    atualizarPeca(selecionada.copy(x = novaPosicao))
+                                },
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(horizontal = 3.dp, vertical = 6.dp)
+                            ) { Text(rotulo, fontSize = 10.sp, color = Texto) }
+                        }
+                    }
+
+                    Text("Alinhar eixo Y (base / centro / topo)", color = Texto, fontWeight = FontWeight.Medium, fontSize = 12.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("Base" to -1f, "Centro" to 0f, "Topo" to 1f).forEach { (rotulo, lado) ->
+                            OutlinedButton(
+                                onClick = {
+                                    val novaPosicao = alvoAlinhamento.y + lado * (alvoAlinhamento.altura - selecionada.altura) / 2f
+                                    atualizarPeca(selecionada.copy(y = novaPosicao))
+                                },
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(horizontal = 3.dp, vertical = 6.dp)
+                            ) { Text(rotulo, fontSize = 10.sp, color = Texto) }
+                        }
+                    }
+
+                    Text("Alinhar eixo Z (frente / centro / trás)", color = Texto, fontWeight = FontWeight.Medium, fontSize = 12.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("Frente" to -1f, "Centro" to 0f, "Trás" to 1f).forEach { (rotulo, lado) ->
+                            OutlinedButton(
+                                onClick = {
+                                    val novaPosicao = alvoAlinhamento.z + lado * (alvoAlinhamento.profundidade - selecionada.profundidade) / 2f
+                                    atualizarPeca(selecionada.copy(z = novaPosicao))
+                                },
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(horizontal = 3.dp, vertical = 6.dp)
+                            ) { Text(rotulo, fontSize = 10.sp, color = Texto) }
+                        }
+                    }
+                    Text(
+                        "Alinhamento calculado pelas dimensões nominais das peças. A rotação e a malha esculpida não são usadas para calcular as faces.",
+                        color = Secundario,
+                        fontSize = 10.sp
+                    )
+                }
             }
 
             Text("Rotação (graus)", color = Texto, fontWeight = FontWeight.Medium)
