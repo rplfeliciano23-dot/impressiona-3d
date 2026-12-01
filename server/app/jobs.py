@@ -1,0 +1,82 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import stat
+import zipfile
+from pathlib import Path, PurePosixPath
+
+from fastapi import HTTPException
+
+from .models import CHUNK_SIZE_BYTES, MAX_PHOTOS, MIN_PHOTOS
+from .storage import Storage
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def validate_uploaded_package(storage: Storage, job: dict) -> Path:
+    job_dir = storage.job_dir(job["id"])
+    package = job_dir / "capture.zip"
+    digest = hashlib.sha256()
+    written = 0
+    with package.open("wb") as output:
+        for index in range(job["chunk_count"]):
+            chunk = storage.chunk_path(job["id"], index)
+            if not chunk.is_file():
+                raise HTTPException(409, "Ainda existem blocos não recebidos.")
+            with chunk.open("rb") as source:
+                for block in iter(lambda: source.read(1024 * 1024), b""):
+                    written += len(block)
+                    digest.update(block)
+                    output.write(block)
+    if written != job["package_size"] or digest.hexdigest() != job["package_sha256"]:
+        package.unlink(missing_ok=True)
+        raise HTTPException(422, "O tamanho ou hash do pacote não confere.")
+
+    try:
+        with zipfile.ZipFile(package) as archive:
+            entries = archive.infolist()
+            if not entries or len(entries) > 256:
+                raise HTTPException(422, "O pacote ZIP está vazio ou contém entradas demais.")
+            seen: set[str] = set()
+            expanded = 0
+            photos = []
+            for entry in entries:
+                name = entry.filename
+                path = PurePosixPath(name)
+                mode = entry.external_attr >> 16
+                if path.is_absolute() or ".." in path.parts or not path.parts or "\\" in name:
+                    raise HTTPException(422, "O pacote contém caminho ZIP inválido.")
+                if name in seen:
+                    raise HTTPException(422, "O pacote contém nomes de arquivo duplicados.")
+                seen.add(name)
+                if stat.S_ISLNK(mode):
+                    raise HTTPException(422, "Links simbólicos não são permitidos no pacote.")
+                if entry.file_size > 64 * 1024 * 1024:
+                    raise HTTPException(413, "Uma entrada do pacote excede 64 MiB.")
+                expanded += entry.file_size
+                if expanded > 1024 * 1024 * 1024:
+                    raise HTTPException(413, "O conteúdo descompactado excede 1 GiB.")
+                if name.startswith("images/") and not entry.is_dir():
+                    photos.append(name)
+            if not MIN_PHOTOS <= len(photos) <= MAX_PHOTOS:
+                raise HTTPException(422, "O ZIP deve conter de 3 a 60 fotografias em images/.")
+            if "manifest.json" not in seen:
+                raise HTTPException(422, "O pacote não contém manifest.json.")
+            manifest_data = archive.read("manifest.json")
+            manifest = json.loads(manifest_data.decode("utf-8"))
+            if not isinstance(manifest, dict) or not isinstance(manifest.get("photos"), list):
+                raise HTTPException(422, "Manifesto do pacote inválido.")
+            manifest_names = {p.get("name") for p in manifest["photos"] if isinstance(p, dict)}
+            if manifest_names != set(photos):
+                raise HTTPException(422, "As fotografias do manifesto não correspondem ao ZIP.")
+    except (zipfile.BadZipFile, UnicodeDecodeError, json.JSONDecodeError, KeyError):
+        raise HTTPException(422, "O pacote ZIP ou o manifesto está corrompido.")
+    return package
