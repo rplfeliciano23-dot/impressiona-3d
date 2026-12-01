@@ -57,6 +57,7 @@ class ControladorEscultura(
             ModoEdicaoMalha.ESCULPIR -> Unit
             ModoEdicaoMalha.FACES -> if (impacto.triangleIndex in 0 until malhaAtual.triangleCount) {
                 facesSelecionadas.add(impacto.triangleIndex)
+                atualizarCoresVisualizacao()
             }
             ModoEdicaoMalha.VERTICES -> {
                 val t = impacto.triangleIndex
@@ -69,7 +70,10 @@ class ControladorEscultura(
                     val dz = malhaAtual.vertices[o + 2] - impacto.point.z
                     dx * dx + dy * dy + dz * dz
                 }
-                if (escolhido != null) verticesSelecionados.add(escolhido)
+                if (escolhido != null) {
+                    verticesSelecionados.add(escolhido)
+                    atualizarCoresVisualizacao()
+                }
             }
         }
     }
@@ -77,6 +81,34 @@ class ControladorEscultura(
     fun limparSelecao() {
         verticesSelecionados.clear()
         facesSelecionadas.clear()
+        atualizarCoresVisualizacao()
+    }
+
+    private fun atualizarCoresVisualizacao() {
+        val cores = malhaAtual.colors ?: FloatArray(malhaAtual.vertices.size) { 1f }.also { malhaAtual.colors = it }
+        for (v in 0 until malhaAtual.vertexCount) {
+            val o = v * 3
+            val mascara = malhaAtual.masks?.get(v)?.coerceIn(0f, 1f) ?: 0f
+            cores[o] = 1f
+            cores[o + 1] = 1f - mascara * 0.72f
+            cores[o + 2] = 1f - mascara * 0.72f
+        }
+        for (face in facesSelecionadas) {
+            if (face !in 0 until malhaAtual.triangleCount) continue
+            for (k in 0..2) {
+                val o = malhaAtual.indices[face * 3 + k] * 3
+                cores[o] = 1f
+                cores[o + 1] = 0.48f
+                cores[o + 2] = 0.08f
+            }
+        }
+        for (v in verticesSelecionados) {
+            if (v !in 0 until malhaAtual.vertexCount) continue
+            val o = v * 3
+            cores[o] = 0.08f
+            cores[o + 1] = 0.95f
+            cores[o + 2] = 1f
+        }
     }
 
     fun definirSimetriaX(ativa: Boolean) {
