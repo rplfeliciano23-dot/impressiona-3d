@@ -15,7 +15,7 @@ Limitações confirmadas: não há fatiador integrado; não há cálculo confiá
 ## Lacunas priorizadas
 
 ### P0 — Segurança e confiabilidade antes de imprimir
-1. Importação robusta de STL, OBJ e 3MF, com validação de tamanho, unidades e arquivos inválidos.
+1. **PARCIAL** Importação inicial de STL (ASCII/binário), OBJ (faces trianguladas) e 3MF (um objeto com malha direta), com limite de arquivo/triângulos e validação básica; faltam assemblies/transformações 3MF, reparo e validação topológica completa.
 2. Análise de malha: watertight/manifold, normais, auto-interseções, triângulos degenerados, componentes desconectados, espessura mínima e volume fechado.
 3. Verificação real de colisão e sobreposição entre peças, não apenas caixa delimitadora.
 4. Verificação de mesa com margem de segurança, área não imprimível, brim/raft e limites Z.
@@ -60,7 +60,7 @@ Limitações confirmadas: não há fatiador integrado; não há cálculo confiá
 
 ## Biblioteca de modelagens adicionada
 
-- Criada biblioteca offline com 12 modelos paramétricos iniciais: suporte de celular, porta-canetas, caixa organizadora, vaso decorativo, base redonda, calço nivelador, organizador de cabos, pé para móvel, torre modular, bloco de fixação, pedestal decorativo e puxador.
+- Criada biblioteca offline com 20 modelos paramétricos iniciais: suporte de celular, porta-canetas, caixa organizadora, vaso decorativo, base redonda, calço nivelador, organizador de cabos, pé para móvel, torre modular, bloco de fixação, pedestal decorativo e puxador.
 - Os modelos abrem no editor como projetos editáveis, com peças separadas e dimensões em milímetros.
 - Criada aba de biblioteca pessoal para mostrar projetos e esculturas salvos pelo usuário.
 - A inclusão automática de novas criações começa ativada por padrão e pode ser ligada/desligada na própria biblioteca.
@@ -98,3 +98,23 @@ Limitações confirmadas: não há fatiador integrado; não há cálculo confiá
 - Guia do OrcaSlicer: reparo de malha, organização de objetos e revisão da prévia por camadas: https://orcaslicer.org/guide/
 - Documentação do Cura: fluxo Prepare, Preview e Monitor, visualização de trajetórias, camadas e monitoramento: https://support.ultimaker.com/s/article/1667411295200
 - Exportação estruturada do OrcaSlicer: resumo de tempo, peso, volume, custo, filamentos e dados por camada: https://github.com/OrcaSlicer/OrcaSlicer/wiki/import_export
+
+
+## Evolução da biblioteca e importação (01/12/2026)
+
+- Catálogo ampliado de 12 para 20 modelos paramétricos offline, incluindo robô de mesa, pinguim, foguete, castelo miniatura, cadeira miniatura, luminária, suporte para headset e organizador de ferramentas.
+- Adicionada ação de importação na Biblioteca 3D pelo seletor de documentos do Android.
+- Criado `importacao/ImportadorModelos3D.kt`: leitura de STL ASCII/binário, OBJ com índices positivos/negativos e triangulação em leque, e 3MF ZIP com malha direta de um único objeto.
+- Unidades 3MF reconhecidas são convertidas para milímetros. Arquivos passam por limites iniciais de tamanho (50 MB) e triângulos (250 mil), além de validação de índices, coordenadas finitas e triângulos não degenerados.
+- O modelo importado é convertido para uma malha personalizada, salvo como criação pessoal e aberto na visualização 3D.
+- Criados testes para STL ASCII/binário, OBJ, faces poligonais, índices negativos, 3MF e rejeição de entradas inválidas.
+- Limitações: não há ainda importação de montagens/componentes e transformações avançadas do 3MF, preservação de cores/materiais/texturas, nem reparo automático. A aprovação no importador não significa que o arquivo esteja pronto para impressão.
+
+## Próximas ações atualizadas
+
+1. Executar e corrigir o build Android e todos os testes, incluindo os novos testes de importação.
+2. Criar o gerenciador de perfis de impressoras e filamentos, conectando os limites do equipamento às recomendações.
+3. Expandir a importação 3MF para assemblies e transformações; adicionar arquivos reais de referência à suíte de testes.
+4. Fortalecer o diagnóstico e oferecer reparos assistidos com prévia e opção de desfazer.
+5. Implementar colisão/encaixe, operações booleanas e corte de peças.
+6. Avaliar e integrar um motor de fatiamento compatível com Android antes de oferecer preview por camadas, tempo, material ou G-code.
