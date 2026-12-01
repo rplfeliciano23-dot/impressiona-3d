@@ -32,5 +32,6 @@ data class Projeto3D(
     val nome: String,
     val pecas: List<Peca3D>,
     val fotoReferenciaUri: String? = null,
-    val fotosReferenciaUris: List<String> = emptyList()
+    val fotosReferenciaUris: List<String> = emptyList(),
+    val especificacao: Map<String, String> = emptyMap()
 )
