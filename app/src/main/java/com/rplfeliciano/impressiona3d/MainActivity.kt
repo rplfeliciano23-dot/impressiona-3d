@@ -990,9 +990,7 @@ fun TelaCriacao(
                                 escopo.launch {
                                     val resultado = runCatching {
                                         withContext(Dispatchers.IO) {
-                                            val bitmap = contexto.contentResolver.openInputStream(Uri.parse(uriFoto))
-                                                ?.use { BitmapFactory.decodeStream(it) }
-                                                ?: error("Não foi possível abrir a imagem selecionada.")
+                                            val bitmap = decodificarFotoParaRelevo(contexto, Uri.parse(uriFoto))
                                             try {
                                                 GeradorRelevoFoto.gerar(bitmap)
                                             } finally {
@@ -1630,6 +1628,25 @@ fun TelaCriacao(
             Text("Salvar projeto e visualizar", color = Fundo)
         }
     }
+}
+
+private fun decodificarFotoParaRelevo(contexto: Context, uri: Uri): android.graphics.Bitmap {
+    val opcoesLimites = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    contexto.contentResolver.openInputStream(uri)?.use {
+        BitmapFactory.decodeStream(it, null, opcoesLimites)
+    } ?: error("Não foi possível ler a foto selecionada.")
+
+    var amostra = 1
+    while (opcoesLimites.outWidth / amostra > 1200 || opcoesLimites.outHeight / amostra > 1200) {
+        amostra *= 2
+    }
+    val opcoes = BitmapFactory.Options().apply {
+        inSampleSize = amostra
+        inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888
+    }
+    return contexto.contentResolver.openInputStream(uri)?.use {
+        BitmapFactory.decodeStream(it, null, opcoes)
+    } ?: error("O formato da imagem não pôde ser decodificado.")
 }
 
 private fun String.numero(): Float? =
