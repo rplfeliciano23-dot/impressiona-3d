@@ -1,7 +1,11 @@
 package com.rplfeliciano.impressiona3d.models
 
 import android.graphics.Bitmap
-import kotlin.math.max
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import kotlin.math.min
 
 /**
  * Converte uma fotografia em um relevo imprimível (2.5D).
@@ -26,7 +30,21 @@ object GeradorRelevoFoto {
         }
 
         val lado = resolucao
-        val bitmap = Bitmap.createScaledBitmap(imagem, lado, lado, true)
+        // Enquadra sem deformar a fotografia, completando as bordas com branco.
+        val bitmap = Bitmap.createBitmap(lado, lado, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.drawColor(Color.WHITE)
+        val escala = min(lado.toFloat() / imagem.width, lado.toFloat() / imagem.height)
+        val larguraDesenho = imagem.width * escala
+        val alturaDesenho = imagem.height * escala
+        val esquerda = (lado - larguraDesenho) / 2f
+        val topo = (lado - alturaDesenho) / 2f
+        canvas.drawBitmap(
+            imagem,
+            null,
+            RectF(esquerda, topo, esquerda + larguraDesenho, topo + alturaDesenho),
+            Paint(Paint.FILTER_BITMAP_FLAG)
+        )
         val totalVertices = lado * lado
         val profundidadeTotal = espessuraBaseMm + alturaRelevoMm
         val vertices = ArrayList<Float>(totalVertices * 6)
@@ -118,7 +136,7 @@ object GeradorRelevoFoto {
             tri(a, fa, b); tri(b, fa, fb)
         }
 
-        if (bitmap !== imagem) bitmap.recycle()
+        bitmap.recycle()
         return DadosMalha3D(vertices, indices).also {
             require(it.validar()) { "Não foi possível gerar uma malha de relevo válida." }
         }
