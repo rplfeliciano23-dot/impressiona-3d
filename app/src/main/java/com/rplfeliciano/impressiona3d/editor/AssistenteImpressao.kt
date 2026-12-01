@@ -90,12 +90,12 @@ private fun dimensoesRotacionadas(peca: Peca3D): DimensoesPeca {
     val m21 = cy * sx
     val m22 = cy * cx
     val w = peca.largura
-    val d = peca.profundidade
     val h = peca.altura
+    val d = peca.profundidade
     return DimensoesPeca(
-        abs(m00) * w + abs(m01) * d + abs(m02) * h,
-        abs(m10) * w + abs(m11) * d + abs(m12) * h,
-        abs(m20) * w + abs(m21) * d + abs(m22) * h
+        largura = abs(m00) * w + abs(m01) * h + abs(m02) * d,
+        profundidade = abs(m20) * w + abs(m21) * h + abs(m22) * d,
+        altura = abs(m10) * w + abs(m11) * h + abs(m12) * d
     )
 }
 
