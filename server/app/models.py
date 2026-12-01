@@ -77,3 +77,4 @@ class JobStatus(BaseModel):
     progress_percent: int = Field(alias="progressPercent")
     message: str
     updated_at: str = Field(alias="updatedAt")
+    received_chunks: list[int] = Field(default_factory=list, alias="receivedChunks")
