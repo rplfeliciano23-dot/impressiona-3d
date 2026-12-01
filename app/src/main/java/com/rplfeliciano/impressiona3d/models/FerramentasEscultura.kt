@@ -587,6 +587,12 @@ object FerramentasEscultura {
             val novo = atual + (alvo - atual) * (intensidade * influencia).coerceIn(0f, 1f)
             if (kotlin.math.abs(novo - atual) > 0.00001f) {
                 mascara[i] = novo
+                val cores = malha.colors
+                if (cores != null) {
+                    cores[o] = 1f
+                    cores[o + 1] = 1f - novo * 0.72f
+                    cores[o + 2] = 1f - novo * 0.72f
+                }
                 alterou = true
             }
         }
