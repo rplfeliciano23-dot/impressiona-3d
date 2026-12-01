@@ -117,7 +117,7 @@ fun TelaInicial(
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             FerramentaCompacta("◈", "Escultura 3D", "Modele livremente", Modifier.weight(1f), onEscultura)
-            FerramentaCompacta("▦", "Modelos básicos", "Comece por formas", Modifier.weight(1f), onModelos)
+            FerramentaCompacta("▦", "Galeria de modelos", "Explore peças e modelos 3D prontos para editar", Modifier.weight(1f), onModelos)
         }
         Card(
             modifier = Modifier.fillMaxWidth().clickable(onClick = onCriacoes),
