@@ -120,6 +120,12 @@ class InteracaoEscultura3D(
             triangleIndex = impacto.triangleIndex
         )
 
+        if (controlador.modoEdicao != ModoEdicaoMalha.ESCULPIR) {
+            controlador.selecionarImpacto(impacto)
+            ultimoPonto = null
+            return false
+        }
+
         val direcaoPuxar = ultimoPonto?.let { anterior ->
             impacto.point - anterior
         }
