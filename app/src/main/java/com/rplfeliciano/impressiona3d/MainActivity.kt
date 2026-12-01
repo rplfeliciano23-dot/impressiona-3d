@@ -34,6 +34,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.rplfeliciano.impressiona3d.camera.AnguloReferencia
+import com.rplfeliciano.impressiona3d.camera.CameraXCapturaGuiada
 import com.rplfeliciano.impressiona3d.editor.AssistenteImpressaoDialog
 import com.rplfeliciano.impressiona3d.editor.decodificarFotoParaRelevo
 import com.rplfeliciano.impressiona3d.editor.importarFotoReferencia
@@ -258,6 +262,7 @@ fun TelaCriacao(
     }
     var erro by remember { mutableStateOf<String?>(null) }
     var importandoFotos by remember { mutableStateOf(false) }
+    var cameraIntegradaAberta by remember { mutableStateOf(false) }
     val escopo = rememberCoroutineScope()
     var uriFotoCapturada by remember { mutableStateOf<Uri?>(null) }
     var arquivoFotoCapturada by remember { mutableStateOf<File?>(null) }
@@ -390,6 +395,39 @@ fun TelaCriacao(
         if (indice >= 0) pecas[indice] = nova
     }
 
+    if (cameraIntegradaAberta) {
+        Dialog(
+            onDismissRequest = { cameraIntegradaAberta = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            CameraXCapturaGuiada(
+                onFechar = { cameraIntegradaAberta = false },
+                onFotoCapturada = { uri, angulo ->
+                    if (fotosReferencia.size >= 20) {
+                        erro = "Limite de 20 fotos por projeto atingido."
+                    } else {
+                        importandoFotos = true
+                        erro = "Importando foto do ângulo ${angulo.titulo.lowercase()}..."
+                        escopo.launch {
+                            val resultado = runCatching {
+                                withContext(Dispatchers.IO) { importarFotoReferencia(contexto, uri) }
+                            }
+                            resultado.onSuccess { uriLocal ->
+                                if (uriLocal !in fotosReferencia) fotosReferencia.add(uriLocal)
+                                fotoReferenciaUri = fotosReferencia.firstOrNull()
+                                erro = "Foto do ângulo ${angulo.titulo.lowercase()} adicionada ao projeto."
+                            }.onFailure { falha ->
+                                erro = "Não foi possível importar a captura: ${falha.message ?: "tente novamente"}"
+                            }
+                            importandoFotos = false
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+    }
+
     Column(
         Modifier.fillMaxSize()
             .background(Fundo)
@@ -449,7 +487,7 @@ fun TelaCriacao(
                     lineHeight = 17.sp
                 )
                 Button(
-                    onClick = { abrirCamera() },
+                    onClick = { cameraIntegradaAberta = true },
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = Destaque)
                 ) {
