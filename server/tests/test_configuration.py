@@ -50,3 +50,17 @@ def test_job_can_be_claimed_only_once(tmp_path):
     assert store.claim_job(job_id) is True
     assert store.claim_job(job_id) is False
     assert store.get_job(job_id)["state"] == "processing"
+
+
+
+def test_interrupted_processing_job_is_requeued_on_worker_restart(tmp_path):
+    store = Storage(Settings(data_dir=tmp_path))
+    job_id, _ = store.create_job(make_payload("interrupted"))
+    store.set_state(job_id, "processing", "worker died", 55)
+    (store.job_dir(job_id) / "processing").mkdir()
+    recovered = store.requeue_interrupted_jobs()
+    assert recovered == [job_id]
+    job = store.get_job(job_id)
+    assert job["state"] == "queued"
+    assert job["progress"] == 0
+    assert not (store.job_dir(job_id) / "processing").exists()
