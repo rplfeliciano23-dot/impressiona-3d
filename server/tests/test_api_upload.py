@@ -91,6 +91,12 @@ def test_chunk_upload_is_idempotent_and_completion_checks_package_hash(tmp_path)
     url = f"/api/v1/jobs/{job}/chunks/0"
     assert client.put(url, content=data, headers=headers).status_code == 204
     assert client.put(url, content=data, headers=headers).status_code == 204
+    conflict = b"z" * len(data)
+    conflict_headers = {"Authorization": f"Bearer {token}",
+                        "X-Chunk-SHA256": hashlib.sha256(conflict).hexdigest()}
+    assert client.put(url, content=conflict, headers=conflict_headers).status_code == 409
+    status = client.get(f"/api/v1/jobs/{job}", headers={"Authorization": f"Bearer {token}"})
+    assert status.json()["receivedChunks"] == [0]
     assert client.post(f"/api/v1/jobs/{job}/complete", json={"packageSha256": "f" * 64},
                        headers={"Authorization": f"Bearer {token}"}).status_code == 422
     assert client.post(f"/api/v1/jobs/{job}/complete", json={"packageSha256": payload["packageSha256"]},
@@ -136,3 +142,15 @@ def test_complete_rejects_zip_traversal(tmp_path):
                             json={"packageSha256": payload["packageSha256"]},
                             headers={"Authorization": f"Bearer {token}"})
     assert completed.status_code == 422
+
+
+
+def test_rejects_oversized_chunk_before_persisting_it(tmp_path):
+    client, _ = make_client(tmp_path)
+    response, data, _ = create_job(client)
+    job, token = response.json()["jobId"], response.json()["uploadToken"]
+    oversized = data + b"x"
+    headers = {"Authorization": f"Bearer {token}",
+               "X-Chunk-SHA256": hashlib.sha256(oversized).hexdigest()}
+    assert client.put(f"/api/v1/jobs/{job}/chunks/0", content=oversized,
+                      headers=headers).status_code == 413
