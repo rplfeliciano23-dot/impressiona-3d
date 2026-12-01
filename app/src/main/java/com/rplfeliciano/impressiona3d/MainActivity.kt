@@ -76,12 +76,12 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-private val Fundo = Color(0xFF101722)
-private val Cartao = Color(0xFF1C2938)
-private val Destaque = Color(0xFF36D6E8)
+private val Fundo = Color(0xFF081710)
+private val Cartao = Color(0xFF14291F)
+private val Destaque = Color(0xFF36E6A5)
 private val Laranja = Color(0xFFFFA34D)
-private val Texto = Color(0xFFF5F5FA)
-private val Secundario = Color(0xFFA7ADBD)
+private val Texto = Color(0xFFF0FFF4)
+private val Secundario = Color(0xFFA7C3B1)
 
 @Composable
 private fun Campo(
