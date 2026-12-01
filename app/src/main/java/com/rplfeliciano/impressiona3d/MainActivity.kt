@@ -376,7 +376,12 @@ fun TelaCriacao(
                         tipo = tipoInicial,
                         largura = 20f,
                         profundidade = 20f,
-                        altura = 20f
+                        altura = 20f,
+                        malhaPersonalizada = if (tipoInicial == "Tubo com furo") {
+                            criarMalhaTubo()
+                        } else {
+                            null
+                        }
                     )
                 )
             }
