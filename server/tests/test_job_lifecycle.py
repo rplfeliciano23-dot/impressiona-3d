@@ -5,7 +5,9 @@ from app.storage import Settings, Storage
 
 
 def make_client(tmp_path):
-    return TestClient(app), Storage(Settings(data_dir=tmp_path))
+    storage = Storage(Settings(data_dir=tmp_path))
+    app.state.storage = storage
+    return TestClient(app), storage
 
 
 def test_status_cancel_and_delete_are_scoped_to_job_token(tmp_path):
