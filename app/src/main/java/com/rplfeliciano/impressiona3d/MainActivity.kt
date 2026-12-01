@@ -46,6 +46,8 @@ import com.rplfeliciano.impressiona3d.editor.ControladorEscultura
 import com.rplfeliciano.impressiona3d.editor.TipoPincelEscultura
 import com.rplfeliciano.impressiona3d.models.FabricaMalhasEscultura
 import com.rplfeliciano.impressiona3d.models.GeradorRelevoFoto
+import com.rplfeliciano.impressiona3d.models.ConversorSilhuetaFoto
+import com.rplfeliciano.impressiona3d.models.ReconstrutorCascaVisual
 import com.rplfeliciano.impressiona3d.models.DadosMalha3D
 import com.rplfeliciano.impressiona3d.models.Peca3D
 import com.rplfeliciano.impressiona3d.models.Projeto3D
@@ -381,6 +383,13 @@ fun TelaCriacao(
     }
 
     var gerandoRelevo by remember { mutableStateOf(false) }
+    var uriVistaFrontal by remember { mutableStateOf<String?>(null) }
+    var uriVistaLateral by remember { mutableStateOf<String?>(null) }
+    var uriVistaSuperior by remember { mutableStateOf<String?>(null) }
+    var menuFrente by remember { mutableStateOf(false) }
+    var menuLateral by remember { mutableStateOf(false) }
+    var menuSuperior by remember { mutableStateOf(false) }
+    var reconstruindoFotos by remember { mutableStateOf(false) }
     var processandoFundoUri by remember { mutableStateOf<String?>(null) }
     var filtroPecas by remember { mutableStateOf("") }
     var alinhamentoAlvoId by remember(projetoInicial?.id) {
@@ -611,6 +620,140 @@ fun TelaCriacao(
                         }
                     }
                 }
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = Cartao)
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
+                        Text(
+                            "RECONSTRUÇÃO 3D POR TRÊS VISTAS",
+                            color = Destaque,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.1.sp
+                        )
+                        Text(
+                            "Escolha três fotos do mesmo objeto. Antes, use Remover fundo em cada uma. Alinhe o objeto no centro e fotografe frente, lateral e parte superior.",
+                            color = Secundario,
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp
+                        )
+                        Box {
+                            OutlinedButton(onClick = { menuFrente = true }, modifier = Modifier.fillMaxWidth()) {
+                                Text("Frente: ${uriVistaFrontal?.let { "Imagem ${fotosReferencia.indexOf(it) + 1}" } ?: "Selecionar foto"}")
+                            }
+                            DropdownMenu(expanded = menuFrente, onDismissRequest = { menuFrente = false }) {
+                                fotosReferencia.forEachIndexed { indice, uri ->
+                                    DropdownMenuItem(
+                                        text = { Text("Imagem ${indice + 1}") },
+                                        onClick = { uriVistaFrontal = uri; menuFrente = false }
+                                    )
+                                }
+                            }
+                        }
+                        Box {
+                            OutlinedButton(onClick = { menuLateral = true }, modifier = Modifier.fillMaxWidth()) {
+                                Text("Lateral: ${uriVistaLateral?.let { "Imagem ${fotosReferencia.indexOf(it) + 1}" } ?: "Selecionar foto"}")
+                            }
+                            DropdownMenu(expanded = menuLateral, onDismissRequest = { menuLateral = false }) {
+                                fotosReferencia.forEachIndexed { indice, uri ->
+                                    DropdownMenuItem(
+                                        text = { Text("Imagem ${indice + 1}") },
+                                        onClick = { uriVistaLateral = uri; menuLateral = false }
+                                    )
+                                }
+                            }
+                        }
+                        Box {
+                            OutlinedButton(onClick = { menuSuperior = true }, modifier = Modifier.fillMaxWidth()) {
+                                Text("Superior: ${uriVistaSuperior?.let { "Imagem ${fotosReferencia.indexOf(it) + 1}" } ?: "Selecionar foto"}")
+                            }
+                            DropdownMenu(expanded = menuSuperior, onDismissRequest = { menuSuperior = false }) {
+                                fotosReferencia.forEachIndexed { indice, uri ->
+                                    DropdownMenuItem(
+                                        text = { Text("Imagem ${indice + 1}") },
+                                        onClick = { uriVistaSuperior = uri; menuSuperior = false }
+                                    )
+                                }
+                            }
+                        }
+                        Button(
+                            onClick = {
+                                val frente = uriVistaFrontal
+                                val lateral = uriVistaLateral
+                                val superior = uriVistaSuperior
+                                if (frente == null || lateral == null || superior == null) {
+                                    erro = "Selecione uma imagem para cada uma das três vistas."
+                                } else if (setOf(frente, lateral, superior).size != 3) {
+                                    erro = "Escolha três fotografias diferentes do mesmo objeto."
+                                } else if (pecas.size >= 100) {
+                                    erro = "O projeto atingiu o limite de 100 peças."
+                                } else if (!reconstruindoFotos) {
+                                    reconstruindoFotos = true
+                                    erro = "Reconstruindo o volume a partir das três silhuetas..."
+                                    escopo.launch {
+                                        val resultado = runCatching {
+                                            withContext(Dispatchers.IO) {
+                                                fun carregarSilhueta(uri: String): com.rplfeliciano.impressiona3d.models.SilhuetaBinaria {
+                                                    val bitmap = decodificarFotoParaRelevo(contexto, Uri.parse(uri))
+                                                    return try {
+                                                        ConversorSilhuetaFoto.criar(bitmap, resolucao = 48)
+                                                    } finally {
+                                                        if (!bitmap.isRecycled) bitmap.recycle()
+                                                    }
+                                                }
+                                                val silhuetaFrente = carregarSilhueta(frente)
+                                                val silhuetaLateral = carregarSilhueta(lateral)
+                                                val silhuetaSuperior = carregarSilhueta(superior)
+                                                ReconstrutorCascaVisual.reconstruir(
+                                                    frente = silhuetaFrente,
+                                                    lateral = silhuetaLateral,
+                                                    superior = silhuetaSuperior,
+                                                    resolucao = 48
+                                                ).paraPeca3D(
+                                                    nome = "Modelo reconstruído ${pecas.size + 1}",
+                                                    larguraMm = 80f,
+                                                    profundidadeMm = 80f,
+                                                    alturaMm = 80f
+                                                )
+                                            }
+                                        }
+                                        resultado.onSuccess { peca ->
+                                            pecas.add(peca)
+                                            selecionadaId = peca.id
+                                            erro = "Modelo volumétrico criado. Confira proporções e malha antes de imprimir."
+                                        }.onFailure { falha ->
+                                            erro = "Não foi possível reconstruir: ${falha.message ?: "verifique as fotos e o fundo transparente"}"
+                                        }
+                                        reconstruindoFotos = false
+                                    }
+                                }
+                            },
+                            enabled = !reconstruindoFotos && fotosReferencia.size >= 3 && pecas.size < 100,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = Destaque)
+                        ) {
+                            if (reconstruindoFotos) {
+                                CircularProgressIndicator(Modifier.size(18.dp), color = Fundo, strokeWidth = 2.dp)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Reconstruindo...", color = Fundo)
+                            } else {
+                                Text("Gerar modelo 3D pelas três vistas", color = Fundo, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Text(
+                            "Protótipo: gera um volume aproximado por silhuetas. Não é fotogrametria completa e exige fotos alinhadas com fundo removido.",
+                            color = Secundario,
+                            fontSize = 11.sp,
+                            lineHeight = 15.sp
+                        )
+                    }
+                }
+
                 if (fotosReferencia.isNotEmpty()) {
                     Button(
                         onClick = {
