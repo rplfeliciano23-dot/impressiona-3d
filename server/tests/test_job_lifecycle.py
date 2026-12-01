@@ -25,7 +25,9 @@ def test_status_cancel_and_delete_are_scoped_to_job_token(tmp_path):
     second = client.post("/api/v1/jobs", json={**payload, "projectId": "other"})
     job, token = first.json()["jobId"], first.json()["uploadToken"]
     other_job = second.json()["jobId"]
-    assert client.get(f"/api/v1/jobs/{job}").status_code == 200
+    assert client.get(f"/api/v1/jobs/{job}").status_code == 401
+    assert client.get(f"/api/v1/jobs/{job}", headers={"Authorization": f"Bearer {token}"}).status_code == 200
+    assert client.get(f"/api/v1/jobs/{other_job}", headers={"Authorization": f"Bearer {token}"}).status_code == 401
     assert client.post(f"/api/v1/jobs/{other_job}/cancel",
                        headers={"Authorization": f"Bearer {token}"}).status_code == 401
     assert client.post(f"/api/v1/jobs/{job}/cancel",
