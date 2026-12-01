@@ -99,11 +99,11 @@ def test_chunk_upload_is_idempotent_and_completion_checks_package_hash(tmp_path)
 
 def test_rejects_missing_chunk_and_invalid_index(tmp_path):
     client, _ = make_client(tmp_path)
-    response, _, _ = create_job(client)
+    response, _, payload = create_job(client)
     job, token = response.json()["jobId"], response.json()["uploadToken"]
     auth = {"Authorization": f"Bearer {token}"}
     assert client.put(f"/api/v1/jobs/{job}/chunks/1", content=b"x", headers=auth).status_code == 404
-    assert client.post(f"/api/v1/jobs/{job}/complete", json={"packageSha256": response.json()["packageSha256"]},
+    assert client.post(f"/api/v1/jobs/{job}/complete", json={"packageSha256": payload["packageSha256"]},
                        headers=auth).status_code == 409
 
 
