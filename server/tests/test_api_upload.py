@@ -22,7 +22,7 @@ def valid_package():
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         for i in range(3):
             name = f"images/{i}.jpg"
-            content = f"photo-{i}".encode()
+            content = bytes([255, 216, 255]) + f"photo-{i}".encode()
             archive.writestr(name, content)
             photos.append({"name": name, "sha256": hashlib.sha256(content).hexdigest(),
                            "width": 100, "height": 100})
