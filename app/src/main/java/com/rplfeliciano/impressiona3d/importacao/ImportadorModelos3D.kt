@@ -190,11 +190,12 @@ private fun importar3mf(bytes: ByteArray): MalhaImportada {
     val unidade = raiz.getAttribute("unit").ifBlank { "millimeter" }
     val fator = when (unidade.lowercase(Locale.ROOT)) {
         "micron" -> 0.001f
+        "millimeter" -> 1f
         "centimeter" -> 10f
         "inch" -> 25.4f
         "foot" -> 304.8f
         "meter" -> 1000f
-        else -> 1f
+        else -> throw IllegalArgumentException("Unidade 3MF não reconhecida: $unidade")
     }
 
     val componentes = raiz.getElementsByTagNameNS("*", "component")
