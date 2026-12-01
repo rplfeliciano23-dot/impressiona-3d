@@ -24,7 +24,8 @@ class FabricaEsculturasBibliotecaTest {
             .criarCorujinha()
             .diagnosticarTopologia()
 
-        assertTrue(diagnostico.toString(), diagnostico.isEmpty())
+        assertEquals(1, diagnostico.size)
+        assertTrue(diagnostico.single().startsWith("A incidência das arestas é compatível"))
     }
 
     @Test
