@@ -87,9 +87,13 @@ object InterpretadorDescricao3D {
             val eixo = if (m.groupValues[1] in listOf("diâmetro", "diametro")) "diametro" else m.groupValues[1]
             resultado[eixo] = converterMm(m.groupValues[2], m.groupValues.getOrNull(3).orEmpty())
         }
-        val diametroInvertido = """$numero\s*$unidade\s*(?:de\s*)?(?:diâmetro|diametro)""".toRegex(RegexOption.IGNORE_CASE).find(texto)
-        if (diametroInvertido != null) {
-            resultado["diametro"] = converterMm(diametroInvertido.groupValues[1], diametroInvertido.groupValues.getOrNull(2).orEmpty())
+        val dimensaoInvertida = """$numero\s*$unidade\s*(?:de\s*)?(largura|comprimento|profundidade|altura|diâmetro|diametro)""".toRegex(RegexOption.IGNORE_CASE)
+        dimensaoInvertida.findAll(texto).forEach { m ->
+            val eixo = when (m.groupValues[3]) {
+                "diâmetro", "diametro" -> "diametro"
+                else -> m.groupValues[3]
+            }
+            resultado[eixo] = converterMm(m.groupValues[1], m.groupValues.getOrNull(2).orEmpty())
         }
         val tripla = """$numero\s*[x×]\s*$numero\s*[x×]\s*$numero\s*(mm|cm|m)?""".toRegex(RegexOption.IGNORE_CASE).find(texto)
         if (tripla != null) {
