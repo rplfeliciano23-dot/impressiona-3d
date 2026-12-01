@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -33,20 +34,80 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-enum class AnguloReferencia(val titulo: String, val orientacao: String, val dica: String) {
-    FRENTE("Frente", "0°", "Centralize o objeto e mantenha a câmera na altura do centro."),
-    LADO_DIREITO("Lado direito", "90°", "Gire o objeto aproximadamente um quarto de volta."),
-    TRASEIRA("Traseira", "180°", "Mostre a parte oposta à primeira fotografia."),
-    LADO_ESQUERDO("Lado esquerdo", "270°", "Complete a volta mostrando o lado que falta."),
-    SUPERIOR("Parte superior", "De cima", "Incline a câmera para mostrar o topo e os detalhes superiores.")
+/** Limite de fotografias por projeto para uma sessão de digitalização multiângulo. */
+const val LIMITE_FOTOS_DIGITALIZACAO = 60
+
+/**
+ * Posição de captura no espaço ao redor do objeto.
+ * Azimute é medido ao redor do objeto; elevação é o ângulo vertical da câmera.
+ */
+data class AnguloReferencia(
+    val id: String,
+    val titulo: String,
+    val orientacao: String,
+    val dica: String,
+    val azimuteGraus: Int? = null,
+    val elevacaoGraus: Int? = null
+) {
+    companion object {
+        val FRENTE = AnguloReferencia(
+            "frente", "Frente", "0°",
+            "Centralize o objeto e mantenha a câmera na altura do centro.", 0, 0
+        )
+        val LADO_DIREITO = AnguloReferencia(
+            "lado_direito", "Lado direito", "90°",
+            "Mostre a lateral direita do objeto.", 90, 0
+        )
+        val TRASEIRA = AnguloReferencia(
+            "traseira", "Traseira", "180°",
+            "Mostre a parte oposta à primeira fotografia.", 180, 0
+        )
+        val LADO_ESQUERDO = AnguloReferencia(
+            "lado_esquerdo", "Lado esquerdo", "270°",
+            "Mostre o lado que falta para completar a volta.", 270, 0
+        )
+        val SUPERIOR = AnguloReferencia(
+            "superior", "Parte superior", "De cima",
+            "Incline a câmera para mostrar o topo e os detalhes superiores.", null, 75
+        )
+
+        /**
+         * Plano de cobertura inicial: dois anéis de 18 posições, mais topo e base.
+         * O plano é determinístico para permitir retomar a posição pelo identificador.
+         */
+        fun roteiroCompleto(): List<AnguloReferencia> {
+            val roteiro = mutableListOf<AnguloReferencia>()
+            val posicoesPorAnel = 18
+            for ((nomeAnel, elevacao) in listOf("inferior" to -20, "superior" to 25)) {
+                repeat(posicoesPorAnel) { indice ->
+                    val azimute = indice * 360 / posicoesPorAnel
+                    roteiro += AnguloReferencia(
+                        id = "anel_${nomeAnel}_${indice.toString().padStart(2, '0')}",
+                        titulo = "Anel ${nomeAnel} • ${indice + 1}/$posicoesPorAnel",
+                        orientacao = "${azimute}° / ${elevacao}°",
+                        dica = "Movimente-se ao redor do objeto até aproximadamente ${azimute}° e mantenha a câmera na elevação de ${elevacao}°. Sobreponha esta imagem à anterior.",
+                        azimuteGraus = azimute,
+                        elevacaoGraus = elevacao
+                    )
+                }
+            }
+            roteiro += SUPERIOR
+            roteiro += AnguloReferencia(
+                "base", "Parte inferior", "De baixo",
+                "Se for seguro, incline a câmera para registrar a base do objeto.", null, -65
+            )
+            return roteiro
+        }
+    }
 }
 
-/** Câmera integrada. O chamador recebe a URI e o ângulo para importar e catalogar a foto. */
+/** Câmera integrada. O chamador recebe a URI e a posição espacial da fotografia. */
 @Composable
 fun CameraXCapturaGuiada(
     onFotoCapturada: (Uri, AnguloReferencia) -> Unit,
     onFechar: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    sessionKey: String = "sessao_padrao"
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -63,9 +124,15 @@ fun CameraXCapturaGuiada(
             .setJpegQuality(95)
             .build()
     }
-    val roteiro = remember { AnguloReferencia.values().toList() }
-    var indice by remember { mutableIntStateOf(0) }
-    var permitido by remember {
+    val roteiro = remember { AnguloReferencia.roteiroCompleto() }
+    var indice by rememberSaveable { mutableIntStateOf(0) }
+    val preferenciasSessao = remember(context, sessionKey) {
+        context.getSharedPreferences("scanner_captura", android.content.Context.MODE_PRIVATE)
+    }
+    var concluidos by remember(sessionKey) {
+        mutableStateOf(preferenciasSessao.getStringSet(sessionKey, emptySet()).orEmpty().toList())
+    }
+    var permitido by rememberSaveable {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
     }
     var provider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
@@ -101,14 +168,15 @@ fun CameraXCapturaGuiada(
     }
 
     val angulo = roteiro[indice.coerceIn(roteiro.indices)]
+    val progresso = concluidos.size
     Column(
         modifier.fillMaxSize().background(Color(0xFF071522)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Column {
-                Text("CAPTURA MULTIÂNGULO", color = Color(0xFF62D7F5), style = MaterialTheme.typography.labelMedium)
-                Text("Fotografe o objeto por todos os lados", color = Color.White, style = MaterialTheme.typography.titleLarge)
+            Column(Modifier.weight(1f)) {
+                Text("SCANNER 3D • CAPTURA MULTIÂNGULO", color = Color(0xFF62D7F5), style = MaterialTheme.typography.labelMedium)
+                Text("Registre o objeto por todos os lados", color = Color.White, style = MaterialTheme.typography.titleLarge)
             }
             OutlinedButton(onClick = onFechar) { Text("Fechar") }
         }
@@ -121,16 +189,31 @@ fun CameraXCapturaGuiada(
             }
         }
         Surface(Modifier.fillMaxWidth(), color = Color(0xFF10283A), shape = RoundedCornerShape(18.dp)) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("FOTO ${indice + 1} DE ${roteiro.size}  •  ${angulo.orientacao}", color = Color(0xFF62D7F5), style = MaterialTheme.typography.labelMedium)
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text("CAPTURAS $progresso DE ${roteiro.size} • POSIÇÃO ${indice + 1}", color = Color(0xFF62D7F5), style = MaterialTheme.typography.labelMedium)
                 Text(angulo.titulo, color = Color.White, style = MaterialTheme.typography.titleMedium)
+                Text("Azimute: ${angulo.azimuteGraus?.let { "${it}°" } ?: "livre"}  •  Elevação: ${angulo.elevacaoGraus?.let { "${it}°" } ?: "livre"}", color = Color(0xFFB8C9D5), style = MaterialTheme.typography.labelSmall)
                 Text(angulo.dica, color = Color(0xFFB8C9D5), style = MaterialTheme.typography.bodySmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    roteiro.forEachIndexed { index, _ ->
-                        Box(Modifier.weight(1f).height(5.dp).background(if (index <= indice) Color(0xFF62D7F5) else Color(0xFF345064), CircleShape))
-                    }
-                }
+                LinearProgressIndicator(
+                    progress = { progresso.toFloat() / roteiro.size },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = Color(0xFF62D7F5),
+                    trackColor = Color(0xFF345064)
+                )
+                Text("${concluidos.size} posições registradas • ${roteiro.size - concluidos.size} restantes", color = Color(0xFFB8C9D5), style = MaterialTheme.typography.labelSmall)
             }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = { indice = (indice - 1).coerceAtLeast(0) },
+                enabled = indice > 0 && !capturando,
+                modifier = Modifier.weight(1f)
+            ) { Text("Anterior") }
+            OutlinedButton(
+                onClick = { indice = (indice + 1).coerceAtMost(roteiro.lastIndex) },
+                enabled = indice < roteiro.lastIndex && !capturando,
+                modifier = Modifier.weight(1f)
+            ) { Text("Pular posição") }
         }
         erro?.let { Text(it, color = Color(0xFFFFB4A9), style = MaterialTheme.typography.bodySmall) }
         Button(
@@ -140,7 +223,7 @@ fun CameraXCapturaGuiada(
                 erro = null
                 val pasta = File(context.filesDir, "referencias").apply { mkdirs() }
                 val stamp = SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date())
-                val arquivo = File(pasta, "captura_${stamp}_${angulo.name.lowercase()}.jpg")
+                val arquivo = File(pasta, "captura_${stamp}_${angulo.id}.jpg")
                 val options = ImageCapture.OutputFileOptions.Builder(arquivo).build()
                 imageCapture.takePicture(options, executor, object : ImageCapture.OnImageSavedCallback {
                     override fun onImageSaved(output: ImageCapture.OutputFileResults) {
@@ -153,11 +236,13 @@ fun CameraXCapturaGuiada(
                             return
                         }
                         onFotoCapturada(uri, angulo)
-                        indice = (indice + 1).coerceAtMost(roteiro.lastIndex)
+                        val atualizados = (concluidos + angulo.id).distinct()
+                        concluidos = atualizados
+                        preferenciasSessao.edit().putStringSet(sessionKey, atualizados.toSet()).apply()
+                        val proximaPendente = roteiro.indexOfFirst { it.id !in atualizados }
+                        if (proximaPendente >= 0) indice = proximaPendente
                         capturando = false
-                        if (indice == roteiro.lastIndex && angulo == roteiro.last()) {
-                            erro = "Roteiro concluído. Você pode repetir a foto superior ou fechar."
-                        }
+                        if (proximaPendente < 0) erro = "Cobertura concluída. Você pode selecionar uma posição e refazer a foto."
                     }
                     override fun onError(exception: ImageCaptureException) {
                         erro = "Falha ao capturar: ${exception.message ?: "tente novamente"}"
@@ -172,7 +257,7 @@ fun CameraXCapturaGuiada(
             if (capturando) {
                 CircularProgressIndicator(Modifier.size(20.dp), color = Color(0xFF071522), strokeWidth = 2.dp)
                 Text("  Salvando foto…", color = Color(0xFF071522))
-            } else Text("Fotografar ${angulo.titulo.lowercase()}", color = Color(0xFF071522))
+            } else Text("Fotografar posição atual", color = Color(0xFF071522))
         }
     }
 }
