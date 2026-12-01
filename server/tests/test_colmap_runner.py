@@ -162,6 +162,8 @@ def test_cancel_event_stops_before_starting_next_command(monkeypatch, tmp_path):
 def test_timeout_kills_stalled_colmap_process(monkeypatch, tmp_path):
     class StalledProcess(FakeProcess):
         def communicate(self, timeout=None):
+            if self.terminated:
+                return ("", "")
             raise subprocess.TimeoutExpired(self.command, timeout)
         def kill(self):
             self.terminated = True
