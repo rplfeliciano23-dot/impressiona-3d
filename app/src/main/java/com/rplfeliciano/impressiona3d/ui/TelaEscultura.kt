@@ -1,6 +1,11 @@
 package com.rplfeliciano.impressiona3d.ui
 
+import android.app.Activity
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -8,6 +13,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -92,6 +99,19 @@ fun TelaEscultura(
         mutableStateOf(pecaInicial?.nome ?: "Minha escultura")
     }
 
+    var telaCheia by remember { mutableStateOf(false) }
+    val contexto = LocalContext.current
+    val viewAtual = LocalView.current
+    val janela = (contexto as? Activity)?.window
+
+    DisposableEffect(telaCheia, janela, viewAtual) {
+        val barras = janela?.let { WindowCompat.getInsetsController(it, viewAtual) }
+        barras?.systemBarsBehavior = WindowInsetsCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (telaCheia) barras?.hide(WindowInsetsCompat.Type.systemBars())
+        else barras?.show(WindowInsetsCompat.Type.systemBars())
+        onDispose { barras?.show(WindowInsetsCompat.Type.systemBars()) }
+    }
+
     fun selecionarPincel(tipo: TipoPincelEscultura) {
         pincelSelecionado = tipo
         controlador.selecionarPincel(tipo)
@@ -100,12 +120,47 @@ fun TelaEscultura(
     }
 
     Column(
-        Modifier.fillMaxSize()
-            .background(FundoEscultura)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 18.dp, vertical = 16.dp),
+        Modifier.fillMaxSize().background(FundoEscultura).then(
+            if (telaCheia) Modifier
+            else Modifier.verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp, vertical = 16.dp)
+        ),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        if (telaCheia) {
+            Box(Modifier.fillMaxSize().background(Color(0xFF0C1724))) {
+                AndroidView(
+                    factory = { ctx ->
+                        VisualizadorEscultura3D(ctx, controlador) { revisaoHistorico++ }.also {
+                            visualizador = it
+                            it.definirModoEscultura(!modoGirar)
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
+                Column(Modifier.fillMaxSize().padding(10.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        Button(onClick = { telaCheia = false }) { Text("⛶ Sair da tela cheia") }
+                    }
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(
+                            TipoPincelEscultura.INFLAR to "Inflar",
+                            TipoPincelEscultura.EMPURRAR to "Empurrar",
+                            TipoPincelEscultura.SUAVIZAR to "Suavizar",
+                            TipoPincelEscultura.PUXAR to "Puxar",
+                            TipoPincelEscultura.ARGILA to "Argila",
+                            TipoPincelEscultura.ACHATAR to "Achatar",
+                            TipoPincelEscultura.PINCAR to "Pinçar",
+                            TipoPincelEscultura.SULCO to "Sulco"
+                        ).forEach { (tipo, rotulo) ->
+                            Button(onClick = { selecionarPincel(tipo) }) { Text(rotulo) }
+                        }
+                        OutlinedButton(enabled = podeDesfazer, onClick = { visualizador?.desfazer() }) { Text("↶") }
+                        OutlinedButton(enabled = podeRefazer, onClick = { visualizador?.refazer() }) { Text("↷") }
+                    }
+                }
+            }
+        } else {
         BotaoVoltarEscultura(onVoltar)
 
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -130,28 +185,20 @@ fun TelaEscultura(
             )
         }
 
-        Box(
-            Modifier.fillMaxWidth()
-                .height(340.dp)
-                 .background(
-                    Color(0xFF0C1724),
-                    RoundedCornerShape(24.dp)
-                )
-        ) {
+        Box(Modifier.fillMaxWidth().height(340.dp).background(Color(0xFF0C1724), RoundedCornerShape(24.dp))) {
             AndroidView(
-                factory = { contexto ->
-                    VisualizadorEscultura3D(
-                        contexto,
-                        controlador
-                    ) {
-                        revisaoHistorico++
-                    }.also {
+                factory = { ctx ->
+                    VisualizadorEscultura3D(ctx, controlador) { revisaoHistorico++ }.also {
                         visualizador = it
                         it.definirModoEscultura(!modoGirar)
                     }
                 },
                 modifier = Modifier.fillMaxSize()
             )
+            Button(
+                onClick = { telaCheia = true },
+                modifier = Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(8.dp)
+            ) { Text("⛶ Tela cheia") }
         }
 
         Row(
@@ -206,7 +253,10 @@ fun TelaEscultura(
             TipoPincelEscultura.EMPURRAR to "Empurrar",
             TipoPincelEscultura.SUAVIZAR to "Suavizar",
             TipoPincelEscultura.PUXAR to "Puxar",
-            TipoPincelEscultura.ARGILA to "Argila"
+            TipoPincelEscultura.ARGILA to "Argila",
+            TipoPincelEscultura.ACHATAR to "Achatar",
+            TipoPincelEscultura.PINCAR to "Pinçar",
+            TipoPincelEscultura.SULCO to "Sulco"
         )
 
         pinceladas.chunked(3).forEach { linha ->
@@ -385,10 +435,11 @@ fun TelaEscultura(
         )
 
         Text(
-            "Dica: use um dedo para esculpir e dois dedos para controlar o zoom. Para girar o objeto com um dedo, selecione Girar objeto.",
+            "Dica: use um dedo para esculpir e dois dedos para controlar o zoom. Para girar o objeto com um dedo, selecione Girar objeto. Na tela cheia, os controles principais continuam acessíveis.",
             color = SecundarioEscultura,
             fontSize = 12.sp
         )
+        }
     }
 }
 
