@@ -278,6 +278,7 @@ fun TelaCriacao(
     var erro by remember { mutableStateOf<String?>(null) }
     var importandoFotos by remember { mutableStateOf(false) }
     var cameraIntegradaAberta by remember { mutableStateOf(false) }
+    val chaveSessaoCaptura = remember(projetoInicial?.id) { projetoInicial?.id ?: UUID.randomUUID().toString() }
     val escopo = rememberCoroutineScope()
     var uriFotoCapturada by remember { mutableStateOf<Uri?>(null) }
     val tirarFoto = rememberLauncherForActivityResult(
@@ -408,6 +409,7 @@ fun TelaCriacao(
         ) {
             CameraXCapturaGuiada(
                 onFechar = { cameraIntegradaAberta = false },
+                sessionKey = chaveSessaoCaptura,
                 onFotoCapturada = { uri, angulo ->
                     if (fotosReferencia.size >= LIMITE_FOTOS_DIGITALIZACAO) {
                         erro = "Limite de $LIMITE_FOTOS_DIGITALIZACAO fotos por projeto atingido."
