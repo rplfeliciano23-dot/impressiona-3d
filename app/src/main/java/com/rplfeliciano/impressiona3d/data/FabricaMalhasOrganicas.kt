@@ -181,8 +181,9 @@ object FabricaMalhasOrganicas {
             val externoSeguinte = anelExternoBase + seguinte
             val internoAtual = anelInternoBase + segmento
             val internoSeguinte = anelInternoBase + seguinte
-            indices.add(externoAtual); indices.add(internoAtual); indices.add(externoSeguinte)
-            indices.add(externoSeguinte); indices.add(internoAtual); indices.add(internoSeguinte)
+            // A orientação precisa ser oposta às bordas abertas das duas paredes.
+            indices.add(externoAtual); indices.add(externoSeguinte); indices.add(internoAtual)
+            indices.add(externoSeguinte); indices.add(internoSeguinte); indices.add(internoAtual)
         }
 
         return DadosMalha3D(vertices = vertices, indices = indices)
