@@ -56,7 +56,7 @@
 - Create: server/app/jobs.py — fila, transições, cancelamento e retenção.
 - Create: server/app/colmap_runner.py — invocação do COLMAP sem shell interpolado.
 - Create: server/app/worker.py — execução isolada e limites do processo.
-- Create: server/tests/ — testes de contrato, upload, segurança e worker.
+- Create: server/tests/test_configuration.py — validação de configuração segura.\n- Create: server/tests/ — testes de contrato, upload, segurança e worker.\n- Create: server/uv.lock — resolução exata das dependências Python.
 - Create: server/Dockerfile, server/compose.yaml, server/.dockerignore — protótipo auto-hospedável, com versão COLMAP fixada.
 - Create: .github/workflows/reconstruction-server.yml — testes Python isolados.
 
@@ -120,7 +120,7 @@
 
 - [ ] **Step 1: Write failing pytest cases** para criação autorizada; token incorreto; bloco duplicado idempotente; hash incorreto; índice fora do intervalo; bloco faltante impede conclusão; excesso de tamanho; cancelamento; exclusão; acesso cruzado entre tarefas; nomes ZIP com traversal.
 - [ ] **Step 2: Run tests to verify RED.** Run: python -m pytest server/tests/test_api_upload.py server/tests/test_job_lifecycle.py -q. Expected: falha porque módulos/endpoints ainda não existem.
-- [ ] **Step 3: Implement** API FastAPI, armazenamento em diretório isolado, persistência de metadados e transições atômicas. Não executar comandos COLMAP nesta tarefa.
+- [ ] **Step 3: Implement** API FastAPI, armazenamento em diretório isolado, persistência de metadados e transições atômicas. Fixar dependências no pyproject.toml e uv.lock. Não executar comandos COLMAP nesta tarefa.
 - [ ] **Step 4: Run tests to verify GREEN.** Run: python -m pytest server/tests/test_api_upload.py server/tests/test_job_lifecycle.py -q. Expected: todos os testes de upload e ciclo de vida passam.
 - [ ] **Step 5: Run server suite.** Run: python -m pytest server/tests -q. Expected: suíte completa passa.
 - [ ] **Step 6: Commit** feat(server): adiciona API de upload retomavel.
@@ -153,7 +153,7 @@
 - Create: server/compose.yaml
 - Create: server/.dockerignore
 - Create: .github/workflows/reconstruction-server.yml
-- Create: server/README.md
+- Create: server/README.md\n- Test: server/tests/test_configuration.py
 
 **Interfaces:**
 - Produces: serviço HTTP local na porta configurável, volume persistente temporário e limites configuráveis de CPU, memória, tamanho e retenção.
