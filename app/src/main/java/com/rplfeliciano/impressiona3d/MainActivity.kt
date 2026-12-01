@@ -395,7 +395,7 @@ fun TelaCriacao(
     var alturaReconstrucao by remember { mutableStateOf("80") }
     var processandoFundoUri by remember { mutableStateOf<String?>(null) }
     val fotosSegmentadas = fotosReferencia.filter { uri ->
-        Uri.parse(uri).lastPathSegment?.substringAfterLast('/')?.startsWith("objeto_sem_fundo_") == true
+        uri.contains("objeto_sem_fundo_")
     }
     var filtroPecas by remember { mutableStateOf("") }
     var alinhamentoAlvoId by remember(projetoInicial?.id) {
