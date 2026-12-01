@@ -129,6 +129,33 @@ fun modelosProntosBiblioteca(): List<ModeloBiblioteca> = listOf(
         peca("Pé frontal direito", "Cubo", 7f, 7f, 42f, 18f, -25f, 18f),
         peca("Pé traseiro esquerdo", "Cubo", 7f, 7f, 65f, -18f, -12f, -18f),
         peca("Pé traseiro direito", "Cubo", 7f, 7f, 65f, 18f, -12f, -18f)
+    ),
+    modelo("gancho-parede", "Gancho de parede", "Peças de reposição", "Base e haste para criar um gancho de parede personalizado.", "⌁",
+        peca("Placa de fixação", "Cubo", 42f, 8f, 58f),
+        peca("Haste", "Cilindro", 14f, 14f, 48f, 0f, -2f, 23f, 90f),
+        peca("Ponta de retenção", "Cilindro", 18f, 18f, 12f, 0f, 20f, 23f, 90f)
+    ),
+    modelo("calco-dobradica", "Calço de dobradiça", "Peças de reposição", "Calço plano para adaptar folgas e alinhamento de dobradiças.", "▰",
+        peca("Placa", "Cubo", 55f, 32f, 3f),
+        peca("Reforço", "Cubo", 18f, 32f, 5f, 0f, 0f, 0f)
+    ),
+    modelo("batente-porta", "Batente de porta", "Peças de reposição", "Batente compacto de referência para ajustar ao local de instalação.", "▣",
+        peca("Base", "Cubo", 48f, 38f, 10f),
+        peca("Corpo", "Cilindro", 28f, 28f, 24f, 0f, 16f, 0f),
+        peca("Topo", "Cilindro", 34f, 34f, 7f, 0f, 31f, 0f)
+    ),
+    modelo("guia-cabos", "Guia de cabos", "Peças de reposição", "Peça de organização para conduzir cabos em uma rota definida.", "⌁",
+        peca("Base", "Cubo", 38f, 22f, 4f),
+        peca("Lateral esquerda", "Cubo", 4f, 22f, 18f, -17f, 9f, 0f),
+        peca("Lateral direita", "Cubo", 4f, 22f, 18f, 17f, 9f, 0f)
+    ),
+    modelo("pe-nivelador", "Pé nivelador", "Peças de reposição", "Base cilíndrica ajustável como ponto de partida para um apoio.", "◉",
+        peca("Base", "Cilindro", 42f, 42f, 8f, 0f, -18f, 0f),
+        peca("Haste", "Cilindro", 16f, 16f, 30f, 0f, 1f, 0f)
+    ),
+    modelo("tampa-protetora", "Tampa protetora", "Peças de reposição", "Tampa sólida de referência para adaptar a dimensões de um componente.", "◉",
+        peca("Corpo", "Cilindro", 34f, 34f, 18f),
+        peca("Aba", "Cilindro", 42f, 42f, 4f, 0f, 8f, 0f)
     )
 )
 
