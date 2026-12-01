@@ -156,7 +156,10 @@ private fun peca(
     altura: Float,
     x: Float = 0f,
     y: Float = 0f,
-    z: Float = 0f
+    z: Float = 0f,
+    rotacaoX: Float = 0f,
+    rotacaoY: Float = 0f,
+    rotacaoZ: Float = 0f
 ) = Peca3D(
     nome = nome,
     tipo = tipo,
@@ -165,5 +168,8 @@ private fun peca(
     altura = altura,
     x = x,
     y = y,
-    z = z
+    z = z,
+    rotacaoX = rotacaoX,
+    rotacaoY = rotacaoY,
+    rotacaoZ = rotacaoZ
 )
