@@ -9,6 +9,7 @@ import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.opengl.Matrix
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.rplfeliciano.impressiona3d.importacao.importarModelo3D
 import com.rplfeliciano.impressiona3d.editor.AssistenteImpressaoDialog
 import com.rplfeliciano.impressiona3d.editor.decodificarFotoParaRelevo
 import com.rplfeliciano.impressiona3d.editor.importarFotoReferencia
@@ -1574,7 +1576,7 @@ private fun TelaPrincipal() {
         val i = projetos.indexOfFirst { it.id == p.id }
         val projetoExistente = projetos.getOrNull(i)
         val projetoSalvo = p.copy(
-            naBiblioteca = projetoExistente?.naBiblioteca ?: adicionarAutomaticamenteBiblioteca
+            naBiblioteca = projetoExistente?.naBiblioteca ?: (p.naBiblioteca || adicionarAutomaticamenteBiblioteca)
         )
 
         if (i >= 0) {
@@ -1584,6 +1586,58 @@ private fun TelaPrincipal() {
         }
 
         salvarProjetos(contexto, projetos)
+    }
+
+    var importandoArquivoBiblioteca by remember { mutableStateOf(false) }
+    var mensagemImportacaoBiblioteca by remember { mutableStateOf<String?>(null) }
+    val escopoBiblioteca = rememberCoroutineScope()
+    val seletorModeloBiblioteca = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            importandoArquivoBiblioteca = true
+            mensagemImportacaoBiblioteca = null
+            escopoBiblioteca.launch {
+                val resultado = runCatching {
+                    withContext(Dispatchers.IO) {
+                        val nomeOriginal = contexto.contentResolver.query(
+                            uri,
+                            arrayOf(OpenableColumns.DISPLAY_NAME),
+                            null,
+                            null,
+                            null
+                        )?.use { cursor ->
+                            if (cursor.moveToFirst()) cursor.getString(0) else null
+                        } ?: uri.lastPathSegment?.substringAfterLast('/') ?: "modelo"
+                        val mime = contexto.contentResolver.getType(uri).orEmpty()
+                        val nomeComExtensao = if (nomeOriginal.contains('.')) {
+                            nomeOriginal
+                        } else {
+                            nomeOriginal + when {
+                                mime.contains("stl", ignoreCase = true) || mime == "application/sla" -> ".stl"
+                                mime.contains("obj", ignoreCase = true) -> ".obj"
+                                mime.contains("3mf", ignoreCase = true) -> ".3mf"
+                                else -> ""
+                            }
+                        }
+                        val entrada = contexto.contentResolver.openInputStream(uri)
+                            ?: error("Não foi possível abrir o arquivo selecionado.")
+                        importarModelo3D(entrada, nomeComExtensao)
+                    }
+                }
+                importandoArquivoBiblioteca = false
+                resultado.onSuccess { projetoImportado ->
+                    val projetoSalvo = projetoImportado.copy(naBiblioteca = true)
+                    salvar(projetoSalvo)
+                    projetoAtual = projetoSalvo
+                    retornoVisualizacao = "biblioteca"
+                    tela = "visualizacao"
+                    mensagemImportacaoBiblioteca = null
+                }.onFailure { erro ->
+                    mensagemImportacaoBiblioteca = "Falha ao importar: ${erro.message ?: "arquivo inválido"}"
+                }
+            }
+        }
     }
 
     val voltar: () -> Unit = {
@@ -1733,6 +1787,11 @@ private fun TelaPrincipal() {
                         .apply()
                 },
                 onVoltar = { tela = "inicio" },
+                importandoArquivo = importandoArquivoBiblioteca,
+                mensagemImportacao = mensagemImportacaoBiblioteca,
+                onImportarArquivo = {
+                    seletorModeloBiblioteca.launch(arrayOf("*/*"))
+                },
                 onVisualizarModelo = { modelo ->
                     projetoAtual = modelo
                     retornoVisualizacao = "biblioteca"
