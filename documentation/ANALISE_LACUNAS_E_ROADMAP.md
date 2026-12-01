@@ -15,7 +15,7 @@ Limitações confirmadas: não há fatiador integrado; não há cálculo confiá
 ## Lacunas priorizadas
 
 ### P0 — Segurança e confiabilidade antes de imprimir
-1. **PARCIAL** Importação inicial de STL (ASCII/binário), OBJ (faces trianguladas) e 3MF (um objeto com malha direta), com limite de arquivo/triângulos e validação básica; faltam assemblies/transformações 3MF, reparo e validação topológica completa.
+1. **PARCIAL** Importação inicial de STL (ASCII/binário), OBJ (faces trianguladas) e 3MF (um objeto com malha direta), com limite de 50 MB, 150 mil vértices e 50 mil triângulos e validação básica; o 3MF aceita apenas um objeto com malha direta e sem transformação; faltam assemblies/transformações, reparo e validação topológica completa.
 2. Análise de malha: watertight/manifold, normais, auto-interseções, triângulos degenerados, componentes desconectados, espessura mínima e volume fechado.
 3. Verificação real de colisão e sobreposição entre peças, não apenas caixa delimitadora.
 4. Verificação de mesa com margem de segurança, área não imprimível, brim/raft e limites Z.
