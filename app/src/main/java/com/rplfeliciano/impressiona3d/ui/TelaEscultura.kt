@@ -1,0 +1,394 @@
+package com.rplfeliciano.impressiona3d.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.rplfeliciano.impressiona3d.editor.ControladorEscultura
+import com.rplfeliciano.impressiona3d.editor.TipoPincelEscultura
+import com.rplfeliciano.impressiona3d.models.DadosMalha3D
+import com.rplfeliciano.impressiona3d.models.FabricaMalhasEscultura
+import com.rplfeliciano.impressiona3d.models.Projeto3D
+import com.rplfeliciano.impressiona3d.models.SculptMesh
+import com.rplfeliciano.impressiona3d.rendering.VisualizadorEscultura3D
+import java.util.Locale
+
+private val FundoEscultura = Color(0xFF101722)
+private val CartaoEscultura = Color(0xFF1C2938)
+private val DestaqueEscultura = Color(0xFF36D6E8)
+private val TextoEscultura = Color(0xFFF5F5FA)
+private val SecundarioEscultura = Color(0xFFA7ADBD)
+
+@Composable
+private fun BotaoVoltarEscultura(acao: () -> Unit) {
+    TextButton(onClick = acao) {
+        Text("← Voltar", color = DestaqueEscultura)
+    }
+}
+
+@Composable
+fun TelaEscultura(
+    projetoInicial: Projeto3D? = null,
+    pecaInicialId: String? = null,
+    onVoltar: () -> Unit,
+    onSalvar: (String, DadosMalha3D) -> Unit
+) {
+    val pecaInicial = projetoInicial?.pecas?.firstOrNull {
+        it.id == pecaInicialId
+    }
+
+    val controlador = remember(projetoInicial?.id, pecaInicial?.id) {
+        val malhaSalva = pecaInicial?.malhaPersonalizada
+            ?.takeIf { it.validar() }
+
+        val malhaInicial = if (malhaSalva != null) {
+            SculptMesh(
+                vertices = malhaSalva.vertices.toFloatArray(),
+                indices = malhaSalva.indices.toIntArray()
+            )
+        } else {
+            FabricaMalhasEscultura.criarEsferaDetalhada(
+                nivel = 2,
+                radius = 1f
+            )
+        }
+
+        ControladorEscultura(malhaInicial)
+    }
+
+    var visualizador by remember {
+        mutableStateOf<VisualizadorEscultura3D?>(null)
+    }
+
+    var revisaoHistorico by remember { mutableIntStateOf(0) }
+    val quantidadeOperacoes = remember(revisaoHistorico) {
+        controlador.quantidadeOperacoes
+    }
+    val podeDesfazer = remember(revisaoHistorico) {
+        controlador.podeDesfazer
+    }
+    val podeRefazer = remember(revisaoHistorico) {
+        controlador.podeRefazer
+    }
+
+    var pincelSelecionado by remember {
+        mutableStateOf(TipoPincelEscultura.INFLAR)
+    }
+
+    var raio by remember { mutableFloatStateOf(0.25f) }
+    var intensidade by remember { mutableFloatStateOf(0.35f) }
+    var suavidade by remember { mutableFloatStateOf(0.5f) }
+    var modoGirar by remember { mutableStateOf(false) }
+    var nomeObjeto by remember(pecaInicial?.id) {
+        mutableStateOf(pecaInicial?.nome ?: "Minha escultura")
+    }
+
+    fun selecionarPincel(tipo: TipoPincelEscultura) {
+        pincelSelecionado = tipo
+        controlador.selecionarPincel(tipo)
+        visualizador?.definirModoEscultura(true)
+        modoGirar = false
+    }
+
+    Column(
+        Modifier.fillMaxSize()
+            .background(FundoEscultura)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        BotaoVoltarEscultura(onVoltar)
+
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(
+                "OFICINA DE MODELAGEM ORGÂNICA",
+                color = DestaqueEscultura,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.4.sp
+            )
+            Text(
+                "Escultura 3D",
+                color = TextoEscultura,
+                fontSize = 28.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Text(
+                "Dê forma ao seu modelo com pincéis digitais. Você pode desfazer etapas e continuar de qualquer ponto do histórico.",
+                color = SecundarioEscultura,
+                fontSize = 13.sp,
+                lineHeight = 19.sp
+            )
+        }
+
+        Box(
+            Modifier.fillMaxWidth()
+                .height(340.dp)
+                 .background(
+                    Color(0xFF0C1724),
+                    RoundedCornerShape(24.dp)
+                )
+        ) {
+            AndroidView(
+                factory = { contexto ->
+                    VisualizadorEscultura3D(
+                        contexto,
+                        controlador
+                    ) {
+                        revisaoHistorico++
+                    }.also {
+                        visualizador = it
+                        it.definirModoEscultura(!modoGirar)
+                    }
+                },
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedButton(
+                onClick = {
+                    modoGirar = false
+                    visualizador?.definirModoEscultura(true)
+                },
+                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = if (!modoGirar) {
+                        Color(0xFF20445A)
+                    } else {
+                        Color.Transparent
+                    }
+                )
+            ) {
+                Text("✦ Esculpir")
+            }
+
+            OutlinedButton(
+                onClick = {
+                    modoGirar = true
+                    visualizador?.definirModoEscultura(false)
+                },
+                modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = if (modoGirar) {
+                        Color(0xFF20445A)
+                    } else {
+                        Color.Transparent
+                    }
+                )
+            ) {
+                Text("↻ Girar objeto")
+            }
+        }
+
+        Text(
+            "FERRAMENTAS DE ESCULTURA",
+            color = DestaqueEscultura,
+            fontSize = 10.sp,
+            letterSpacing = 1.3.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        val pinceladas = listOf(
+            TipoPincelEscultura.INFLAR to "Inflar",
+            TipoPincelEscultura.EMPURRAR to "Empurrar",
+            TipoPincelEscultura.SUAVIZAR to "Suavizar",
+            TipoPincelEscultura.PUXAR to "Puxar",
+            TipoPincelEscultura.ARGILA to "Argila"
+        )
+
+        pinceladas.chunked(3).forEach { linha ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                linha.forEach { (tipo, nome) ->
+                    val selecionado = pincelSelecionado == tipo
+
+                    Button(
+                        onClick = { selecionarPincel(tipo) },
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(
+                            horizontal = 5.dp,
+                            vertical = 9.dp
+                        ),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (selecionado) {
+                                DestaqueEscultura
+                            } else {
+                                CartaoEscultura
+                            },
+                            contentColor = if (selecionado) {
+                                FundoEscultura
+                            } else {
+                                TextoEscultura
+                            }
+                        )
+                    ) {
+                        Text(
+                            nome,
+                            fontSize = 12.sp,
+                            fontWeight = if (selecionado) {
+                                FontWeight.Bold
+                            } else {
+                                FontWeight.Normal
+                            }
+                        )
+                    }
+                }
+
+                if (linha.size < 3) {
+                    Spacer(Modifier.weight((3 - linha.size).toFloat()))
+                }
+            }
+        }
+
+        Divider(color = SecundarioEscultura.copy(alpha = 0.2f))
+
+        Text(
+            "TAMANHO DO PINCEL",
+            color = TextoEscultura,
+            fontWeight = FontWeight.Medium
+        )
+
+        Text(
+            String.format(Locale.getDefault(), "%.2f", raio),
+            color = DestaqueEscultura
+        )
+
+        Slider(
+            value = raio,
+            onValueChange = {
+                raio = it
+                controlador.definirRaio(it)
+            },
+            valueRange = 0.05f..0.8f
+        )
+
+        Text(
+            "INTENSIDADE",
+            color = TextoEscultura,
+            fontWeight = FontWeight.Medium
+        )
+
+        Text(
+            "${(intensidade * 100).toInt()}%",
+            color = DestaqueEscultura
+        )
+
+        Slider(
+            value = intensidade,
+            onValueChange = {
+                intensidade = it
+                controlador.definirIntensidade(it)
+            },
+            valueRange = 0.05f..1f
+        )
+
+        Text(
+            "SUAVIDADE DO PINCEL",
+            color = TextoEscultura,
+            fontWeight = FontWeight.Medium
+        )
+
+        Text(
+            "${(suavidade * 100).toInt()}%",
+            color = DestaqueEscultura
+        )
+
+        Slider(
+            value = suavidade,
+            onValueChange = {
+                suavidade = it
+                controlador.definirSuavidade(it)
+            },
+            valueRange = 0f..1f
+        )
+
+        Text(
+            if (quantidadeOperacoes == 0) {
+                "Nenhuma etapa de escultura registrada ainda."
+            } else {
+                "$quantidadeOperacoes etapas de escultura no histórico."
+            },
+            color = SecundarioEscultura,
+            fontSize = 12.sp
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            OutlinedButton(
+                onClick = {
+                    visualizador?.desfazer()
+                },
+                enabled = podeDesfazer,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("↶ Desfazer")
+            }
+
+            OutlinedButton(
+                onClick = {
+                    visualizador?.refazer()
+                },
+                enabled = podeRefazer,
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("↷ Refazer")
+            }
+        }
+
+        OutlinedTextField(
+            value = nomeObjeto,
+            onValueChange = { nomeObjeto = it },
+            label = { Text("Nome da escultura") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+
+        Button(
+            onClick = {
+                controlador.finalizarOperacao()
+                val copia = controlador.obterCopiaMalha()
+                val dados = DadosMalha3D(
+                    vertices = copia.vertices.toList(),
+                    indices = copia.indices.toList()
+                )
+                if (nomeObjeto.isNotBlank() && dados.validar()) {
+                    onSalvar(nomeObjeto.trim(), dados)
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = DestaqueEscultura)
+        ) {
+            Text("Salvar escultura no projeto", color = FundoEscultura)
+        }
+
+        Text(
+            "A escultura será salva como uma peça editável do projeto e poderá ser visualizada e exportada em STL.",
+            color = SecundarioEscultura,
+            fontSize = 12.sp
+        )
+
+        Text(
+            "Dica: use um dedo para esculpir e dois dedos para controlar o zoom. Para girar o objeto com um dedo, selecione Girar objeto.",
+            color = SecundarioEscultura,
+            fontSize = 12.sp
+        )
+    }
+}
+
