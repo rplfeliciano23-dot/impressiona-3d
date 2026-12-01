@@ -59,6 +59,7 @@ import com.rplfeliciano.impressiona3d.models.SculptMesh
 import com.rplfeliciano.impressiona3d.rendering.VisualizadorEscultura3D
 import com.rplfeliciano.impressiona3d.ui.AberturaImpressiona3D
 import com.rplfeliciano.impressiona3d.ui.TelaInicial
+import com.rplfeliciano.impressiona3d.ui.TelaBibliotecaModelos
 import com.rplfeliciano.impressiona3d.ui.TelaEscultura
 import com.rplfeliciano.impressiona3d.ui.TelaAssistenteEspecificacao
 import com.rplfeliciano.impressiona3d.ui.TelaConfiguracoes
@@ -1603,74 +1604,10 @@ fun TelaModelos(
     onVoltar: () -> Unit,
     onEscolher: (String) -> Unit
 ) {
-    Column(
-        Modifier.fillMaxSize().background(Fundo).verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
-    ) {
-        Voltar(onVoltar)
-        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text("BIBLIOTECA DE FORMAS", color = Destaque, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-            Text("Modelos básicos", color = Texto, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Escolha uma base para começar a construir sua peça.", color = Secundario, fontSize = 13.sp, lineHeight = 19.sp)
-        }
-
-        Card(
-            modifier = Modifier.fillMaxWidth().clickable { onEscolher("Cubo") },
-            shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = Cartao)
-        ) {
-            Row(
-                Modifier.fillMaxWidth().padding(18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Box(Modifier.size(62.dp).background(Color(0xFF234052), RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
-                    Text("▧", color = Destaque, fontSize = 34.sp)
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Cubo", color = Texto, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text("Base para blocos, suportes e peças retas.", color = Secundario, fontSize = 12.sp, lineHeight = 17.sp)
-                    Text("CRIAR MODELO  →", color = Destaque, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp)
-                }
-            }
-        }
-
-        Card(
-            modifier = Modifier.fillMaxWidth().clickable { onEscolher("Cilindro") },
-            shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = Cartao)
-        ) {
-            Row(
-                Modifier.fillMaxWidth().padding(18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Box(Modifier.size(62.dp).background(Color(0xFF3A3028), RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
-                    Text("◉", color = Laranja, fontSize = 34.sp)
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Cilindro", color = Texto, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text("Ideal para eixos, colunas e componentes circulares.", color = Secundario, fontSize = 12.sp, lineHeight = 17.sp)
-                    Text("CRIAR MODELO  →", color = Laranja, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp)
-                }
-            }
-        }
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(17.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF172535))
-        ) {
-            Text(
-                "Dica: depois de criar a forma, você poderá ajustar as dimensões em milímetros e adicionar outras peças ao projeto.",
-                Modifier.padding(16.dp),
-                color = Secundario,
-                fontSize = 12.sp,
-                lineHeight = 18.sp
-            )
-        }
-    }
+    TelaBibliotecaModelos(
+        onVoltar = onVoltar,
+        onEscolher = onEscolher
+    )
 }
 
 @Composable
