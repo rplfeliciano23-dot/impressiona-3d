@@ -18,6 +18,7 @@ Reunir em um único aplicativo ferramentas para criar peças técnicas paramétr
 - Ferramentas de escultura com histórico de desfazer/refazer.
 - Salvamento local de projetos.
 - Exportação STL e OBJ da montagem completa.
+- Importação inicial de malhas STL (ASCII e binário), OBJ com triangulação de faces poligonais e 3MF com malha triangular direta; arquivos são validados e convertidos em peça editável por escala/posição no projeto.
 - Diagnóstico estrutural e topológico básico de malhas: índices, triângulos degenerados, arestas abertas, arestas não manifold e orientação inconsistente.
 - Testes unitários para validação de malhas e análise dimensional/rotação.
 - Importação de múltiplas fotos de referência por projeto, com miniaturas, remoção individual e persistência das permissões de leitura.
@@ -70,4 +71,15 @@ O foco atual é consolidar o editor, preservar projetos, ampliar a importação 
 
 ## Biblioteca 3D
 
-O aplicativo inclui uma biblioteca offline com 12 modelos paramétricos iniciais para abrir e personalizar no editor. A aba "Minhas modelagens" reúne projetos e esculturas salvos no aparelho. A inclusão automática de novas criações vem ativada por padrão e pode ser configurada na própria biblioteca. O catálogo inicial usa sólidos existentes no editor; não é ainda um catálogo online de STL/3MF de terceiros.
+O aplicativo inclui uma biblioteca offline com 20 modelos paramétricos iniciais para abrir e personalizar no editor, incluindo utilidades, personagens geométricos e miniaturas. A aba "Minhas modelagens" reúne projetos e esculturas salvos no aparelho. A inclusão automática de novas criações vem ativada por padrão e pode ser configurada na própria biblioteca. O catálogo inicial usa sólidos existentes no editor; não é ainda um catálogo online de STL/3MF de terceiros.
+
+
+## Importação de modelos externos
+
+Na Biblioteca 3D, a ação **Importar STL, OBJ ou 3MF** abre o seletor de arquivos do Android. O arquivo é processado fora da thread principal, convertido para uma malha personalizada, salvo como projeto pessoal e aberto na visualização 3D.
+
+- STL: ASCII e binário.
+- OBJ: vértices e faces, incluindo índices negativos e triangulação em leque de polígonos.
+- 3MF: pacote ZIP com malha triangular direta em um objeto; as unidades declaradas são convertidas para milímetros.
+- Limites iniciais: 50 MB por arquivo e 250 mil triângulos.
+- A importação não substitui reparo de malha nem validação para impressão. Componentes/assemblies e transformações avançadas de 3MF ainda não são aplicados; materiais, cores, texturas e hierarquia de objetos OBJ também não são preservados.
