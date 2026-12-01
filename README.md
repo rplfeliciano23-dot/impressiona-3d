@@ -54,7 +54,7 @@ A separação por responsabilidade será ampliada gradualmente para reduzir a co
 
 ## Compilação
 
-O projeto usa Gradle, Kotlin, Java 17 e Android SDK 35.
+O projeto usa Gradle, Kotlin, Java 17 e Android SDK 35. O importador fica em `importacao/`.
 
 Para compilar localmente:
 
@@ -81,5 +81,5 @@ Na Biblioteca 3D, a ação **Importar STL, OBJ ou 3MF** abre o seletor de arquiv
 - STL: ASCII e binário.
 - OBJ: vértices e faces, incluindo índices negativos e triangulação em leque de polígonos.
 - 3MF: pacote ZIP com malha triangular direta em um objeto; as unidades declaradas são convertidas para milímetros.
-- Limites iniciais: 50 MB por arquivo e 250 mil triângulos.
+- Limites iniciais: 50 MB por arquivo, 150 mil vértices e 50 mil triângulos.
 - A importação não substitui reparo de malha nem validação para impressão. Componentes/assemblies e transformações avançadas de 3MF ainda não são aplicados; materiais, cores, texturas e hierarquia de objetos OBJ também não são preservados.
