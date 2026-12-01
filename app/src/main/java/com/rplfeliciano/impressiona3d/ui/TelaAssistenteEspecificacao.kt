@@ -46,7 +46,7 @@ fun TelaAssistenteEspecificacao(onVoltar:()->Unit,onConfirmar:(Projeto3D)->Unit,
             Button(onClick={iniciado=true},enabled=descricao.isNotBlank(),modifier=Modifier.fillMaxWidth().height(52.dp),colors=ButtonDefaults.buttonColors(containerColor=CianoEsp)){Text("Analisar descrição e começar",color=FundoEsp,fontWeight=FontWeight.Bold)}
         }else if(!revisao && pergunta!=null){
             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                LinearProgressIndicator(progress={(etapa+1).toFloat()/perguntas.size.coerceAtLeast(1)},modifier=Modifier.weight(1f),color=CianoEsp,trackColor=CartaoEsp)
+                LinearProgressIndicator(progress=(etapa+1).toFloat()/perguntas.size.coerceAtLeast(1),modifier=Modifier.weight(1f),color=CianoEsp,trackColor=CartaoEsp)
                 Text("${etapa+1}/${perguntas.size}",color=ApoioEsp,fontSize=12.sp)
             }
             Card(colors=CardDefaults.cardColors(containerColor=CartaoEsp),shape=RoundedCornerShape(20.dp)){
