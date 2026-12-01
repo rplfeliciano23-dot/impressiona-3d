@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Impressiona 3D reconstruction server
+server/data/
+server/.venv/
