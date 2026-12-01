@@ -18,20 +18,21 @@ Reunir em um único aplicativo ferramentas para criar peças técnicas paramétr
 - Ferramentas de escultura com histórico de desfazer/refazer.
 - Salvamento local de projetos.
 - Exportação STL da montagem.
-- Importação de foto como referência visual vinculada ao projeto.
+- Importação de múltiplas fotos de referência por projeto, com remoção individual e persistência das permissões de leitura.
 - Splash screen nativa, ícone próprio e navegação de retorno do Android.
 
 ## Foto de referência
 
-O editor permite selecionar uma imagem do dispositivo, substituí-la ou removê-la. A referência é vinculada ao projeto e seu acesso é persistido para que continue disponível após fechar o aplicativo.
+O editor permite selecionar várias imagens do dispositivo, adicionar novas referências e remover cada uma individualmente. As referências são vinculadas ao projeto e as permissões de leitura são persistidas para que continuem disponíveis após fechar o aplicativo.
 
-A imagem atualmente é uma referência visual. **Ela ainda não é convertida automaticamente em uma malha 3D.** Uma única fotografia não contém informação suficiente para reconstruir com precisão todos os lados de um objeto. A reconstrução futura deverá considerar múltiplas vistas ou um serviço/modelo especializado, com aviso de aproximação e revisão da malha gerada.
+As imagens atualmente são referências visuais. **Ela ainda não é convertida automaticamente em uma malha 3D.** Uma única fotografia não contém informação suficiente para reconstruir com precisão todos os lados de um objeto. A reconstrução futura deverá considerar múltiplas vistas ou um serviço/modelo especializado, com aviso de aproximação e revisão da malha gerada.
 
 ## Limitações conhecidas e próximas etapas
 
 - Geração de malha 3D por IA a partir de texto e imagens: requer integração com um modelo/serviço compatível e configuração de credenciais.
 - Remoção de fundo das fotos: ainda não integrada.
-- Assistente de impressão: precisa evoluir para perfis de impressoras e materiais, análise de orientação/suportes e recomendações verificáveis.
+- Assistente de impressão ainda não se conecta a perfis oficiais de fabricantes nem a um fatiador. A análise de dimensões usa caixas delimitadoras nominais e não detecta colisões complexas, suportes, ilhas, malhas abertas ou folgas reais.
+- Assistente inicial de impressão com perfis de volume padrão/grande ou dimensões personalizadas, seleção de material, bico, camada, preenchimento e objetivo da peça. Analisa a caixa delimitadora considerando a rotação nominal das peças e apresenta recomendações preliminares.
 - Estimativas precisas de tempo e material: dependem de integração com um fatiador. O aplicativo não deve apresentar estimativas geométricas simplificadas como resultado de fatiamento.
 - Diagnóstico avançado de malha: precisa incluir verificações topológicas e testes com modelos reais.
 - Testes finais em aparelhos físicos e validação em diferentes impressoras ainda são necessários.
