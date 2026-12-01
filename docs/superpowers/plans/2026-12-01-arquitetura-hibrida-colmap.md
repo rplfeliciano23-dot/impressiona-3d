@@ -37,7 +37,7 @@
 ## File Structure
 
 ### Android
-- Create: app/src/main/java/com/rplfeliciano/impressiona3d/reconstrucao/ImagemCapturaManifesto.kt — metadados serializáveis de cada foto.
+- Create: app/src/main/java/com/rplfeliciano/impressiona3d/models/MetadadosFotoReferencia.kt — metadados opcionais de ângulo por foto.\n- Modify: app/src/main/java/com/rplfeliciano/impressiona3d/models/Projeto3D.kt — novo campo opcional metadadosFotosReferencia, default vazio.\n- Modify: app/src/main/java/com/rplfeliciano/impressiona3d/data/RepositorioProjetos.kt — persistência retrocompatível dos metadados.\n- Create: app/src/main/java/com/rplfeliciano/impressiona3d/reconstrucao/ImagemCapturaManifesto.kt — metadados serializáveis de cada foto.
 - Create: app/src/main/java/com/rplfeliciano/impressiona3d/reconstrucao/ManifestoPacoteCaptura.kt — manifesto versionado e limites.
 - Create: app/src/main/java/com/rplfeliciano/impressiona3d/reconstrucao/ValidadorPacoteCaptura.kt — validação pura do manifesto e das imagens.
 - Create: app/src/main/java/com/rplfeliciano/impressiona3d/reconstrucao/CriadorPacoteCaptura.kt — cópia segura, hashes e ZIP sem carregar todo o pacote na memória.
@@ -75,9 +75,9 @@
 - O manifesto usa schemaVersion = 1; cada foto registra nome interno, SHA-256, dimensões, bytes, timestamp, id/ângulos guiados opcionais e métricas de qualidade opcionais.
 - Ângulos guiados são metadados de orientação, nunca poses reais de câmera.
 
-- [ ] **Step 1: Write failing tests** para manifesto válido com 3 fotos; rejeição de 2 ou menos fotos; rejeição de mais de 60; versão não suportada; nome duplicado/perigoso; dimensões/bytes inválidos; hash malformado; identificadores duplicados.
+- [ ] **Step 1: Write failing tests** para MetadadosFotoReferencia e round-trip do campo no repositório; projeto JSON legado sem a chave continua carregando; manifesto válido com 3 fotos; rejeição de 2 ou menos fotos; rejeição de mais de 60; versão não suportada; nome duplicado/perigoso; dimensões/bytes inválidos; hash malformado; identificadores duplicados.
 - [ ] **Step 2: Run tests to verify RED.** Run: gradle testDebugUnitTest --tests '*ValidadorPacoteCapturaTest'. Expected: falha porque os tipos e validador ainda não existem.
-- [ ] **Step 3: Implement** os três arquivos Kotlin com validação pura, limites centralizados e mensagens determinísticas; não ler/escrever arquivos nesta camada.
+- [ ] **Step 3: Implement** o modelo opcional e sua persistência retrocompatível; adicionar org.json:json:20260814 apenas em testImplementation para testar round-trip do JSON no JVM; implementar os três arquivos Kotlin com validação pura, limites centralizados e mensagens determinísticas.
 - [ ] **Step 4: Run tests to verify GREEN.** Run: gradle testDebugUnitTest --tests '*ValidadorPacoteCapturaTest'. Expected: todos os casos do validador passam.
 - [ ] **Step 5: Run Android suite.** Run: gradle testDebugUnitTest. Expected: testes existentes e novos passam.
 - [ ] **Step 6: Commit** feat(reconstrucao): define manifesto versionado de captura.
@@ -195,7 +195,7 @@
 **Files:**
 - Create: app/src/main/java/com/rplfeliciano/impressiona3d/reconstrucao/WorkerReconstrucaoRemota.kt
 - Create: app/src/test/java/com/rplfeliciano/impressiona3d/reconstrucao/WorkerReconstrucaoRemotaTest.kt
-- Modify: app/build.gradle.kts — adicionar androidx.work:work-runtime-ktx:2.12.0.
+- Modify: app/build.gradle.kts — adicionar androidx.work:work-runtime-ktx:2.12.0 e androidx.work:work-testing:2.12.0 em testImplementation.
 - Modify: app/src/main/AndroidManifest.xml somente se a configuração do worker exigir.
 
 **Interfaces:**
@@ -212,13 +212,13 @@
 ### Task 8: Integrar o fluxo, consentimento e recebimento dos resultados
 
 **Files:**
-- Modify: tela/rota existente de scanner, identificada no início da implementação sem reestruturar MainActivity.kt.
+- Modify: app/src/main/java/com/rplfeliciano/impressiona3d/MainActivity.kt — somente estado e callback da captura em TelaCriacao, preservando a tela atual; capturas CameraX salvam AnguloReferencia junto à URI. Fotos importadas sem ângulo permanecem com metadados nulos.
 - Create: app/src/main/java/com/rplfeliciano/impressiona3d/reconstrucao/FluxoReconstrucao3D.kt.
 - Create: app/src/test/java/com/rplfeliciano/impressiona3d/reconstrucao/FluxoReconstrucao3DTest.kt.
 - Modify: server/app/main.py e server/app/jobs.py somente para fechar lacunas descobertas nos testes de contrato.
 
 **Interfaces:**
-- Produces: FluxoReconstrucao3D.iniciar(projetoId, fotos, consentimentoExplicito): ResultadoInicioReconstrucao.
+- Produces: FluxoReconstrucao3D.iniciar(projetoId: String, fotos: List<EntradaImagemCaptura>, consentimentoExplicito: Boolean): ResultadoInicioReconstrucao.
 - O fluxo só agenda envio com consentimento verdadeiro e no mínimo 3 fotos válidas.
 - Resultado baixado é salvo em pasta do projeto/tarefa e validado por hash antes de ser disponibilizado.
 - A saída da fase 4 é PLY + metadados; integração com malha imprimível pertence à fase 5.
