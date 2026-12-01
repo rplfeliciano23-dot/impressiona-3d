@@ -34,11 +34,11 @@ import com.rplfeliciano.impressiona3d.models.SculptMesh
 import com.rplfeliciano.impressiona3d.rendering.VisualizadorEscultura3D
 import java.util.Locale
 
-private val FundoEscultura = Color(0xFF101722)
-private val CartaoEscultura = Color(0xFF1C2938)
-private val DestaqueEscultura = Color(0xFF36D6E8)
-private val TextoEscultura = Color(0xFFF5F5FA)
-private val SecundarioEscultura = Color(0xFFA7ADBD)
+private val FundoEscultura = Color(0xFF081710)
+private val CartaoEscultura = Color(0xFF14291F)
+private val DestaqueEscultura = Color(0xFF36E6A5)
+private val TextoEscultura = Color(0xFFF0FFF4)
+private val SecundarioEscultura = Color(0xFFA7C3B1)
 
 private fun encontrarActivity(contexto: Context): Activity? {
     var atual: Context? = contexto
