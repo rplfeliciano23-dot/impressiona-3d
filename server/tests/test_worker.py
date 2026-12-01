@@ -75,3 +75,17 @@ def test_worker_marks_failure_without_claiming_completion(tmp_path):
     assert job["state"] == "failed"
     assert "simulated engine failure" in job["message"]
     assert not (store.job_dir(job_id) / "result.zip").exists()
+
+
+
+def test_worker_does_not_publish_result_if_job_is_canceled_mid_run(tmp_path):
+    store, job_id, _ = prepare_job(tmp_path)
+    class CancelingColmap(FakeColmap):
+        def executar(self, source, output, mode, cancel_event=None):
+            result = super().executar(source, output, mode, cancel_event)
+            store.transition_job(job_id, "processing", "canceled", "Cancelado pelo usuário")
+            return result
+    worker = WorkerReconstrucao(store, CancelingColmap())
+    assert worker.run_pending_once() is True
+    assert store.get_job(job_id)["state"] == "canceled"
+    assert not (store.job_dir(job_id) / "result.zip").exists()
