@@ -19,7 +19,8 @@ Reunir em um único aplicativo ferramentas para criar peças técnicas paramétr
 - Salvamento local de projetos.
 - Exportação STL e OBJ da montagem completa.
 - Testes unitários para validação estrutural e geométrica básica de malhas triangulares.
-- Importação de múltiplas fotos de referência por projeto, com remoção individual e persistência das permissões de leitura.
+- Importação de múltiplas fotos de referência por projeto, com miniaturas, remoção individual e persistência das permissões de leitura.
+- Geração local de relevo 2.5D imprimível a partir da primeira foto selecionada, com malha superior, base e laterais.
 - Splash screen nativa, ícone próprio e navegação de retorno do Android.
 
 ## Foto de referência
@@ -30,7 +31,7 @@ As imagens atualmente são referências visuais. **Ela ainda não é convertida 
 
 ## Limitações conhecidas e próximas etapas
 
-- Geração de malha 3D por IA a partir de texto e imagens: requer integração com um modelo/serviço compatível e configuração de credenciais.
+- Reconstrução volumétrica de objetos por IA a partir de várias vistas e geração por texto: requer integração com um modelo/serviço compatível e configuração de credenciais. O relevo 2.5D local não substitui esses recursos.
 - Remoção de fundo das fotos: ainda não integrada.
 - Assistente de impressão ainda não se conecta a perfis oficiais de fabricantes nem a um fatiador. A análise de dimensões usa caixas delimitadoras nominais e não detecta colisões complexas, suportes, ilhas, malhas abertas ou folgas reais.
 - Assistente inicial de impressão com perfis de volume padrão/grande ou dimensões personalizadas, seleção de material, bico, camada, preenchimento e objetivo da peça. Analisa a caixa delimitadora considerando a rotação nominal das peças, apresenta recomendações preliminares e salva as preferências localmente.
