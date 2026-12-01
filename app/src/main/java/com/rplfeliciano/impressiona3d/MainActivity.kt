@@ -1606,7 +1606,7 @@ class MainActivity : ComponentActivity() {
                     onSurface = Texto
                 )
             ) {
-                TelaPrincipal()
+                AberturaImpressiona3D(onConcluir = { TelaPrincipal() })
             }
         }
     }
