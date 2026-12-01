@@ -38,7 +38,7 @@ class DesenhadorEsculturaOpenGL {
             return
         }
 
-        val dados = FloatArray(indices.size * 6)
+        val dados = FloatArray(indices.size * 9)
 
         var destino = 0
 
@@ -61,6 +61,10 @@ class DesenhadorEsculturaOpenGL {
             dados[destino++] = normais[origem]
             dados[destino++] = normais[origem + 1]
             dados[destino++] = normais[origem + 2]
+            val cores = malha.colors
+            dados[destino++] = cores?.getOrNull(origem) ?: 1f
+            dados[destino++] = cores?.getOrNull(origem + 1) ?: 1f
+            dados[destino++] = cores?.getOrNull(origem + 2) ?: 1f
         }
 
         buffer = ByteBuffer
@@ -154,7 +158,7 @@ class DesenhadorEsculturaOpenGL {
             3,
             GLES20.GL_FLOAT,
             false,
-            6 * Float.SIZE_BYTES,
+            9 * Float.SIZE_BYTES,
             dados
         )
 
@@ -173,6 +177,16 @@ class DesenhadorEsculturaOpenGL {
             dados
         )
 
+        val atributoCor = GLES20.glGetAttribLocation(programa, "aColor")
+        if (atributoCor >= 0) {
+            dados.position(6)
+            GLES20.glEnableVertexAttribArray(atributoCor)
+            GLES20.glVertexAttribPointer(
+                atributoCor, 3, GLES20.GL_FLOAT, false,
+                9 * Float.SIZE_BYTES, dados
+            )
+        }
+
         GLES20.glDrawArrays(
             GLES20.GL_TRIANGLES,
             0,
@@ -186,5 +200,6 @@ class DesenhadorEsculturaOpenGL {
         GLES20.glDisableVertexAttribArray(
             atributoNormal
         )
+        if (atributoCor >= 0) GLES20.glDisableVertexAttribArray(atributoCor)
     }
 }
