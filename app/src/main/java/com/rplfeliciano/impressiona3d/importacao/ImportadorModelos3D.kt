@@ -170,11 +170,19 @@ private fun importar3mf(bytes: ByteArray): MalhaImportada {
         encontrado
     } ?: throw IllegalArgumentException("O pacote 3MF não contém um arquivo de modelo .model.")
 
+    val textoXml = modelBytes.toString(Charsets.UTF_8)
+    require(!textoXml.contains("<!DOCTYPE", ignoreCase = true) &&
+        !textoXml.contains("<!ENTITY", ignoreCase = true)
+    ) {
+        "O 3MF contém declarações XML externas ou entidades não permitidas."
+    }
     val factory = DocumentBuilderFactory.newInstance().apply {
         isNamespaceAware = true
-        setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
-        setFeature("http://xml.org/sax/features/external-general-entities", false)
-        setFeature("http://xml.org/sax/features/external-parameter-entities", false)
+        // Alguns parsers Android não implementam todos os recursos SAX.
+        // O bloqueio explícito acima também impede DTD/entidades nesses casos.
+        runCatching { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
+        runCatching { setFeature("http://xml.org/sax/features/external-general-entities", false) }
+        runCatching { setFeature("http://xml.org/sax/features/external-parameter-entities", false) }
         setExpandEntityReferences(false)
     }
     val document = factory.newDocumentBuilder().parse(ByteArrayInputStream(modelBytes))
