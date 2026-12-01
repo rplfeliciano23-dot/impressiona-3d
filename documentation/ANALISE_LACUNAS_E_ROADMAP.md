@@ -105,10 +105,10 @@ Limitações confirmadas: não há fatiador integrado; não há cálculo confiá
 - Catálogo ampliado de 12 para 26 modelos paramétricos offline, incluindo robô de mesa, pinguim, foguete, castelo miniatura, cadeira miniatura, luminária, suporte para headset e organizador de ferramentas, gancho de parede, calço de dobradiça, batente de porta, guia de cabos, pé nivelador e tampa protetora.
 - Adicionada ação de importação na Biblioteca 3D pelo seletor de documentos do Android.
 - Criado `importacao/ImportadorModelos3D.kt`: leitura de STL ASCII/binário, OBJ com índices positivos/negativos e triangulação em leque, e 3MF ZIP com malha direta de um único objeto.
-- Unidades 3MF reconhecidas são convertidas para milímetros. Arquivos passam por limites iniciais de tamanho (50 MB) e triângulos (250 mil), além de validação de índices, coordenadas finitas e triângulos não degenerados.
+- Unidades 3MF reconhecidas são convertidas para milímetros. Arquivos passam por limites iniciais de tamanho (50 MB) e 150 mil vértices e triângulos (50 mil), além de validação de índices, coordenadas finitas e triângulos não degenerados.
 - O modelo importado é convertido para uma malha personalizada, salvo como criação pessoal e aberto na visualização 3D.
 - Criados testes para STL ASCII/binário, OBJ, faces poligonais, índices negativos, 3MF e rejeição de entradas inválidas.
-- Limitações: não há ainda importação de montagens/componentes e transformações avançadas do 3MF, preservação de cores/materiais/texturas, nem reparo automático. A aprovação no importador não significa que o arquivo esteja pronto para impressão.
+- Limitações: montagens/componentes e transformações do 3MF são recusados nesta versão, preservação de cores/materiais/texturas, nem reparo automático. A aprovação no importador não significa que o arquivo esteja pronto para impressão.
 
 ## Próximas ações atualizadas
 
