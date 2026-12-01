@@ -34,11 +34,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
-private val FundoAbertura = Color(0xFF07111F)
-private val CianoAbertura = Color(0xFF36D6E8)
-private val LaranjaAbertura = Color(0xFFFF963F)
+private val FundoAbertura = Color(0xFF06130D)
+private val CianoAbertura = Color(0xFF36E6A5)
+private val LaranjaAbertura = Color(0xFFFFC857)
 private val BrancoAbertura = Color(0xFFF4F7FC)
-private val MutedAbertura = Color(0xFF91A4B8)
+private val MutedAbertura = Color(0xFF9AB9A5)
 
 /** Abertura de marca curta, vetorial e leve, sem imagens externas ou dependências extras. */
 @Composable
@@ -73,7 +73,7 @@ fun AberturaImpressiona3D(onConcluir: () -> Unit) {
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(Color(0xFF0D2033), FundoAbertura, Color(0xFF050B14))
+                    colors = listOf(Color(0xFF0D281B), FundoAbertura, Color(0xFF050B14))
                 )
             ),
         contentAlignment = Alignment.Center
@@ -159,7 +159,7 @@ fun AberturaImpressiona3D(onConcluir: () -> Unit) {
                         close()
                     }
                     drawPath(topo, Brush.verticalGradient(listOf(Color(0xFFE7FFF0), CianoAbertura)))
-                    drawPath(esquerda, Brush.verticalGradient(listOf(Color(0xFF168EA8), Color(0xFF0C526E))))
+                    drawPath(esquerda, Brush.verticalGradient(listOf(Color(0xFF16865B), Color(0xFF0B593B))))
                     drawPath(direita, Brush.verticalGradient(listOf(LaranjaAbertura, Color(0xFFB84D19))))
                     drawPath(topo, Color.White.copy(alpha = 0.82f), style = Stroke(width = 2.dp.toPx()))
                     drawPath(esquerda, Color(0xFF8DEEFF), style = Stroke(width = 1.5.dp.toPx()))
