@@ -31,6 +31,22 @@ class ImportadorModelos3DTest {
     }
 
     @Test
+    fun importaStlBinario() {
+        val bytes = java.nio.ByteBuffer.allocate(134)
+            .order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            .put(ByteArray(80))
+            .putInt(1)
+            .putFloat(0f).putFloat(0f).putFloat(1f)
+            .putFloat(0f).putFloat(0f).putFloat(0f)
+            .putFloat(10f).putFloat(0f).putFloat(0f)
+            .putFloat(0f).putFloat(10f).putFloat(0f)
+            .putShort(0)
+            .array()
+        val projeto = importarModelo3D(ByteArrayInputStream(bytes), "binario.stl")
+        assertEquals(1, projeto.pecas.single().malhaPersonalizada!!.indices.size / 3)
+    }
+
+    @Test
     fun importaObjComFaceTriangular() {
         val obj = """
             v 0 0 0
@@ -40,6 +56,18 @@ class ImportadorModelos3DTest {
         """.trimIndent()
         val projeto = importarModelo3D(ByteArrayInputStream(obj.toByteArray()), "peca.obj")
         assertEquals(1, projeto.pecas.single().malhaPersonalizada!!.indices.size / 3)
+    }
+
+    @Test
+    fun aceitaIndicesNegativosNoObj() {
+        val obj = """
+            v 0 0 0
+            v 10 0 0
+            v 0 10 0
+            f -3 -2 -1
+        """.trimIndent()
+        val projeto = importarModelo3D(ByteArrayInputStream(obj.toByteArray()), "negativo.obj")
+        assertEquals(3, projeto.pecas.single().malhaPersonalizada!!.indices.size)
     }
 
     @Test
