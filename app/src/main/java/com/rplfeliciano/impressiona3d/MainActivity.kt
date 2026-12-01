@@ -46,6 +46,7 @@ import com.rplfeliciano.impressiona3d.data.carregarProjetos
 import com.rplfeliciano.impressiona3d.data.salvarProjetos
 import com.rplfeliciano.impressiona3d.models.SculptMesh
 import com.rplfeliciano.impressiona3d.rendering.VisualizadorEscultura3D
+import com.rplfeliciano.impressiona3d.ui.AberturaImpressiona3D
 import com.rplfeliciano.impressiona3d.ui.TelaInicial
 import com.rplfeliciano.impressiona3d.ui.TelaEscultura
 import java.nio.ByteBuffer
