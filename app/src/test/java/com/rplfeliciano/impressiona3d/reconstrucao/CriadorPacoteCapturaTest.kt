@@ -78,7 +78,7 @@ class CriadorPacoteCapturaTest {
             val imagens = manifesto.getJSONArray("photos")
             for (indice in 0 until imagens.length()) {
                 val item = imagens.getJSONObject(indice)
-                val nome = item.getString("fileName")
+                val nome = item.getString("name")
                 val bytes = zip.getInputStream(zip.getEntry(nome)).use { it.readBytes() }
                 assertEquals(sha256(bytes), item.getString("sha256"))
                 assertEquals(bytes.size.toLong(), item.getLong("byteCount"))
