@@ -40,6 +40,8 @@ import com.rplfeliciano.impressiona3d.editor.TipoPincelEscultura
 import com.rplfeliciano.impressiona3d.models.FabricaMalhasEscultura
 import com.rplfeliciano.impressiona3d.models.GeradorRelevoFoto
 import com.rplfeliciano.impressiona3d.models.DadosMalha3D
+import com.rplfeliciano.impressiona3d.models.Peca3D
+import com.rplfeliciano.impressiona3d.models.Projeto3D
 import com.rplfeliciano.impressiona3d.models.SculptMesh
 import com.rplfeliciano.impressiona3d.rendering.VisualizadorEscultura3D
 import java.nio.ByteBuffer
@@ -63,31 +65,6 @@ private val Destaque = Color(0xFF36D6E8)
 private val Laranja = Color(0xFFFFA34D)
 private val Texto = Color(0xFFF5F5FA)
 private val Secundario = Color(0xFFA7ADBD)
-
-data class Peca3D(
-    val id: String = UUID.randomUUID().toString(),
-    val nome: String,
-    val tipo: String,
-    val largura: Float,
-    val profundidade: Float,
-    val altura: Float,
-    val x: Float = 0f,
-    val y: Float = 0f,
-    val z: Float = 0f,
-    val rotacaoX: Float = 0f,
-    val rotacaoY: Float = 0f,
-    val rotacaoZ: Float = 0f,
-    val malhaPersonalizada: DadosMalha3D? = null,
-    val diametroFuroMm: Float = 4.4f
-)
-
-data class Projeto3D(
-    val id: String = UUID.randomUUID().toString(),
-    val nome: String,
-    val pecas: List<Peca3D>,
-    val fotoReferenciaUri: String? = null,
-    val fotosReferenciaUris: List<String> = emptyList()
-)
 
 @Composable
 fun TelaInicial(
