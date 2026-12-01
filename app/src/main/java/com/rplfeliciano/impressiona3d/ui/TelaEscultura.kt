@@ -180,6 +180,44 @@ fun TelaEscultura(
                         }
                         OutlinedButton(enabled = podeDesfazer, onClick = { visualizador?.desfazer() }) { Text("↶") }
                         OutlinedButton(enabled = podeRefazer, onClick = { visualizador?.refazer() }) { Text("↷") }
+                        OutlinedButton(onClick = {
+                            modoEdicao = ModoEdicaoMalha.VERTICES
+                            controlador.definirModoEdicao(modoEdicao)
+                            modoGirar = false
+                        }) { Text("Vértices") }
+                        OutlinedButton(onClick = {
+                            modoEdicao = ModoEdicaoMalha.FACES
+                            controlador.definirModoEdicao(modoEdicao)
+                            modoGirar = false
+                        }) { Text("Faces") }
+                        OutlinedButton(onClick = {
+                            modoEdicao = ModoEdicaoMalha.ESCULPIR
+                            controlador.definirModoEdicao(modoEdicao)
+                        }) { Text("Esculpir") }
+                        OutlinedButton(onClick = {
+                            if (controlador.extrudarFacesSelecionadas(distanciaOperacao)) {
+                                visualizador?.atualizarMalha(controlador.obterCopiaMalha())
+                                revisaoHistorico++
+                            }
+                        }, enabled = controlador.facesSelecionadas.isNotEmpty()) { Text("Extrudar") }
+                        OutlinedButton(onClick = {
+                            if (controlador.chanfrarFacesSelecionadas(distanciaOperacao)) {
+                                visualizador?.atualizarMalha(controlador.obterCopiaMalha())
+                                revisaoHistorico++
+                            }
+                        }, enabled = controlador.facesSelecionadas.isNotEmpty()) { Text("Chanfro") }
+                        OutlinedButton(onClick = {
+                            controlador.limparSelecao()
+                            visualizador?.atualizarMalha(controlador.obterCopiaMalha())
+                            revisaoHistorico++
+                        }) { Text("Limpar") }
+                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Text("Simetria", color = TextoEscultura, fontSize = 11.sp)
+                            Switch(checked = simetriaX, onCheckedChange = {
+                                simetriaX = it
+                                controlador.definirSimetriaX(it)
+                            })
+                        }
                     }
                 }
             }
@@ -359,7 +397,7 @@ fun TelaEscultura(
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
-                onClick = { controlador.limparSelecao(); revisaoHistorico++ },
+                onClick = { controlador.limparSelecao(); visualizador?.atualizarMalha(controlador.obterCopiaMalha()); revisaoHistorico++ },
                 modifier = Modifier.weight(1f)
             ) { Text("Limpar seleção") }
             OutlinedButton(
