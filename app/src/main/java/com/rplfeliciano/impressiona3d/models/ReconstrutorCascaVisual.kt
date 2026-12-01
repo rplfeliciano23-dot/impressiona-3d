@@ -39,7 +39,28 @@ object ReconstrutorCascaVisual {
         val malha: DadosMalha3D,
         val voxelsOcupados: Int,
         val resolucao: Int
-    )
+    ) {
+        /** Cria uma peça editável com a malha e dimensões físicas em milímetros. */
+        fun paraPeca3D(
+            nome: String,
+            larguraMm: Float,
+            profundidadeMm: Float,
+            alturaMm: Float
+        ): Peca3D {
+            require(nome.isNotBlank()) { "Informe um nome para o objeto reconstruído." }
+            require(larguraMm > 0f && profundidadeMm > 0f && alturaMm > 0f) {
+                "As dimensões físicas devem ser maiores que zero."
+            }
+            return Peca3D(
+                nome = nome,
+                tipo = "Reconstrução por silhuetas",
+                largura = larguraMm,
+                profundidade = profundidadeMm,
+                altura = alturaMm,
+                malhaPersonalizada = malha
+            )
+        }
+    }
 
     fun reconstruir(
         frente: SilhuetaBinaria,
