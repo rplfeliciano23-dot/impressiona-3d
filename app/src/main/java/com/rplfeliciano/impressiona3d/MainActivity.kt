@@ -2,6 +2,8 @@
 package com.rplfeliciano.impressiona3d
 
 import android.content.Context
+import android.net.Uri
+import android.widget.ImageView
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.opengl.Matrix
@@ -940,9 +942,26 @@ fun TelaCriacao(
                         Row(
                             Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text("Imagem ${indice + 1}", color = Secundario, fontSize = 12.sp)
+                            AndroidView(
+                                factory = { contextoImagem ->
+                                    ImageView(contextoImagem).apply {
+                                        scaleType = ImageView.ScaleType.CENTER_CROP
+                                        contentDescription = "Foto de referência ${indice + 1}"
+                                    }
+                                },
+                                update = { imagem ->
+                                    runCatching { imagem.setImageURI(Uri.parse(uri)) }
+                                },
+                                modifier = Modifier.size(58.dp)
+                            )
+                            Text(
+                                "Imagem ${indice + 1}",
+                                color = Secundario,
+                                fontSize = 12.sp,
+                                modifier = Modifier.weight(1f)
+                            )
                             TextButton(onClick = {
                                 fotosReferencia.remove(uri)
                                 fotoReferenciaUri = fotosReferencia.firstOrNull()
