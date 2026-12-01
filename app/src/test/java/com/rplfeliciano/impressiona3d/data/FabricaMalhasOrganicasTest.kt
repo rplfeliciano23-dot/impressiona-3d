@@ -32,9 +32,34 @@ class FabricaMalhasOrganicasTest {
     @Test
     fun bibliotecaDisponibilizaModeloOrganicoComMalhaPersonalizada() {
         val modelo = modelosProntosBiblioteca()
-            .first { it.id == "vaso-organico-ondulado" }
+            .first { it.id == "escultura-organica-ondulada" }
 
         assertFalse(modelo.projeto.pecas.isEmpty())
         assertTrue(modelo.projeto.pecas.any { it.malhaPersonalizada != null })
     }
+
+    @Test
+    fun vasoOcoGeraMalhaValidaComTopologiaFechada() {
+        val malha = FabricaMalhasOrganicas.criarVasoOco()
+
+        assertTrue(malha.validar())
+        assertTrue(malha.vertices.isNotEmpty())
+        assertTrue(malha.indices.isNotEmpty())
+        assertTrue(malha.indices.all { it in 0 until malha.vertices.size / 3 })
+
+        val diagnostico = malha.diagnosticarTopologia()
+        assertEquals(1, diagnostico.size)
+        assertTrue(diagnostico.single().startsWith("A incidência das arestas é compatível"))
+    }
+
+    @Test
+    fun bibliotecaDisponibilizaVasoOcoSeparadoDaEsculturaSolida() {
+        val modelos = modelosProntosBiblioteca()
+        val vaso = modelos.first { it.id == "vaso-organico-oco" }
+        val escultura = modelos.first { it.id == "escultura-organica-ondulada" }
+
+        assertTrue(vaso.projeto.pecas.any { it.malhaPersonalizada != null })
+        assertTrue(escultura.projeto.pecas.any { it.malhaPersonalizada != null })
+    }
+
 }
