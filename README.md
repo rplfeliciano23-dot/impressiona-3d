@@ -22,13 +22,14 @@ Reunir em um único aplicativo ferramentas para criar peças técnicas paramétr
 - Testes unitários para validação de malhas e análise dimensional/rotação.
 - Importação de múltiplas fotos de referência por projeto, com miniaturas, remoção individual e persistência das permissões de leitura.
 - Geração local de relevo 2.5D imprimível a partir da primeira foto selecionada, com malha superior, base e laterais.
+- Assistente inicial de impressão com perfis de volume padrão/grande ou dimensões personalizadas, seleção de material, bico, camada, preenchimento e objetivo da peça. Analisa a caixa delimitadora considerando a rotação nominal das peças, apresenta recomendações preliminares e salva as preferências localmente.
 - Splash screen nativa, ícone próprio e navegação de retorno do Android.
 
 ## Foto de referência
 
 O editor permite selecionar várias imagens do dispositivo, adicionar novas referências e remover cada uma individualmente. As referências são vinculadas ao projeto e as permissões de leitura são persistidas para que continuem disponíveis após fechar o aplicativo.
 
-As imagens atualmente são referências visuais. **Ela ainda não é convertida automaticamente em uma malha 3D.** Uma única fotografia não contém informação suficiente para reconstruir com precisão todos os lados de um objeto. A reconstrução futura deverá considerar múltiplas vistas ou um serviço/modelo especializado, com aviso de aproximação e revisão da malha gerada.
+As imagens ficam vinculadas ao projeto como referências visuais. A primeira foto também pode gerar um relevo 2.5D local, em forma de placa com alturas derivadas dos tons da imagem. **Isso não reconstrói o objeto fotografado em 360 graus.** Uma única fotografia não contém informação suficiente para recuperar com precisão todos os lados de um objeto. A reconstrução futura deverá considerar múltiplas vistas ou um serviço/modelo especializado, com aviso de aproximação e revisão da malha gerada.
 
 ## Limitações conhecidas e próximas etapas
 
@@ -57,7 +58,7 @@ O projeto usa Gradle, Kotlin, Java 17 e Android SDK 35.
 Para compilar localmente:
 
 ```bash
-gradle assembleDebug
+gradle testDebugUnitTest assembleDebug
 ```
 
 O workflow `.github/workflows/android.yml` executa os testes unitários, compila e publica o APK de depuração como artefato `Impressiona-3D-APK` quando o build termina com sucesso.
