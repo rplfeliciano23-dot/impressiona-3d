@@ -119,8 +119,8 @@ class ControladorEscultura(
         finalizarOperacao()
         val nova = OperacoesTopologia.extrudarFaces(malhaAtual, facesSelecionadas, distancia) ?: return false
         malhaAtual = nova
-        historico.registrar(malhaAtual)
         limparSelecao()
+        historico.registrar(malhaAtual)
         possuiAlteracoes = false
         return true
     }
@@ -129,8 +129,8 @@ class ControladorEscultura(
         finalizarOperacao()
         val nova = OperacoesTopologia.chanfrarFaces(malhaAtual, facesSelecionadas, largura) ?: return false
         malhaAtual = nova
-        historico.registrar(malhaAtual)
         limparSelecao()
+        historico.registrar(malhaAtual)
         possuiAlteracoes = false
         return true
     }
