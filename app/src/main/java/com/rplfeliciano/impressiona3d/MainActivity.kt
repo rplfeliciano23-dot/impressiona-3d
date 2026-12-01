@@ -1584,6 +1584,21 @@ fun TelaVisualizacao(
         it.malhaPersonalizada?.validar() == true
     }
 
+    val exportadorObj = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("model/obj")
+    ) { uri ->
+        if (uri == null) {
+            mensagem = "Exportação OBJ cancelada."
+        } else {
+            mensagem = runCatching {
+                val stream = contexto.contentResolver.openOutputStream(uri)
+                    ?: error("Não foi possível abrir o arquivo.")
+                stream.bufferedWriter(Charsets.UTF_8).use { it.write(gerarObj(projeto)) }
+                "Arquivo OBJ exportado com sucesso."
+            }.getOrElse { "Falha ao exportar OBJ: ${it.message}" }
+        }
+    }
+
     val exportador = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("model/stl")
     ) { uri ->
@@ -1672,13 +1687,23 @@ fun TelaVisualizacao(
             Text("✦  Preparar impressão")
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             OutlinedButton(
                 onClick = onEditar,
                 modifier = Modifier.weight(1f).height(52.dp),
-                shape = RoundedCornerShape(15.dp)
+                shape = RoundedCornerShape(13.dp)
             ) {
-                Text("Editar peças")
+                Text("Editar")
+            }
+            OutlinedButton(
+                onClick = {
+                    val nome = projeto.nome.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "projeto_3d" }
+                    exportadorObj.launch("$nome.obj")
+                },
+                modifier = Modifier.weight(1f).height(52.dp),
+                shape = RoundedCornerShape(13.dp)
+            ) {
+                Text("Exportar OBJ")
             }
             Button(
                 onClick = {
@@ -1686,7 +1711,7 @@ fun TelaVisualizacao(
                     exportador.launch("$nome.stl")
                 },
                 modifier = Modifier.weight(1f).height(52.dp),
-                shape = RoundedCornerShape(15.dp),
+                shape = RoundedCornerShape(13.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Destaque)
             ) {
                 Text("Exportar STL", color = Fundo, fontWeight = FontWeight.Bold)
@@ -2375,6 +2400,25 @@ private fun triangulosDaPeca(peca: Peca3D): List<Triangulo3D> {
             transformarPonto(it.b, peca),
             transformarPonto(it.c, peca)
         )
+    }
+}
+
+private fun gerarObj(projeto: Projeto3D): String {
+    fun Float.objFormato(): String = String.format(Locale.US, "%.6f", this)
+    return buildString {
+        appendLine("# Impressiona 3D")
+        appendLine("# Projeto: ${projeto.nome.replace(Regex("[\\r\\n]"), " ")}")
+        var indiceGlobal = 1
+        projeto.pecas.forEach { peca ->
+            appendLine("o ${peca.nome.replace(Regex("[^A-Za-z0-9_-]"), "_")}")
+            triangulosDaPeca(peca).forEach { triangulo ->
+                appendLine("v ${triangulo.a.x.objFormato()} ${triangulo.a.y.objFormato()} ${triangulo.a.z.objFormato()}")
+                appendLine("v ${triangulo.b.x.objFormato()} ${triangulo.b.y.objFormato()} ${triangulo.b.z.objFormato()}")
+                appendLine("v ${triangulo.c.x.objFormato()} ${triangulo.c.y.objFormato()} ${triangulo.c.z.objFormato()}")
+                appendLine("f $indiceGlobal ${indiceGlobal + 1} ${indiceGlobal + 2}")
+                indiceGlobal += 3
+            }
+        }
     }
 }
 
