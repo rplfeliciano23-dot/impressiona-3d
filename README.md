@@ -18,7 +18,8 @@ Reunir em um único aplicativo ferramentas para criar peças técnicas paramétr
 - Ferramentas de escultura com histórico de desfazer/refazer.
 - Salvamento local de projetos.
 - Exportação STL e OBJ da montagem completa.
-- Testes unitários para validação estrutural e geométrica básica de malhas triangulares.
+- Diagnóstico estrutural e topológico básico de malhas: índices, triângulos degenerados, arestas abertas, arestas não manifold e orientação inconsistente.
+- Testes unitários para validação de malhas e análise dimensional/rotação.
 - Importação de múltiplas fotos de referência por projeto, com miniaturas, remoção individual e persistência das permissões de leitura.
 - Geração local de relevo 2.5D imprimível a partir da primeira foto selecionada, com malha superior, base e laterais.
 - Splash screen nativa, ícone próprio e navegação de retorno do Android.
@@ -36,7 +37,7 @@ As imagens atualmente são referências visuais. **Ela ainda não é convertida 
 - Assistente de impressão ainda não se conecta a perfis oficiais de fabricantes nem a um fatiador. A análise de dimensões usa caixas delimitadoras nominais e não detecta colisões complexas, suportes, ilhas, malhas abertas ou folgas reais.
 - Assistente inicial de impressão com perfis de volume padrão/grande ou dimensões personalizadas, seleção de material, bico, camada, preenchimento e objetivo da peça. Analisa a caixa delimitadora considerando a rotação nominal das peças, apresenta recomendações preliminares e salva as preferências localmente.
 - Estimativas precisas de tempo e material: dependem de integração com um fatiador. O aplicativo não deve apresentar estimativas geométricas simplificadas como resultado de fatiamento.
-- Diagnóstico avançado de malha: precisa incluir verificações topológicas e testes com modelos reais.
+- Diagnóstico de malha ainda não detecta todas as auto-interseções, espessuras mínimas, cavidades internas ou problemas específicos de cada fatiador; precisa de testes com modelos reais.
 - Testes finais em aparelhos físicos e validação em diferentes impressoras ainda são necessários.
 
 ## Estrutura principal
