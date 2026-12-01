@@ -58,7 +58,7 @@ import com.rplfeliciano.impressiona3d.rendering.VisualizadorEscultura3D
 import com.rplfeliciano.impressiona3d.ui.AberturaImpressiona3D
 import com.rplfeliciano.impressiona3d.ui.TelaInicial
 import com.rplfeliciano.impressiona3d.ui.TelaEscultura
-import com.rplfeliciano.impressiona3d.ui.TelaModelagemConversacional
+import com.rplfeliciano.impressiona3d.ui.TelaAssistenteEspecificacao
 import com.rplfeliciano.impressiona3d.ui.TelaConfiguracoes
 import com.rplfeliciano.impressiona3d.ui.MiniaturaFotoReferencia
 import java.nio.ByteBuffer
@@ -1919,10 +1919,10 @@ private fun TelaPrincipal() {
                 }
             )
 
-            "modelagemTexto" -> TelaModelagemConversacional(
+            "modelagemTexto" -> TelaAssistenteEspecificacao(
                 onVoltar = voltar,
                 unidadePadrao = unidadeMedida,
-                onAbrirEditor = { projeto ->
+                onConfirmar = { projeto ->
                     projetoEdicao = projeto
                     tipoInicial = null
                     retornoCriacao = "modelagemTexto"
