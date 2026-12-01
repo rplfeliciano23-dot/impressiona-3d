@@ -31,6 +31,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.rplfeliciano.impressiona3d.editor.AssistenteImpressaoDialog
 import com.rplfeliciano.impressiona3d.editor.ControladorEscultura
 import com.rplfeliciano.impressiona3d.editor.TipoPincelEscultura
 import com.rplfeliciano.impressiona3d.models.FabricaMalhasEscultura
@@ -1549,6 +1550,7 @@ fun TelaVisualizacao(
 ) {
     val contexto = LocalContext.current
     var mensagem by remember { mutableStateOf<String?>(null) }
+    var mostrarAssistenteImpressao by remember(projeto.id) { mutableStateOf(false) }
     val pecaEsculpida = projeto.pecas.firstOrNull {
         it.malhaPersonalizada?.validar() == true
     }
@@ -1633,6 +1635,14 @@ fun TelaVisualizacao(
             }
         }
 
+        OutlinedButton(
+            onClick = { mostrarAssistenteImpressao = true },
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+            shape = RoundedCornerShape(14.dp)
+        ) {
+            Text("✦  Preparar impressão")
+        }
+
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton(
                 onClick = onEditar,
@@ -1654,6 +1664,13 @@ fun TelaVisualizacao(
             }
         }
         mensagem?.let { Text(it, color = Destaque, fontSize = 12.sp) }
+    }
+
+    if (mostrarAssistenteImpressao) {
+        AssistenteImpressaoDialog(
+            projeto = projeto,
+            onFechar = { mostrarAssistenteImpressao = false }
+        )
     }
 }
 
