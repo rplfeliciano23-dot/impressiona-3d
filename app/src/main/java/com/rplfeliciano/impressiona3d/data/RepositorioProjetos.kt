@@ -94,7 +94,8 @@ fun carregarProjetos(contexto: Context): List<Projeto3D> {
                                         fotos.optString(indice).takeIf { it.isNotBlank() && it != "null" }?.let(::add)
                                     }
                                 }
-                            }.orEmpty()
+                            }.orEmpty(),
+                            naBiblioteca = item.optBoolean("naBiblioteca", true)
                         )
                     )
                 }
@@ -142,6 +143,7 @@ fun salvarProjetos(
                 .put("nome", projeto.nome)
                 .put("fotoReferenciaUri", projeto.fotoReferenciaUri)
                 .put("fotosReferenciaUris", JSONArray(projeto.fotosReferenciaUris))
+                .put("naBiblioteca", projeto.naBiblioteca)
                 .put("pecas", pecasJson)
         )
     }
