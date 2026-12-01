@@ -2,7 +2,7 @@
 
 ARG BUILD_BASE=ubuntu:24.04
 ARG RUNTIME_BASE=ubuntu:24.04
-FROM \${BUILD_BASE} AS colmap-builder
+FROM ${BUILD_BASE} AS colmap-builder
 
 ARG COLMAP_VERSION=4.2.1
 ARG CUDA_ENABLED=OFF
@@ -19,12 +19,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && mkdir -p /usr/include/opencv4 \
     && rm -rf /var/lib/apt/lists/*
 
-RUN git clone --depth 1 --branch "\${COLMAP_VERSION}" \
+RUN git clone --depth 1 --branch "${COLMAP_VERSION}" \
     https://github.com/colmap/colmap.git /src/colmap \
     && cmake -S /src/colmap -B /src/colmap/build -GNinja \
        -DCMAKE_BUILD_TYPE=Release \
        -DCMAKE_INSTALL_PREFIX=/opt/colmap \
-       -DCUDA_ENABLED=\${CUDA_ENABLED} \
+       -DCUDA_ENABLED=${CUDA_ENABLED} \
+       -DCMAKE_CUDA_ARCHITECTURES=${CUDA_ARCHITECTURES} \
        -DGUI_ENABLED=OFF \
        -DOPENGL_ENABLED=OFF \
        -DTESTS_ENABLED=OFF \
@@ -32,9 +33,9 @@ RUN git clone --depth 1 --branch "\${COLMAP_VERSION}" \
        -DONNX_ENABLED=OFF \
        -DDOWNLOAD_ENABLED=OFF \
        -DBLA_VENDOR=OpenBLAS \
-    && cmake --build /src/colmap/build --target install --parallel \${BUILD_JOBS}
+    && cmake --build /src/colmap/build --target install --parallel ${BUILD_JOBS}
 
-FROM \${RUNTIME_BASE} AS runtime
+FROM ${RUNTIME_BASE} AS runtime
 
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -46,7 +47,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=colmap-builder /opt/colmap /opt/colmap
-ENV PATH="/opt/colmap/bin:/opt/venv/bin:\${PATH}"
+ENV PATH="/opt/colmap/bin:/opt/venv/bin:${PATH}"
 ENV PYTHONUNBUFFERED=1
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV IMPRESSIONA_DATA_DIR=/data
