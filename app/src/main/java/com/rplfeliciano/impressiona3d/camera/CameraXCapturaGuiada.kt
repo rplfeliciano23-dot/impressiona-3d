@@ -106,7 +106,8 @@ data class AnguloReferencia(
 fun CameraXCapturaGuiada(
     onFotoCapturada: (Uri, AnguloReferencia) -> Unit,
     onFechar: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    sessionKey: String = "sessao_padrao"
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -125,7 +126,12 @@ fun CameraXCapturaGuiada(
     }
     val roteiro = remember { AnguloReferencia.roteiroCompleto() }
     var indice by rememberSaveable { mutableIntStateOf(0) }
-    var concluidos by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val preferenciasSessao = remember(context, sessionKey) {
+        context.getSharedPreferences("scanner_captura", android.content.Context.MODE_PRIVATE)
+    }
+    var concluidos by remember(sessionKey) {
+        mutableStateOf(preferenciasSessao.getStringSet(sessionKey, emptySet()).orEmpty().toList())
+    }
     var permitido by rememberSaveable {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
     }
@@ -232,6 +238,7 @@ fun CameraXCapturaGuiada(
                         onFotoCapturada(uri, angulo)
                         val atualizados = (concluidos + angulo.id).distinct()
                         concluidos = atualizados
+                        preferenciasSessao.edit().putStringSet(sessionKey, atualizados.toSet()).apply()
                         val proximaPendente = roteiro.indexOfFirst { it.id !in atualizados }
                         if (proximaPendente >= 0) indice = proximaPendente
                         capturando = false
