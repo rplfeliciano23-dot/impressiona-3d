@@ -75,7 +75,7 @@ class CriadorPacoteCapturaTest {
             val manifesto = JSONObject(manifestoJson)
             assertEquals(1, manifesto.getInt("schemaVersion"))
             assertEquals("projeto-123", manifesto.getString("projectId"))
-            val imagens = manifesto.getJSONArray("imagens")
+            val imagens = manifesto.getJSONArray("photos")
             for (indice in 0 until imagens.length()) {
                 val item = imagens.getJSONObject(indice)
                 val nome = item.getString("fileName")
