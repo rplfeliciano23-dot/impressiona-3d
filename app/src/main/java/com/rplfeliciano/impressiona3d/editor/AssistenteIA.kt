@@ -14,11 +14,12 @@ object AssistenteIA {
         require(configuracao.configurada) { "Configure um provedor de IA nas Configurações." }
         val endpoint=configuracao.enderecoBase.trimEnd('/')+if(configuracao.enderecoBase.endsWith("/chat/completions")) "" else "/chat/completions"
         val respondidas=respostas.filterValues{it.isNotBlank()}.keys
+        val idsConhecidos=(respondidas+perguntasBase.map{it.id}).toSet()
         val base=JSONArray().apply{perguntasBase.forEach{put(JSONObject().put("id",it.id).put("titulo",it.titulo).put("ajuda",it.ajuda))}}
         val prompt="""
 Você é o engenheiro de requisitos do Impressiona 3D. Faça perguntas curtas e específicas para esclarecer o objeto antes de modelá-lo. Adapte-as ao objeto. Não repita informações respondidas. Considere dimensões, encaixes, folgas, carga, fixação, orientação de impressão, montagem, partes móveis e detalhes visuais somente quando relevantes. Não invente medidas nem trate estimativas como confirmadas. Preserve perguntas essenciais de quantidade e dimensões quando aplicáveis.
 Retorne SOMENTE JSON válido: {"questions":[{"id":"snake_case","title":"Pergunta","help":"Por que importa","options":["A","B"],"required":false}]}
-Gere 2 a 6 perguntas; cada uma tem 2 a 5 opções ou options vazio para resposta livre. IDs únicos. Não use IDs respondidos: ${respondidas.joinToString(", ")}.
+Gere 2 a 6 perguntas; cada uma tem 2 a 5 opções ou options vazio para resposta livre. IDs únicos. Não repita IDs já perguntados nem respondidos: ${idsConhecidos.joinToString(", ")}.
 Descrição: $descricao
 Respostas: ${JSONObject(respostas)}
 Perguntas-base: $base
@@ -45,7 +46,7 @@ Perguntas-base: $base
                 val item=array.optJSONObject(i)?:continue
                 val id=item.optString("id").lowercase().replace(Regex("[^a-z0-9_]+"),"_").trim('_')
                 val titulo=item.optString("title").trim()
-                if(id.isBlank()||titulo.isBlank()||id in respondidas)continue
+                if(id.isBlank()||titulo.isBlank()||id in idsConhecidos)continue
                 val opcoesJson=item.optJSONArray("options")?:JSONArray()
                 val opcoes=(0 until minOf(opcoesJson.length(),5)).map{opcoesJson.optString(it).trim()}.filter{it.isNotBlank()}
                 geradas+=PerguntaEspecificacao(id,titulo.take(150),item.optString("help").take(300),opcoes,item.optBoolean("required",false))
