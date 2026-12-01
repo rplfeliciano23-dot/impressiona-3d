@@ -110,6 +110,7 @@ class CriadorPacoteCaptura(
         try {
             val imagens = mutableListOf<ImagemCapturaManifesto>()
             var totalDescompactado = 0L
+            var manifestoGerado: ManifestoPacoteCaptura? = null
 
             FileOutputStream(arquivo).use { arquivoSaida ->
                 val limitado = LimitadorBytesOutputStream(arquivoSaida, limitePacoteBytes)
@@ -151,9 +152,13 @@ class CriadorPacoteCaptura(
                             if (!assinaturaValida(extensao, prefixo, tamanhoPrefixo)) {
                                 throw PacoteCapturaException("Formato de imagem inválido na foto ${indice + 1}.")
                             }
+                            bytesImagem += tamanhoPrefixo
+                            totalDescompactado += tamanhoPrefixo
+                            if (totalDescompactado > limiteConteudoDescompactadoBytes) {
+                                throw PacoteCapturaException("O conteúdo descompactado excede 1 GiB.")
+                            }
                             digest.update(prefixo, 0, tamanhoPrefixo)
                             zip.write(prefixo, 0, tamanhoPrefixo)
-                            bytesImagem += tamanhoPrefixo
 
                             val buffer = ByteArray(64 * 1024)
                             while (true) {
@@ -177,7 +182,6 @@ class CriadorPacoteCaptura(
                         if (bytesImagem <= 0L || bytesImagem > limiteImagemBytes) {
                             throw PacoteCapturaException("Tamanho inválido na foto ${indice + 1}.")
                         }
-                        totalDescompactado += 0L
                         imagens += ImagemCapturaManifesto(
                             fileName = nomeInterno,
                             sha256 = digest.digest().toHex(),
@@ -195,8 +199,9 @@ class CriadorPacoteCaptura(
                         schemaVersion = ValidadorPacoteCaptura.VERSAO_ESQUEMA,
                         projectId = projectId,
                         createdAtEpochMs = agoraEpochMs(),
-                        imagens = imagens
+                        imagens = imagens.toList()
                     )
+                    manifestoGerado = manifesto
                     val json = CodecManifestoPacoteCaptura.serializar(manifesto)
                     val manifestoBytes = json.toByteArray(Charsets.UTF_8)
                     zip.putNextEntry(ZipEntry("manifest.json").apply { time = 0L })
@@ -208,12 +213,8 @@ class CriadorPacoteCaptura(
             if (!arquivo.isFile || arquivo.length() <= 0L || arquivo.length() > limitePacoteBytes) {
                 throw PacoteCapturaException("O pacote ZIP excede o limite permitido ou ficou vazio.")
             }
-            val manifestoFinal = ManifestoPacoteCaptura(
-                schemaVersion = ValidadorPacoteCaptura.VERSAO_ESQUEMA,
-                projectId = projectId,
-                createdAtEpochMs = agoraEpochMs(),
-                imagens = imagens
-            )
+            val manifestoFinal = manifestoGerado
+                ?: throw PacoteCapturaException("Manifesto não foi gerado.")
             val resultado = PacoteCaptura(
                 arquivo = arquivo,
                 manifesto = manifestoFinal,
