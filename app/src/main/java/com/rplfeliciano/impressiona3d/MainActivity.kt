@@ -51,6 +51,7 @@ import com.rplfeliciano.impressiona3d.models.SculptMesh
 import com.rplfeliciano.impressiona3d.rendering.VisualizadorEscultura3D
 import com.rplfeliciano.impressiona3d.ui.AberturaImpressiona3D
 import com.rplfeliciano.impressiona3d.ui.TelaInicial
+import com.rplfeliciano.impressiona3d.ui.TelaBiblioteca
 import com.rplfeliciano.impressiona3d.ui.TelaEscultura
 import com.rplfeliciano.impressiona3d.ui.MiniaturaFotoReferencia
 import java.nio.ByteBuffer
@@ -1556,6 +1557,12 @@ private fun TelaPrincipal() {
     var projetoEscultura by remember { mutableStateOf<Projeto3D?>(null) }
     var pecaEsculturaId by remember { mutableStateOf<String?>(null) }
     var tipoInicial by remember { mutableStateOf<String?>(null) }
+    val preferenciasBiblioteca = remember(contexto) {
+        contexto.getSharedPreferences("impressiona3d_biblioteca", Context.MODE_PRIVATE)
+    }
+    var adicionarAutomaticamenteBiblioteca by remember(contexto) {
+        mutableStateOf(preferenciasBiblioteca.getBoolean("adicionar_automaticamente", true))
+    }
 
     val projetos = remember(contexto) {
         mutableStateListOf<Projeto3D>().apply {
@@ -1565,11 +1572,15 @@ private fun TelaPrincipal() {
 
     fun salvar(p: Projeto3D) {
         val i = projetos.indexOfFirst { it.id == p.id }
+        val projetoExistente = projetos.getOrNull(i)
+        val projetoSalvo = p.copy(
+            naBiblioteca = projetoExistente?.naBiblioteca ?: adicionarAutomaticamenteBiblioteca
+        )
 
         if (i >= 0) {
-            projetos[i] = p
+            projetos[i] = projetoSalvo
         } else {
-            projetos.add(p)
+            projetos.add(projetoSalvo)
         }
 
         salvarProjetos(contexto, projetos)
@@ -1584,7 +1595,7 @@ private fun TelaPrincipal() {
             }
 
             "visualizacao" -> tela = retornoVisualizacao
-            "modelos", "criacoes" -> tela = "inicio"
+            "modelos", "criacoes", "biblioteca" -> tela = "inicio"
             "escultura" -> tela = if (projetoEscultura != null) {
                 "visualizacao"
             } else {
@@ -1617,6 +1628,9 @@ private fun TelaPrincipal() {
                     projetoEscultura = null
                     pecaEsculturaId = null
                     tela = "escultura"
+                },
+                onBiblioteca = {
+                    tela = "biblioteca"
                 }
             )
 
@@ -1698,7 +1712,8 @@ private fun TelaPrincipal() {
                 { tela = "criacao" },
                 { tela = "modelos" },
                 { tela = "criacoes" },
-                { tela = "escultura" }
+                { tela = "escultura" },
+                { tela = "biblioteca" }
             )
 
             "modelos" -> TelaModelos({ tela = "inicio" }) { tipo ->
@@ -1707,6 +1722,30 @@ private fun TelaPrincipal() {
                 retornoCriacao = "modelos"
                 tela = "criacao"
             }
+
+            "biblioteca" -> TelaBiblioteca(
+                projetos = projetos,
+                adicionarAutomaticamente = adicionarAutomaticamenteBiblioteca,
+                onAlterarAdicaoAutomatica = { ativado ->
+                    adicionarAutomaticamenteBiblioteca = ativado
+                    preferenciasBiblioteca.edit()
+                        .putBoolean("adicionar_automaticamente", ativado)
+                        .apply()
+                },
+                onVoltar = { tela = "inicio" },
+                onUsarModelo = { modelo ->
+                    projetoEdicao = modelo
+                    tipoInicial = null
+                    retornoCriacao = "biblioteca"
+                    tela = "criacao"
+                },
+                onAbrirCriacao = { projeto ->
+                    projetoEdicao = projeto
+                    tipoInicial = null
+                    retornoCriacao = "biblioteca"
+                    tela = "criacao"
+                }
+            )
 
             "criacoes" -> TelaCriacoes(
                 projetos,
