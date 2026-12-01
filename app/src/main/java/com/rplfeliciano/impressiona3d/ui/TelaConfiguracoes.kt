@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import com.rplfeliciano.impressiona3d.editor.ConfiguracaoIA
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,6 +24,8 @@ private val SecundarioAjustes = Color(0xFFA7B4C4)
 fun TelaConfiguracoes(
     unidadeMedida: String,
     onUnidadeChange: (String) -> Unit,
+    configuracaoIA: ConfiguracaoIA,
+    onConfiguracaoIAChange: (ConfiguracaoIA) -> Unit,
     onVoltar: () -> Unit
 ) {
     Column(
@@ -56,6 +60,31 @@ fun TelaConfiguracoes(
                         onClick = { onUnidadeChange("cm") },
                         shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
                     ) { Text("Centímetros (cm)") }
+                }
+            }
+        }
+
+        var endpointIA by androidx.compose.runtime.remember(configuracaoIA.enderecoBase) { androidx.compose.runtime.mutableStateOf(configuracaoIA.enderecoBase) }
+        var modeloIA by androidx.compose.runtime.remember(configuracaoIA.modelo) { androidx.compose.runtime.mutableStateOf(configuracaoIA.modelo) }
+        var chaveIA by androidx.compose.runtime.remember(configuracaoIA.chaveApi) { androidx.compose.runtime.mutableStateOf(configuracaoIA.chaveApi) }
+
+        Card(colors = CardDefaults.cardColors(containerColor = CartaoAjustes), shape = RoundedCornerShape(22.dp)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("INTELIGÊNCIA ARTIFICIAL", color = DestaqueAjustes, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                Text("Conecte um provedor compatível com OpenAI Chat Completions para gerar perguntas dinâmicas.", color = SecundarioAjustes, fontSize = 12.sp, lineHeight = 17.sp)
+                OutlinedTextField(value = endpointIA, onValueChange = { endpointIA = it }, label = { Text("URL base do provedor") }, placeholder = { Text("https://api.openai.com/v1") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(value = modeloIA, onValueChange = { modeloIA = it }, label = { Text("Nome do modelo") }, placeholder = { Text("Informe o modelo disponibilizado pelo provedor") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(value = chaveIA, onValueChange = { chaveIA = it }, label = { Text("Chave de API") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = PasswordVisualTransformation())
+                Text("A chave é protegida no aparelho pelo Android Keystore. O uso da API pode gerar custos cobrados pelo provedor. Sem configuração, o assistente continua no modo local.", color = SecundarioAjustes, fontSize = 11.sp, lineHeight = 16.sp)
+                Button(onClick = {
+                    onConfiguracaoIAChange(ConfiguracaoIA(endpointIA.trim(), modeloIA.trim(), chaveIA.trim()))
+                }, enabled = endpointIA.startsWith("https://") && modeloIA.isNotBlank() && chaveIA.isNotBlank(), modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = DestaqueAjustes)) {
+                    Text("Salvar configuração de IA", color = FundoAjustes, fontWeight = FontWeight.Bold)
+                }
+                if (configuracaoIA.configurada) {
+                    Text("Provedor configurado: ${configuracaoIA.modelo}", color = DestaqueAjustes, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                } else {
+                    Text("Modo local ativo: nenhuma chave de IA configurada.", color = SecundarioAjustes, fontSize = 12.sp)
                 }
             }
         }
