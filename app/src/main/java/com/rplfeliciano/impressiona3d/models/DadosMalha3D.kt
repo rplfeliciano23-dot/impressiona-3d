@@ -73,5 +73,49 @@ data class DadosMalha3D(
         return problemas.distinct()
     }
 
+    /**
+     * Verifica a incidência e a orientação das arestas.
+     * Uma malha fechada/manifold normalmente possui cada aresta em exatamente
+     * dois triângulos, com sentidos opostos. O método é diagnóstico e não
+     * altera a malha nem impede a visualização de superfícies abertas.
+     */
+    fun diagnosticarTopologia(): List<String> {
+        val problemasBasicos = diagnosticar()
+        if (problemasBasicos.isNotEmpty()) return problemasBasicos
+
+        data class Aresta(var ocorrencias: Int = 0, var orientacao: Int = 0)
+        val arestas = HashMap<Long, Aresta>()
+
+        fun registrarAresta(inicio: Int, fim: Int) {
+            val menor = minOf(inicio, fim)
+            val maior = maxOf(inicio, fim)
+            val chave = (menor.toLong() shl 32) or (maior.toLong() and 0xFFFFFFFFL)
+            val aresta = arestas.getOrPut(chave) { Aresta() }
+            aresta.ocorrencias++
+            aresta.orientacao += if (inicio < fim) 1 else -1
+        }
+
+        for (i in indices.indices step 3) {
+            val a = indices[i]
+            val b = indices[i + 1]
+            val c = indices[i + 2]
+            registrarAresta(a, b)
+            registrarAresta(b, c)
+            registrarAresta(c, a)
+        }
+
+        val abertas = arestas.values.count { it.ocorrencias == 1 }
+        val naoManifold = arestas.values.count { it.ocorrencias > 2 }
+        val orientacaoInconsistente = arestas.values.count {
+            it.ocorrencias == 2 && it.orientacao != 0
+        }
+        return buildList {
+            if (abertas > 0) add("$abertas aresta(s) abertas: a superfície pode não estar fechada.")
+            if (naoManifold > 0) add("$naoManifold aresta(s) compartilhadas por mais de dois triângulos.")
+            if (orientacaoInconsistente > 0) add("$orientacaoInconsistente aresta(s) possuem orientação inconsistente entre faces.")
+            if (isEmpty()) add("A incidência das arestas é compatível com uma superfície fechada e orientada. Isso não substitui a validação do fatiador.")
+        }
+    }
+
     fun validar(): Boolean = diagnosticar().isEmpty()
 }
