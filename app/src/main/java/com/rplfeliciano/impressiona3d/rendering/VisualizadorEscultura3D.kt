@@ -227,7 +227,7 @@ private class RenderizadorEscultura3D(
     private val desenhador = DesenhadorEsculturaOpenGL()
 
     private val interacao =
-        InteracaoEscultura3D(controlador)
+        InteracaoEscultura3D(controlador) { aoAtualizarHistorico() }
 
     private val indicador =
         IndicadorPincelOpenGL()
