@@ -30,6 +30,9 @@ fun TelaBiblioteca(
     adicionarAutomaticamente: Boolean,
     onAlterarAdicaoAutomatica: (Boolean) -> Unit,
     onVoltar: () -> Unit,
+    importandoArquivo: Boolean,
+    mensagemImportacao: String?,
+    onImportarArquivo: () -> Unit,
     onVisualizarModelo: (Projeto3D) -> Unit,
     onUsarModelo: (Projeto3D) -> Unit,
     onAbrirCriacao: (Projeto3D) -> Unit
@@ -65,6 +68,27 @@ fun TelaBiblioteca(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             AbaBiblioteca("Modelos prontos", aba == "prontos", Modifier.weight(1f)) { aba = "prontos" }
             AbaBiblioteca("Minhas modelagens", aba == "minhas", Modifier.weight(1f)) { aba = "minhas" }
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF17364A)),
+            shape = RoundedCornerShape(17.dp)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("IMPORTAR UM MODELO", color = DestaqueBiblioteca, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Text("Traga uma peça de outro programa para sua biblioteca e continue trabalhando nela.", color = TextoBiblioteca, fontSize = 12.sp, lineHeight = 17.sp)
+                Button(
+                    onClick = onImportarArquivo,
+                    enabled = !importandoArquivo,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (importandoArquivo) "Importando arquivo..." else "＋  Importar STL, OBJ ou 3MF")
+                }
+                mensagemImportacao?.let {
+                    Text(it, color = if (it.startsWith("Falha")) Color(0xFFFFB38A) else DestaqueBiblioteca, fontSize = 11.sp)
+                }
+            }
         }
 
         OutlinedTextField(
