@@ -1632,9 +1632,12 @@ fun TelaCriacao(
 
 private fun decodificarFotoParaRelevo(contexto: Context, uri: Uri): android.graphics.Bitmap {
     val opcoesLimites = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    contexto.contentResolver.openInputStream(uri)?.use {
-        BitmapFactory.decodeStream(it, null, opcoesLimites)
-    } ?: error("Não foi possível ler a foto selecionada.")
+    val fluxoLimites = contexto.contentResolver.openInputStream(uri)
+        ?: error("Não foi possível ler a foto selecionada.")
+    fluxoLimites.use { BitmapFactory.decodeStream(it, null, opcoesLimites) }
+    if (opcoesLimites.outWidth <= 0 || opcoesLimites.outHeight <= 0) {
+        error("O arquivo selecionado não contém uma imagem válida.")
+    }
 
     var amostra = 1
     while (opcoesLimites.outWidth / amostra > 1200 || opcoesLimites.outHeight / amostra > 1200) {
