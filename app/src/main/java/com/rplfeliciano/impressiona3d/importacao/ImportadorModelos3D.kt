@@ -13,9 +13,11 @@ import kotlin.math.max
 import kotlin.math.min
 
 private const val LIMITE_ARQUIVO_BYTES = 50 * 1024 * 1024
-private const val LIMITE_TRIANGULOS = 250_000
+private const val LIMITE_TRIANGULOS = 50_000
+private const val LIMITE_VERTICES = 150_000
 
 private data class VerticeImportado(val x: Float, val y: Float, val z: Float)
+private data class ChaveVertice(val x: Int, val y: Int, val z: Int)
 private data class MalhaImportada(
     val vertices: List<VerticeImportado>,
     val triangulos: List<Int>
@@ -230,7 +232,7 @@ private fun validarMalha(malha: MalhaImportada) {
     require(malha.vertices.size >= 3 && malha.indices.isNotEmpty() && malha.indices.size % 3 == 0) {
         "A malha não contém triângulos válidos."
     }
-    require(malha.vertices.size <= LIMITE_TRIANGULOS * 3) { "A malha possui vértices demais." }
+    require(malha.vertices.size <= LIMITE_VERTICES) { "A malha possui mais de 150 mil vértices." }
     require(malha.indices.all { it in malha.vertices.indices }) {
         "A malha referencia vértices inexistentes."
     }
@@ -238,23 +240,38 @@ private fun validarMalha(malha: MalhaImportada) {
 }
 
 private fun converterEmProjeto(malha: MalhaImportada, nomeOriginal: String): Projeto3D {
-    val minX = malha.vertices.minOf { it.x }
-    val minY = malha.vertices.minOf { it.y }
-    val minZ = malha.vertices.minOf { it.z }
-    val maxX = malha.vertices.maxOf { it.x }
-    val maxY = malha.vertices.maxOf { it.y }
-    val maxZ = malha.vertices.maxOf { it.z }
+    // STL costuma repetir os três vértices em cada face. Compactar coordenadas
+    // idênticas reduz o tamanho persistido do projeto sem alterar a geometria.
+    val mapaVertices = HashMap<ChaveVertice, Int>()
+    val verticesCompactos = mutableListOf<VerticeImportado>()
+    val remapeamento = IntArray(malha.vertices.size)
+    malha.vertices.forEachIndexed { indice, vertice ->
+        val chave = ChaveVertice(vertice.x.toBits(), vertice.y.toBits(), vertice.z.toBits())
+        val destino = mapaVertices.getOrPut(chave) {
+            verticesCompactos.add(vertice)
+            verticesCompactos.lastIndex
+        }
+        remapeamento[indice] = destino
+    }
+    val indicesCompactos = malha.indices.map { remapeamento[it] }
+
+    val minX = verticesCompactos.minOf { it.x }
+    val minY = verticesCompactos.minOf { it.y }
+    val minZ = verticesCompactos.minOf { it.z }
+    val maxX = verticesCompactos.maxOf { it.x }
+    val maxY = verticesCompactos.maxOf { it.y }
+    val maxZ = verticesCompactos.maxOf { it.z }
     val largura = max(0.1f, maxX - minX)
     val altura = max(0.1f, maxY - minY)
     val profundidade = max(0.1f, maxZ - minZ)
-    val verticesNormalizados = malha.vertices.flatMap { v ->
+    val verticesNormalizados = verticesCompactos.flatMap { v ->
         listOf(
             ((v.x - minX) / largura) * 2f - 1f,
             ((v.y - minY) / altura) * 2f - 1f,
             ((v.z - minZ) / profundidade) * 2f - 1f
         )
     }
-    val geometria = DadosMalha3D(verticesNormalizados, malha.indices)
+    val geometria = DadosMalha3D(verticesNormalizados, indicesCompactos)
     require(geometria.validar()) {
         geometria.diagnosticar().joinToString(" ")
     }
