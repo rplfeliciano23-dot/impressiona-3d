@@ -2,6 +2,7 @@
 package com.rplfeliciano.impressiona3d
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.widget.ImageView
 import android.opengl.GLES20
@@ -37,6 +38,7 @@ import com.rplfeliciano.impressiona3d.editor.AssistenteImpressaoDialog
 import com.rplfeliciano.impressiona3d.editor.ControladorEscultura
 import com.rplfeliciano.impressiona3d.editor.TipoPincelEscultura
 import com.rplfeliciano.impressiona3d.models.FabricaMalhasEscultura
+import com.rplfeliciano.impressiona3d.models.GeradorRelevoFoto
 import com.rplfeliciano.impressiona3d.models.DadosMalha3D
 import com.rplfeliciano.impressiona3d.models.SculptMesh
 import com.rplfeliciano.impressiona3d.rendering.VisualizadorEscultura3D
@@ -44,6 +46,9 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.Locale
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 import kotlin.math.cos
@@ -854,6 +859,8 @@ fun TelaCriacao(
     }
 
     var erro by remember { mutableStateOf<String?>(null) }
+    var gerandoRelevo by remember { mutableStateOf(false) }
+    val escopo = rememberCoroutineScope()
     var filtroPecas by remember { mutableStateOf("") }
     var alinhamentoAlvoId by remember(projetoInicial?.id) {
         mutableStateOf(pecas.firstOrNull { it.id != selecionadaId }?.id)
@@ -971,8 +978,66 @@ fun TelaCriacao(
                         }
                     }
                 }
+                if (fotosReferencia.isNotEmpty()) {
+                    Button(
+                        onClick = {
+                            if (pecas.size >= 100) {
+                                erro = "O projeto atingiu o limite de 100 peças."
+                            } else if (!gerandoRelevo) {
+                                gerandoRelevo = true
+                                erro = null
+                                val uriFoto = fotosReferencia.first()
+                                escopo.launch {
+                                    val resultado = runCatching {
+                                        withContext(Dispatchers.IO) {
+                                            val bitmap = contexto.contentResolver.openInputStream(Uri.parse(uriFoto))
+                                                ?.use { BitmapFactory.decodeStream(it) }
+                                                ?: error("Não foi possível abrir a imagem selecionada.")
+                                            try {
+                                                GeradorRelevoFoto.gerar(bitmap)
+                                            } finally {
+                                                bitmap.recycle()
+                                            }
+                                        }
+                                    }
+                                    resultado.onSuccess { malha ->
+                                        val peca = Peca3D(
+                                            nome = "Relevo de foto ${pecas.size + 1}",
+                                            tipo = "Relevo de foto",
+                                            largura = 80f,
+                                            profundidade = 5f,
+                                            altura = 80f,
+                                            malhaPersonalizada = malha
+                                        )
+                                        pecas.add(peca)
+                                        selecionadaId = peca.id
+                                        erro = "Relevo 3D criado a partir da primeira foto. Ajuste as dimensões e confira a malha."
+                                    }.onFailure { falha ->
+                                        erro = "Não foi possível gerar o relevo: ${falha.message ?: "erro desconhecido"}"
+                                    }
+                                    gerandoRelevo = false
+                                }
+                            }
+                        },
+                        enabled = !gerandoRelevo && pecas.size < 100,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Destaque)
+                    ) {
+                        if (gerandoRelevo) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = Fundo
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text("Gerando relevo...")
+                        } else {
+                            Text("Criar relevo 3D da primeira foto", color = Fundo, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
                 Text(
-                    "Nota: a imagem serve como referência visual. A conversão automática em malha 3D será adicionada em uma etapa própria.",
+                    "O relevo local cria uma placa 2.5D em tons de altura. Não reconstrói o objeto fotografado por todos os lados nem substitui a futura geração 3D por IA.",
                     color = Secundario,
                     fontSize = 10.sp,
                     lineHeight = 14.sp
