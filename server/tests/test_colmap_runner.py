@@ -30,8 +30,14 @@ class FakeProcess:
             (output / "points3D.txt").write_text("1 0 0 0 255 255 255 0.1\n")
         if "model_converter" in args:
             output = Path(args[args.index("--output_path") + 1])
-            output.parent.mkdir(parents=True, exist_ok=True)
-            output.write_text("ply\nformat ascii 1.0\nelement vertex 1\nend_header\n0 0 0\n")
+            if args[args.index("--output_type") + 1] == "TXT":
+                output.mkdir(parents=True, exist_ok=True)
+                (output / "cameras.txt").write_text("1 PINHOLE 640 480 500 500 320 240\n")
+                (output / "images.txt").write_text("1 1 0 0 0 0 0 0 1 image.jpg\n\n")
+                (output / "points3D.txt").write_text("1 0 0 0 255 255 255 0.1\n")
+            else:
+                output.parent.mkdir(parents=True, exist_ok=True)
+                output.write_text("ply\nformat ascii 1.0\nelement vertex 1\nend_header\n0 0 0\n")
         if "image_undistorter" in args:
             output = Path(args[args.index("--output_path") + 1])
             output.mkdir(parents=True, exist_ok=True)
