@@ -67,6 +67,13 @@ fun TelaBibliotecaModelos(
                 categoria = "Formas básicas",
                 cor = Color(0xFF3A3028)
             )
+,            ModeloBiblioteca(
+                nome = "Tubo com furo",
+                descricao = "Peça vazada para passagem de cabos, eixos e conexões.",
+                simbolo = "◎",
+                categoria = "Peças funcionais",
+                cor = Color(0xFF263B32)
+            )
         )
     }
     var busca by remember { mutableStateOf("") }
@@ -77,7 +84,7 @@ fun TelaBibliotecaModelos(
             modelo.nome.contains(busca, ignoreCase = true) ||
             modelo.descricao.contains(busca, ignoreCase = true)
         val correspondeCategoria = categoriaSelecionada == "Todos" ||
-            modelo.categoria == "Formas básicas"
+            modelo.categoria == categoriaSelecionada
         correspondeBusca && correspondeCategoria
     }
 
@@ -139,6 +146,11 @@ fun TelaBibliotecaModelos(
                 selected = categoriaSelecionada == "Formas básicas",
                 onClick = { categoriaSelecionada = "Formas básicas" },
                 label = { Text("Formas básicas") }
+            )
+            FilterChip(
+                selected = categoriaSelecionada == "Peças funcionais",
+                onClick = { categoriaSelecionada = "Peças funcionais" },
+                label = { Text("Peças funcionais") }
             )
         }
 
