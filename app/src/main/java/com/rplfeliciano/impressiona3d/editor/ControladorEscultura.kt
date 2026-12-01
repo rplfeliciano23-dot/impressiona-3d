@@ -5,6 +5,8 @@ import com.rplfeliciano.impressiona3d.models.HitResult
 import com.rplfeliciano.impressiona3d.models.SculptMesh
 import com.rplfeliciano.impressiona3d.models.Vec3
 
+enum class ModoEdicaoMalha { ESCULPIR, VERTICES, FACES }
+
 /**
  * Controlador central da sessão de escultura.
  *
@@ -17,6 +19,11 @@ class ControladorEscultura(
     private var malhaAtual: SculptMesh = malhaInicial.copy()
 
     private val historico = HistoricoEscultura()
+
+    var modoEdicao: ModoEdicaoMalha = ModoEdicaoMalha.ESCULPIR
+        private set
+    val verticesSelecionados = linkedSetOf<Int>()
+    val facesSelecionadas = linkedSetOf<Int>()
 
     var configuracaoPincel = ConfiguracaoPincel()
         private set
@@ -38,6 +45,62 @@ class ControladorEscultura(
 
     init {
         historico.iniciar(malhaAtual)
+    }
+
+
+    fun definirModoEdicao(modo: ModoEdicaoMalha) {
+        modoEdicao = modo
+    }
+
+    fun selecionarImpacto(impacto: HitResult) {
+        when (modoEdicao) {
+            ModoEdicaoMalha.ESCULPIR -> Unit
+            ModoEdicaoMalha.FACES -> if (impacto.triangleIndex in 0 until malhaAtual.triangleCount) {
+                facesSelecionadas.add(impacto.triangleIndex)
+            }
+            ModoEdicaoMalha.VERTICES -> {
+                val t = impacto.triangleIndex
+                if (t !in 0 until malhaAtual.triangleCount) return
+                val candidatos = intArrayOf(malhaAtual.indices[t * 3], malhaAtual.indices[t * 3 + 1], malhaAtual.indices[t * 3 + 2])
+                val escolhido = candidatos.minByOrNull { id ->
+                    val o = id * 3
+                    val dx = malhaAtual.vertices[o] - impacto.point.x
+                    val dy = malhaAtual.vertices[o + 1] - impacto.point.y
+                    val dz = malhaAtual.vertices[o + 2] - impacto.point.z
+                    dx * dx + dy * dy + dz * dz
+                }
+                if (escolhido != null) verticesSelecionados.add(escolhido)
+            }
+        }
+    }
+
+    fun limparSelecao() {
+        verticesSelecionados.clear()
+        facesSelecionadas.clear()
+    }
+
+    fun definirSimetriaX(ativa: Boolean) {
+        configuracaoPincel = configuracaoPincel.copy(simetriaX = ativa)
+    }
+
+    fun extrudarFacesSelecionadas(distancia: Float): Boolean {
+        finalizarOperacao()
+        val nova = OperacoesTopologia.extrudarFaces(malhaAtual, facesSelecionadas, distancia) ?: return false
+        malhaAtual = nova
+        historico.registrar(malhaAtual)
+        limparSelecao()
+        possuiAlteracoes = false
+        return true
+    }
+
+    fun chanfrarFacesSelecionadas(largura: Float): Boolean {
+        finalizarOperacao()
+        val nova = OperacoesTopologia.chanfrarFaces(malhaAtual, facesSelecionadas, largura) ?: return false
+        malhaAtual = nova
+        historico.registrar(malhaAtual)
+        limparSelecao()
+        possuiAlteracoes = false
+        return true
     }
 
     /**
