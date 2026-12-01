@@ -227,7 +227,10 @@ private class RenderizadorEscultura3D(
     private val desenhador = DesenhadorEsculturaOpenGL()
 
     private val interacao =
-        InteracaoEscultura3D(controlador) { aoAtualizarHistorico() }
+        InteracaoEscultura3D(controlador) {
+            desenhador.atualizar(controlador.obterCopiaMalha())
+            aoAtualizarHistorico()
+        }
 
     private val indicador =
         IndicadorPincelOpenGL()
@@ -520,13 +523,16 @@ private class RenderizadorEscultura3D(
         private const val VERTEX_SHADER = """
             attribute vec3 aPosition;
             attribute vec3 aNormal;
+            attribute vec3 aColor;
 
             uniform mat4 uMVP;
 
             varying float vLight;
+            varying vec3 vColor;
 
             void main() {
                 gl_Position = uMVP * vec4(aPosition, 1.0);
+                vColor = aColor;
 
                 vec3 lightDirection =
                     normalize(vec3(0.4, 0.8, 0.7));
@@ -545,10 +551,11 @@ private class RenderizadorEscultura3D(
             uniform vec4 uColor;
 
             varying float vLight;
+            varying vec3 vColor;
 
             void main() {
                 gl_FragColor = vec4(
-                    uColor.rgb * vLight,
+                    uColor.rgb * vColor * vLight,
                     uColor.a
                 );
             }
