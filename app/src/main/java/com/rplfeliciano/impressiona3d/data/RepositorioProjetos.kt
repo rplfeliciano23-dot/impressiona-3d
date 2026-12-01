@@ -94,6 +94,15 @@ fun carregarProjetos(contexto: Context): List<Projeto3D> {
                                         fotos.optString(indice).takeIf { it.isNotBlank() && it != "null" }?.let(::add)
                                     }
                                 }
+                            }.orEmpty(),
+                            especificacao = item.optJSONObject("especificacao")?.let { spec ->
+                                buildMap {
+                                    val chaves = spec.keys()
+                                    while (chaves.hasNext()) {
+                                        val chave = chaves.next()
+                                        put(chave, spec.optString(chave))
+                                    }
+                                }
                             }.orEmpty()
                         )
                     )
@@ -142,6 +151,7 @@ fun salvarProjetos(
                 .put("nome", projeto.nome)
                 .put("fotoReferenciaUri", projeto.fotoReferenciaUri)
                 .put("fotosReferenciaUris", JSONArray(projeto.fotosReferenciaUris))
+                .put("especificacao", JSONObject(projeto.especificacao))
                 .put("pecas", pecasJson)
         )
     }

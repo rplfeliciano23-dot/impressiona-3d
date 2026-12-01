@@ -48,10 +48,15 @@ fun decodificarFotoParaRelevo(contexto: Context, uri: Uri): android.graphics.Bit
     if (graus == 0f) return bitmap
 
     val matriz = GraphicsMatrix().apply { postRotate(graus) }
-    return android.graphics.Bitmap.createBitmap(
-        bitmap, 0, 0, bitmap.width, bitmap.height, matriz, true
-    ).also { orientada ->
-        if (orientada !== bitmap) bitmap.recycle()
+    return try {
+        android.graphics.Bitmap.createBitmap(
+            bitmap, 0, 0, bitmap.width, bitmap.height, matriz, true
+        ).also { orientada ->
+            if (orientada !== bitmap) bitmap.recycle()
+        }
+    } catch (falha: Throwable) {
+        if (!bitmap.isRecycled) bitmap.recycle()
+        throw falha
     }
 }
 

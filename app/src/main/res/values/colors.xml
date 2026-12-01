@@ -1,9 +1,9 @@
-
 <resources>
-    <color name="impressiona_background">#0E1A2B</color>
-    <color name="impressiona_card">#13283A</color>
-    <color name="impressiona_cyan">#00D2FF</color>
-    <color name="impressiona_orange">#FF7A00</color>
-    <color name="impressiona_text">#F5F5FA</color>
-    <color name="impressiona_secondary">#A7ADBD</color>
+    <color name="impressiona_background">#091A12</color>
+    <color name="impressiona_card">#183626</color>
+    <color name="impressiona_cyan">#36E6A5</color>
+    <color name="impressiona_orange">#FFC857</color>
+    <color name="impressiona_text">#F0FFF4</color>
+    <color name="impressiona_secondary">#A7C3B1</color>
+    <color name="impressiona_violet">#9B5DE5</color>
 </resources>
