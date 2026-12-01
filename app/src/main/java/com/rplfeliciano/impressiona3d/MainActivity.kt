@@ -260,25 +260,43 @@ fun TelaCriacao(
     var importandoFotos by remember { mutableStateOf(false) }
     val escopo = rememberCoroutineScope()
     var uriFotoCapturada by remember { mutableStateOf<Uri?>(null) }
+    var arquivoFotoCapturada by remember { mutableStateOf<File?>(null) }
     val tirarFoto = rememberLauncherForActivityResult(
         ActivityResultContracts.TakePicture()
     ) { sucesso ->
         val uri = uriFotoCapturada
-        if (sucesso && uri != null) {
-            if (fotosReferencia.size < 20) {
-                if (uri.toString() !in fotosReferencia) {
-                    fotosReferencia.add(uri.toString())
-                }
-                fotoReferenciaUri = fotosReferencia.firstOrNull()
-                erro = null
-            } else {
-                contexto.contentResolver.delete(uri, null, null)
-                erro = "Limite de 20 fotos por projeto para manter o consumo de memória seguro."
-            }
-        } else if (uri != null) {
-            contexto.contentResolver.delete(uri, null, null)
-        }
+        val arquivo = arquivoFotoCapturada
         uriFotoCapturada = null
+        arquivoFotoCapturada = null
+
+        if (sucesso && uri != null && arquivo != null) {
+            if (fotosReferencia.size >= 20) {
+                arquivo.delete()
+                erro = "Limite de 20 fotos por projeto para manter o consumo de memória seguro."
+            } else {
+                importandoFotos = true
+                erro = "Preparando e otimizando a foto capturada..."
+                escopo.launch {
+                    val resultado = runCatching {
+                        withContext(Dispatchers.IO) {
+                            importarFotoReferencia(contexto, uri)
+                        }
+                    }
+                    resultado.onSuccess { uriLocal ->
+                        if (uriLocal !in fotosReferencia) fotosReferencia.add(uriLocal)
+                        fotoReferenciaUri = fotosReferencia.firstOrNull()
+                        erro = "Foto capturada, otimizada e adicionada ao projeto."
+                    }.onFailure { falha ->
+                        erro = "Não foi possível preparar a foto: ${falha.message ?: "tente novamente"}"
+                    }
+                    arquivo.delete()
+                    importandoFotos = false
+                }
+            }
+        } else {
+            arquivo?.delete()
+            if (!sucesso) erro = "Captura cancelada."
+        }
     }
 
     fun abrirCamera() {
@@ -289,11 +307,13 @@ fun TelaCriacao(
         runCatching {
             val pasta = File(contexto.filesDir, "referencias").apply { mkdirs() }
             val arquivo = File.createTempFile("foto_referencia_", ".jpg", pasta)
-            FileProvider.getUriForFile(
+            val uri = FileProvider.getUriForFile(
                 contexto,
                 "${contexto.packageName}.fileprovider",
                 arquivo
             )
+            arquivoFotoCapturada = arquivo
+            uri
         }.onSuccess { uri ->
             uriFotoCapturada = uri
             tirarFoto.launch(uri)
