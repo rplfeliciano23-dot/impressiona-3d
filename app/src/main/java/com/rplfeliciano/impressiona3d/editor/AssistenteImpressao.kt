@@ -295,6 +295,7 @@ fun AssistenteImpressaoDialog(projeto: Projeto3D, onFechar: () -> Unit) {
                 resultado.avisos.forEach { aviso ->
                     Text("• $aviso", color = if (aviso.startsWith("O volume delimitador excede")) AlertaAssistente else SecundarioAssistente, fontSize = 12.sp, lineHeight = 17.sp)
                 }
+                CalculadoraCustosSection()
                 Text("RECOMENDAÇÕES INICIAIS", color = CianoAssistente, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 resultado.recomendacoes.forEach { recomendacao ->
                     Text("• $recomendacao", color = TextoAssistente, fontSize = 12.sp, lineHeight = 17.sp)
