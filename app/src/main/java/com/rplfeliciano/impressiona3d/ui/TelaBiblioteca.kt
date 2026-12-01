@@ -78,6 +78,7 @@ fun TelaBiblioteca(
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("IMPORTAR UM MODELO", color = DestaqueBiblioteca, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 Text("Traga uma peça de outro programa para sua biblioteca e continue trabalhando nela.", color = TextoBiblioteca, fontSize = 12.sp, lineHeight = 17.sp)
+                Text("STL e OBJ serão interpretados em milímetros. No 3MF, o aplicativo usa a unidade declarada no arquivo.", color = SecundarioBiblioteca, fontSize = 10.sp, lineHeight = 14.sp)
                 Button(
                     onClick = onImportarArquivo,
                     enabled = !importandoArquivo,
