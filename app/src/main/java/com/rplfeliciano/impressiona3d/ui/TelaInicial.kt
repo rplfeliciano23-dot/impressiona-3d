@@ -23,11 +23,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val FundoHome = Color(0xFF0C1420)
-private val DestaqueHome = Color(0xFF48D9E8)
-private val TextoHome = Color(0xFFF4F7FB)
-private val SecundarioHome = Color(0xFFA7B4C4)
-private val CartaoHome = Color(0xFF172536)
+private val FundoHome = Color(0xFF07150F)
+private val DestaqueHome = Color(0xFF36E6A5)
+private val TextoHome = Color(0xFFF0FFF4)
+private val SecundarioHome = Color(0xFFA7C3B1)
+private val CartaoHome = Color(0xFF13271D)
 
 @Composable
 fun TelaInicial(
@@ -57,7 +57,7 @@ fun TelaInicial(
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-                Box(Modifier.size(48.dp).background(Brush.linearGradient(listOf(DestaqueHome, Color(0xFF2586B4))), RoundedCornerShape(15.dp)), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(48.dp).background(Brush.linearGradient(listOf(DestaqueHome, Color(0xFF20A66C))), RoundedCornerShape(15.dp)), contentAlignment = Alignment.Center) {
                     Text("3D", color = FundoHome, fontSize = 20.sp, fontWeight = FontWeight.Black)
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -65,7 +65,7 @@ fun TelaInicial(
                     Text("ESTÚDIO DE CRIAÇÃO", color = DestaqueHome, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
                 }
             }
-            Surface(color = Color(0xFF1B3043), shape = RoundedCornerShape(50)) {
+            Surface(color = Color(0xFF1B3527), shape = RoundedCornerShape(50)) {
                 Text("BETA", Modifier.padding(horizontal = 12.dp, vertical = 7.dp), color = SecundarioHome, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             }
         }
@@ -82,16 +82,16 @@ fun TelaInicial(
             colors = CardDefaults.cardColors(containerColor = Color.Transparent)
         ) {
             Column(
-                Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF17465A), Color(0xFF182B43), Color(0xFF263047))))
+                Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF1B573B), Color(0xFF193A2A), Color(0xFF254332))))
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("COMECE A CRIAR", color = Color(0xFF9CECF5), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
-                    Text("✦", color = Color(0xFFFFB86B), fontSize = 25.sp)
+                    Text("COMECE A CRIAR", color = Color(0xFFA7F5CE), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
+                    Text("✦", color = Color(0xFFFFC857), fontSize = 25.sp)
                 }
                 Text("Sua ideia merece\nganhar forma.", color = TextoHome, fontSize = 23.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold)
-                Text("Monte um projeto do zero e adicione quantas peças precisar.", color = Color(0xFFC1D0DC), fontSize = 12.sp, lineHeight = 17.sp)
+                Text("Monte um projeto do zero e adicione quantas peças precisar.", color = Color(0xFFC5DCCB), fontSize = 12.sp, lineHeight = 17.sp)
                 Button(
                     onClick = onNovoProjeto,
                     modifier = Modifier.fillMaxWidth().height(52.dp),
@@ -125,7 +125,7 @@ fun TelaInicial(
             colors = CardDefaults.cardColors(containerColor = CartaoHome)
         ) {
             Row(Modifier.fillMaxWidth().padding(17.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
-                Box(Modifier.size(43.dp).background(Color(0xFF263D52), RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(43.dp).background(Color(0xFF244B36), RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
                     Text("▤", color = DestaqueHome, fontSize = 22.sp)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -144,10 +144,10 @@ private fun FerramentaDestaque(simbolo: String, titulo: String, descricao: Strin
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF193448))
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF173B2B))
     ) {
         Row(Modifier.fillMaxWidth().padding(17.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Box(Modifier.size(52.dp).background(Color(0xFF28546A), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(52.dp).background(Color(0xFF236344), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
                 Text(simbolo, color = DestaqueHome, fontSize = 29.sp)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
