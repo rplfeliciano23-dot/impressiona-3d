@@ -53,6 +53,8 @@ import com.rplfeliciano.impressiona3d.models.Peca3D
 import com.rplfeliciano.impressiona3d.models.Projeto3D
 import com.rplfeliciano.impressiona3d.data.carregarProjetos
 import com.rplfeliciano.impressiona3d.data.salvarProjetos
+import com.rplfeliciano.impressiona3d.data.CofreConfiguracaoIA
+import com.rplfeliciano.impressiona3d.editor.ConfiguracaoIA
 import com.rplfeliciano.impressiona3d.models.SculptMesh
 import com.rplfeliciano.impressiona3d.rendering.VisualizadorEscultura3D
 import com.rplfeliciano.impressiona3d.ui.AberturaImpressiona3D
@@ -1782,6 +1784,9 @@ private fun TelaPrincipal() {
     var unidadeMedida by remember {
         mutableStateOf(preferencias.getString("unidade_medida", "mm") ?: "mm")
     }
+    var configuracaoIA by remember(contexto) {
+        mutableStateOf(CofreConfiguracaoIA.carregar(contexto))
+    }
 
     var tela by remember { mutableStateOf("inicio") }
     var retornoCriacao by remember { mutableStateOf("inicio") }
@@ -1922,6 +1927,7 @@ private fun TelaPrincipal() {
             "modelagemTexto" -> TelaAssistenteEspecificacao(
                 onVoltar = voltar,
                 unidadePadrao = unidadeMedida,
+                configuracaoIA = configuracaoIA,
                 onConfirmar = { projeto ->
                     projetoEdicao = projeto
                     tipoInicial = null
@@ -1935,6 +1941,11 @@ private fun TelaPrincipal() {
                 onUnidadeChange = { novaUnidade ->
                     unidadeMedida = novaUnidade
                     preferencias.edit().putString("unidade_medida", novaUnidade).apply()
+                },
+                configuracaoIA = configuracaoIA,
+                onConfiguracaoIAChange = { novaConfiguracao ->
+                    configuracaoIA = novaConfiguracao
+                    CofreConfiguracaoIA.salvar(contexto, novaConfiguracao)
                 },
                 onVoltar = voltar
             )
