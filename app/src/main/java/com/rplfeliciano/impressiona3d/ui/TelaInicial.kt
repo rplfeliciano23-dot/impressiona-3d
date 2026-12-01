@@ -1,5 +1,11 @@
 package com.rplfeliciano.impressiona3d.ui
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -12,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -30,6 +37,19 @@ fun TelaInicial(
     onModelagemPorTexto: () -> Unit,
     onEscultura: () -> Unit
 ) {
+    val transicaoLogo = rememberInfiniteTransition(label = "logo-cubo-3d")
+    val giroLogo = transicaoLogo.animateFloat(
+        initialValue = -12f,
+        targetValue = 12f,
+        animationSpec = infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Reverse),
+        label = "giro-logo"
+    )
+    val pulsoLogo = transicaoLogo.animateFloat(
+        initialValue = 0.94f,
+        targetValue = 1.06f,
+        animationSpec = infiniteRepeatable(tween(1800), RepeatMode.Reverse),
+        label = "pulso-logo"
+    )
     Column(
         Modifier.fillMaxSize().background(FundoHome).verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 18.dp),
