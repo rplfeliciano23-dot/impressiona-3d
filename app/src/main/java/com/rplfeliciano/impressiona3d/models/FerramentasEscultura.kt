@@ -478,4 +478,62 @@ object FerramentasEscultura {
 
         return alterou
     }
+
+    private fun aplicarAchatar(
+        malha: SculptMesh, centro: Vec3, normal: Vec3,
+        raio: Float, raioQuadrado: Float, intensidade: Float, suavidade: Float
+    ): Boolean {
+        var alterou = false
+        val n = normal.normalized()
+        for (i in 0 until malha.vertexCount) {
+            val o = i * 3
+            val protecao = 1f - (malha.masks?.get(i) ?: 0f).coerceIn(0f, 1f)
+            if (protecao <= 0f) continue
+            val dx = malha.vertices[o] - centro.x
+            val dy = malha.vertices[o + 1] - centro.y
+            val dz = malha.vertices[o + 2] - centro.z
+            val influencia = peso(dx*dx + dy*dy + dz*dz, raioQuadrado, suavidade)
+            if (influencia <= 0f) continue
+            val distanciaPlano = dx*n.x + dy*n.y + dz*n.z
+            val forca = (intensidade * influencia * protecao).coerceIn(0f, 1f)
+            malha.vertices[o] -= n.x * distanciaPlano * forca
+            malha.vertices[o + 1] -= n.y * distanciaPlano * forca
+            malha.vertices[o + 2] -= n.z * distanciaPlano * forca
+            alterou = true
+        }
+        return alterou
+    }
+
+    private fun aplicarPinchar(
+        malha: SculptMesh, centro: Vec3, raio: Float, raioQuadrado: Float,
+        intensidade: Float, suavidade: Float, criarSulco: Boolean
+    ): Boolean {
+        var alterou = false
+        for (i in 0 until malha.vertexCount) {
+            val o = i * 3
+            val protecao = 1f - (malha.masks?.get(i) ?: 0f).coerceIn(0f, 1f)
+            if (protecao <= 0f) continue
+            val dx = malha.vertices[o] - centro.x
+            val dy = malha.vertices[o + 1] - centro.y
+            val dz = malha.vertices[o + 2] - centro.z
+            val d2 = dx*dx + dy*dy + dz*dz
+            val influencia = peso(d2, raioQuadrado, suavidade)
+            if (influencia <= 0f || d2 < 0.000001f) continue
+            val distancia = kotlin.math.sqrt(d2)
+            val fator = intensidade * raio * influencia * protecao *
+                (if (criarSulco) 0.55f else 0.8f) / distancia
+            malha.vertices[o] -= dx * fator
+            malha.vertices[o + 1] -= dy * fator
+            malha.vertices[o + 2] -= dz * fator
+            if (criarSulco) {
+                val profundidade = intensidade * raio * influencia * protecao * 0.22f
+                malha.vertices[o] -= malha.normals[o] * profundidade
+                malha.vertices[o + 1] -= malha.normals[o + 1] * profundidade
+                malha.vertices[o + 2] -= malha.normals[o + 2] * profundidade
+            }
+            alterou = true
+        }
+        return alterou
+    }
+
 }
