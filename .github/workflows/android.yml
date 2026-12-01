@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - feature/ia-generativa-especificacao
   pull_request:
     branches:
       - main
