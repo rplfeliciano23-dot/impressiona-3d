@@ -80,6 +80,6 @@ Na Biblioteca 3D, a ação **Importar STL, OBJ ou 3MF** abre o seletor de arquiv
 
 - STL: ASCII e binário.
 - OBJ: vértices e faces, incluindo índices negativos e triangulação em leque de polígonos.
-- 3MF: pacote ZIP com malha triangular direta em um objeto; as unidades declaradas são convertidas para milímetros.
+- 3MF: pacote ZIP com malha triangular direta em um único objeto e sem transformação; as unidades declaradas são convertidas para milímetros.
 - Limites iniciais: 50 MB por arquivo, 150 mil vértices e 50 mil triângulos.
-- A importação não substitui reparo de malha nem validação para impressão. Componentes/assemblies e transformações avançadas de 3MF ainda não são aplicados; materiais, cores, texturas e hierarquia de objetos OBJ também não são preservados.
+- A importação não substitui reparo de malha nem validação para impressão. Montagens, componentes e transformações de 3MF ainda não são aceitos e são recusados com mensagem; materiais, cores, texturas e hierarquia de objetos OBJ também não são preservados.
