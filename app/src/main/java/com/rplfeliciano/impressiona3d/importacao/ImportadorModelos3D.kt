@@ -79,15 +79,19 @@ private fun importarStl(bytes: ByteArray): MalhaImportada {
     }
 
     val texto = bytes.toString(Charsets.UTF_8)
-    val vertices = Regex(
+    val vertices = mutableListOf<VerticeImportado>()
+    Regex(
         """(?im)^\s*vertex\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)\s+([-+0-9.eE]+)"""
-    ).findAll(texto).map { match ->
-        VerticeImportado(
-            match.groupValues[1].toFloat(),
-            match.groupValues[2].toFloat(),
-            match.groupValues[3].toFloat()
+    ).findAll(texto).forEach { match ->
+        require(vertices.size < LIMITE_VERTICES) { "O STL excede o limite de 150 mil vértices." }
+        vertices.add(
+            VerticeImportado(
+                match.groupValues[1].toFloat(),
+                match.groupValues[2].toFloat(),
+                match.groupValues[3].toFloat()
+            )
         )
-    }.toList()
+    }
     require(vertices.size >= 3 && vertices.size % 3 == 0) {
         "Não foi possível reconhecer triângulos no STL."
     }
@@ -111,6 +115,7 @@ private fun importarObj(texto: String): MalhaImportada {
                 require(x.isFinite() && y.isFinite() && z.isFinite()) {
                     "O OBJ contém coordenadas inválidas."
                 }
+                require(vertices.size < LIMITE_VERTICES) { "O OBJ excede o limite de 150 mil vértices." }
                 vertices.add(VerticeImportado(x, y, z))
             }
             "f" -> {
@@ -193,6 +198,9 @@ private fun importar3mf(bytes: ByteArray): MalhaImportada {
         val malhas = objeto.getElementsByTagNameNS("*", "mesh")
         if (malhas.length == 0) continue
         quantidadeObjetosComMalha++
+        require(quantidadeObjetosComMalha == 1) {
+            "Este importador 3MF inicial aceita um único objeto com malha direta. Exporte cada peça separadamente."
+        }
         val mesh = malhas.item(0) as Element
         val listaVertices = mesh.getElementsByTagNameNS("*", "vertex")
         val base = vertices.size
@@ -202,6 +210,7 @@ private fun importar3mf(bytes: ByteArray): MalhaImportada {
             val y = elemento.getAttribute("y").toFloat() * fator
             val z = elemento.getAttribute("z").toFloat() * fator
             require(x.isFinite() && y.isFinite() && z.isFinite()) { "O 3MF contém coordenadas inválidas." }
+            require(vertices.size < LIMITE_VERTICES) { "O 3MF excede o limite de 150 mil vértices." }
             vertices.add(VerticeImportado(x, y, z))
         }
         val listaTriangulos = mesh.getElementsByTagNameNS("*", "triangle")
