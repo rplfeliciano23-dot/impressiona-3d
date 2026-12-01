@@ -171,6 +171,20 @@ object FabricaMalhasOrganicas {
             }
         }
 
+        // Fecha o fundo com um anel anular entre a base externa e a
+        // extremidade inferior da parede interna.
+        val anelExternoBase = 0
+        val anelInternoBase = (totalAnéis - 1) * segmentos
+        for (segmento in 0 until segmentos) {
+            val seguinte = (segmento + 1) % segmentos
+            val externoAtual = anelExternoBase + segmento
+            val externoSeguinte = anelExternoBase + seguinte
+            val internoAtual = anelInternoBase + segmento
+            val internoSeguinte = anelInternoBase + seguinte
+            indices.add(externoAtual); indices.add(internoAtual); indices.add(externoSeguinte)
+            indices.add(externoSeguinte); indices.add(internoAtual); indices.add(internoSeguinte)
+        }
+
         return DadosMalha3D(vertices = vertices, indices = indices)
     }
 
