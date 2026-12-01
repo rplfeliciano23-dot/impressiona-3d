@@ -136,7 +136,8 @@ def create_app(storage: Storage | None = None) -> FastAPI:
         authorize(store, job_id, authorization)
         if job["state"] in {"completed", "failed", "canceled"}:
             raise HTTPException(409, "A tarefa já terminou.")
-        store.set_state(job_id, "canceled", "Cancelamento solicitado")
+        if not store.transition_job(job_id, job["state"], "canceled", "Cancelamento solicitado"):
+            raise HTTPException(409, "A tarefa mudou de estado antes do cancelamento.")
         return {"jobId": job_id, "state": "canceled"}
 
     @app.get("/api/v1/jobs/{job_id}/result")
