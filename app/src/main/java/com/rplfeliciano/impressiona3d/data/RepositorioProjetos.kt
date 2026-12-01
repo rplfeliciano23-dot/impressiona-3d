@@ -3,6 +3,7 @@ package com.rplfeliciano.impressiona3d.data
 import android.content.Context
 import com.rplfeliciano.impressiona3d.models.DadosMalha3D
 import com.rplfeliciano.impressiona3d.models.Peca3D
+import com.rplfeliciano.impressiona3d.models.MetadadosFotoReferencia
 import com.rplfeliciano.impressiona3d.models.Projeto3D
 import org.json.JSONArray
 import org.json.JSONObject
@@ -95,7 +96,10 @@ fun carregarProjetos(contexto: Context): List<Projeto3D> {
                                     }
                                 }
                             }.orEmpty(),
-                            naBiblioteca = item.optBoolean("naBiblioteca", true)
+                            naBiblioteca = item.optBoolean("naBiblioteca", true),
+                            metadadosFotosReferencia = CodecMetadadosFotoReferencia.desserializar(
+                                item.optJSONArray("metadadosFotosReferencia")
+                            )
                         )
                     )
                 }
@@ -144,6 +148,7 @@ fun salvarProjetos(
                 .put("fotoReferenciaUri", projeto.fotoReferenciaUri)
                 .put("fotosReferenciaUris", JSONArray(projeto.fotosReferenciaUris))
                 .put("naBiblioteca", projeto.naBiblioteca)
+                .put("metadadosFotosReferencia", CodecMetadadosFotoReferencia.serializar(projeto.metadadosFotosReferencia))
                 .put("pecas", pecasJson)
         )
     }
