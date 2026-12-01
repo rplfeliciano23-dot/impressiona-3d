@@ -184,11 +184,13 @@ private fun importar3mf(bytes: ByteArray): MalhaImportada {
 
     val vertices = mutableListOf<VerticeImportado>()
     val indices = mutableListOf<Int>()
+    var quantidadeObjetosComMalha = 0
     val objetos = raiz.getElementsByTagNameNS("*", "object")
     for (i in 0 until objetos.length) {
         val objeto = objetos.item(i) as? Element ?: continue
         val malhas = objeto.getElementsByTagNameNS("*", "mesh")
         if (malhas.length == 0) continue
+        quantidadeObjetosComMalha++
         val mesh = malhas.item(0) as Element
         val listaVertices = mesh.getElementsByTagNameNS("*", "vertex")
         val base = vertices.size
@@ -214,6 +216,9 @@ private fun importar3mf(bytes: ByteArray): MalhaImportada {
             indices.add(base + c)
             require(indices.size / 3 <= LIMITE_TRIANGULOS) { "O 3MF excede o limite de triângulos." }
         }
+    }
+    require(quantidadeObjetosComMalha == 1) {
+        "Este importador 3MF inicial aceita um único objeto com malha direta. Exporte cada peça separadamente."
     }
     require(vertices.isNotEmpty() && indices.isNotEmpty()) {
         "O 3MF não contém malha triangular direta. Componentes e montagens avançadas ainda não são importados."
