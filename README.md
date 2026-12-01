@@ -66,3 +66,8 @@ O workflow `.github/workflows/android.yml` executa os testes unitários, compila
 ## Estado do projeto
 
 O foco atual é consolidar o editor, preservar projetos, ampliar a importação de referências e preparar a arquitetura para recursos avançados de modelagem e impressão. Cada recurso deve ser considerado concluído somente após implementação, compilação e validação compatível com sua finalidade.
+
+
+## Biblioteca 3D
+
+O aplicativo inclui uma biblioteca offline com 12 modelos paramétricos iniciais para abrir e personalizar no editor. A aba "Minhas modelagens" reúne projetos e esculturas salvos no aparelho. A inclusão automática de novas criações vem ativada por padrão e pode ser configurada na própria biblioteca. O catálogo inicial usa sólidos existentes no editor; não é ainda um catálogo online de STL/3MF de terceiros.
