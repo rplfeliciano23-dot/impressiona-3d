@@ -79,9 +79,9 @@ object FabricaEsculturasBiblioteca {
             val raio = sin(latitude)
             for (segmento in 0 until segmentos) {
                 val longitude = 2.0 * PI * segmento / segmentos
-                vertices.add(forma.x + (cos(longitude) * raio * forma.rx).toFloat())
-                vertices.add(forma.y + (y * forma.ry).toFloat())
-                vertices.add(forma.z + (sin(longitude) * raio * forma.rz).toFloat())
+                vertices.add(forma.x + (cos(longitude) * raio * forma.rx.toDouble()).toFloat())
+                vertices.add(forma.y + (y * forma.ry.toDouble()).toFloat())
+                vertices.add(forma.z + (sin(longitude) * raio * forma.rz.toDouble()).toFloat())
             }
         }
 
