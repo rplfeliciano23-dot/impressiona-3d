@@ -1,5 +1,6 @@
 package com.rplfeliciano.impressiona3d.editor
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
@@ -177,15 +180,33 @@ private fun Float.formatarMm(): String =
 
 @Composable
 fun AssistenteImpressaoDialog(projeto: Projeto3D, onFechar: () -> Unit) {
-    var perfilNome by remember(projeto.id) { mutableStateOf("Padrão") }
-    var mesaX by remember(projeto.id) { mutableStateOf("220") }
-    var mesaY by remember(projeto.id) { mutableStateOf("220") }
-    var mesaZ by remember(projeto.id) { mutableStateOf("250") }
-    var material by remember(projeto.id) { mutableStateOf("PLA") }
-    var bico by remember(projeto.id) { mutableFloatStateOf(0.4f) }
-    var camada by remember(projeto.id) { mutableFloatStateOf(0.2f) }
-    var preenchimento by remember(projeto.id) { mutableFloatStateOf(20f) }
-    var uso by remember(projeto.id) { mutableStateOf("Geral") }
+    val contexto = LocalContext.current
+    val preferencias = remember(contexto) {
+        contexto.getSharedPreferences("impressiona3d_perfil_impressao", Context.MODE_PRIVATE)
+    }
+    var perfilNome by remember(contexto) { mutableStateOf(preferencias.getString("perfil", "Padrão") ?: "Padrão") }
+    var mesaX by remember(contexto) { mutableStateOf(preferencias.getString("mesa_x", "220") ?: "220") }
+    var mesaY by remember(contexto) { mutableStateOf(preferencias.getString("mesa_y", "220") ?: "220") }
+    var mesaZ by remember(contexto) { mutableStateOf(preferencias.getString("mesa_z", "250") ?: "250") }
+    var material by remember(contexto) { mutableStateOf(preferencias.getString("material", "PLA") ?: "PLA") }
+    var bico by remember(contexto) { mutableFloatStateOf(preferencias.getFloat("bico", 0.4f)) }
+    var camada by remember(contexto) { mutableFloatStateOf(preferencias.getFloat("camada", 0.2f)) }
+    var preenchimento by remember(contexto) { mutableFloatStateOf(preferencias.getFloat("preenchimento", 20f)) }
+    var uso by remember(contexto) { mutableStateOf(preferencias.getString("uso", "Geral") ?: "Geral") }
+
+    SideEffect {
+        preferencias.edit()
+            .putString("perfil", perfilNome)
+            .putString("mesa_x", mesaX)
+            .putString("mesa_y", mesaY)
+            .putString("mesa_z", mesaZ)
+            .putString("material", material)
+            .putFloat("bico", bico)
+            .putFloat("camada", camada)
+            .putFloat("preenchimento", preenchimento)
+            .putString("uso", uso)
+            .apply()
+    }
     val perfilBase = when (perfilNome) {
         "Grande" -> PerfilImpressao.grande
         "Personalizado" -> PerfilImpressao(
