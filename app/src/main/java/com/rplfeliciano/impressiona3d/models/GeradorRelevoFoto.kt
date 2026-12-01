@@ -115,7 +115,7 @@ object GeradorRelevoFoto {
         for (x in 0 until lado - 1) {
             val a = topo(x, 0); val b = topo(x + 1, 0)
             val fa = fundo(x, 0); val fb = fundo(x + 1, 0)
-            tri(a, fa, b); tri(b, fa, fb)
+            tri(a, b, fa); tri(b, fb, fa)
         }
         // Parede direita (x = +1).
         for (y in 0 until lado - 1) {
@@ -127,7 +127,7 @@ object GeradorRelevoFoto {
         for (x in 0 until lado - 1) {
             val a = topo(x, lado - 1); val b = topo(x + 1, lado - 1)
             val fa = fundo(x, lado - 1); val fb = fundo(x + 1, lado - 1)
-            tri(a, b, fa); tri(b, fb, fa)
+            tri(a, fa, b); tri(b, fa, fb)
         }
         // Parede esquerda (x = -1).
         for (y in 0 until lado - 1) {
