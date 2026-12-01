@@ -269,6 +269,11 @@ fun TelaCriacao(
             else projetoInicial?.fotoReferenciaUri?.let { add(it) }
         }
     }
+    val fotosSegmentadas = remember(projetoInicial?.id) {
+        mutableStateListOf<String>().apply {
+            addAll(projetoInicial?.fotosReferenciaUris.orEmpty().filter { it.contains("objeto_sem_fundo_") })
+        }
+    }
     var erro by remember { mutableStateOf<String?>(null) }
     var importandoFotos by remember { mutableStateOf(false) }
     var cameraIntegradaAberta by remember { mutableStateOf(false) }
@@ -611,6 +616,7 @@ fun TelaCriacao(
                             }
                             TextButton(onClick = {
                                 fotosReferencia.remove(uri)
+                                fotosSegmentadas.remove(uri)
                                 fotoReferenciaUri = fotosReferencia.firstOrNull()
                             }) {
                                 Text("Remover", color = Laranja)
@@ -896,9 +902,6 @@ fun TelaCriacao(
                     fontSize = 10.sp,
                     lineHeight = 14.sp
                 )
-            }
-        }
-
 
         Text(
             "PEÇAS DO PROJETO  •  ${pecas.size}",
