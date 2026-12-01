@@ -66,8 +66,8 @@ fun TelaBibliotecaModelos(
                 simbolo = "◉",
                 categoria = "Formas básicas",
                 cor = Color(0xFF3A3028)
-            )
-,            ModeloBiblioteca(
+            ),
+            ModeloBiblioteca(
                 nome = "Tubo com furo",
                 descricao = "Peça vazada para passagem de cabos, eixos e conexões.",
                 simbolo = "◎",
