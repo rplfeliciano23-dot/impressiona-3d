@@ -1,6 +1,7 @@
 package com.rplfeliciano.impressiona3d.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,16 +30,20 @@ fun TelaBiblioteca(
     adicionarAutomaticamente: Boolean,
     onAlterarAdicaoAutomatica: (Boolean) -> Unit,
     onVoltar: () -> Unit,
+    onVisualizarModelo: (Projeto3D) -> Unit,
     onUsarModelo: (Projeto3D) -> Unit,
     onAbrirCriacao: (Projeto3D) -> Unit
 ) {
     var aba by remember { mutableStateOf("prontos") }
     var busca by remember { mutableStateOf("") }
+    var categoriaSelecionada by remember { mutableStateOf("Todas") }
     val modelos = remember { modelosProntosBiblioteca() }
     val minhasModelagens = projetos.filter { it.naBiblioteca }
+    val categorias = listOf("Todas") + modelos.map { it.categoria }.distinct().sorted()
     val modelosFiltrados = modelos.filter {
-        busca.isBlank() || it.nome.contains(busca, true) ||
-            it.categoria.contains(busca, true) || it.descricao.contains(busca, true)
+        (categoriaSelecionada == "Todas" || it.categoria == categoriaSelecionada) &&
+            (busca.isBlank() || it.nome.contains(busca, true) ||
+                it.categoria.contains(busca, true) || it.descricao.contains(busca, true))
     }
     val criacoesFiltradas = minhasModelagens.filter {
         busca.isBlank() || it.nome.contains(busca, true)
@@ -72,8 +77,13 @@ fun TelaBiblioteca(
         )
 
         if (aba == "prontos") {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                categorias.forEach { categoria ->
+                    FilterChip(selected = categoriaSelecionada == categoria, onClick = { categoriaSelecionada = categoria }, label = { Text(categoria, fontSize = 10.sp) })
+                }
+            }
             Text("${modelosFiltrados.size} modelos disponíveis neste catálogo offline", color = SecundarioBiblioteca, fontSize = 11.sp)
-            modelosFiltrados.forEach { modelo -> CartaoModeloPronto(modelo, onUsarModelo) }
+            modelosFiltrados.forEach { modelo -> CartaoModeloPronto(modelo, onVisualizarModelo, onUsarModelo) }
             Text(
                 "Os modelos deste catálogo são bases paramétricas editáveis, montadas com sólidos do próprio aplicativo. Ajuste medidas, encaixes e resistência antes de imprimir.",
                 color = SecundarioBiblioteca, fontSize = 11.sp, lineHeight = 16.sp
@@ -148,7 +158,7 @@ private fun AbaBiblioteca(titulo: String, selecionada: Boolean, modifier: Modifi
 }
 
 @Composable
-private fun CartaoModeloPronto(modelo: ModeloBiblioteca, onUsar: (Projeto3D) -> Unit) {
+private fun CartaoModeloPronto(modelo: ModeloBiblioteca, onVisualizar: (Projeto3D) -> Unit, onUsar: (Projeto3D) -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = CartaoBiblioteca),
@@ -168,10 +178,10 @@ private fun CartaoModeloPronto(modelo: ModeloBiblioteca, onUsar: (Projeto3D) -> 
                 Text(modelo.categoria.uppercase(), color = DestaqueBiblioteca, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp)
                 Text(modelo.descricao, color = SecundarioBiblioteca, fontSize = 11.sp, lineHeight = 15.sp)
                 Text("${modelo.projeto.pecas.size} peça(s) • editável", color = SecundarioBiblioteca, fontSize = 10.sp)
-                OutlinedButton(
-                    onClick = { onUsar(modelo.projeto.copy(id = java.util.UUID.randomUUID().toString())) },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Usar este modelo") }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    OutlinedButton(onClick = { onVisualizar(modelo.projeto.copy(id = java.util.UUID.randomUUID().toString())) }, modifier = Modifier.weight(1f)) { Text("Visualizar", fontSize = 11.sp) }
+                    Button(onClick = { onUsar(modelo.projeto.copy(id = java.util.UUID.randomUUID().toString())) }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = DestaqueBiblioteca, contentColor = FundoBiblioteca)) { Text("Usar modelo", fontSize = 11.sp) }
+                }
             }
         }
     }
