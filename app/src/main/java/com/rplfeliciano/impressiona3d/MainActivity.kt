@@ -598,6 +598,7 @@ fun TelaCriacao(
                                                 } else {
                                                     fotosReferencia.add(uriProcessada)
                                                 }
+                                                if (uriProcessada !in fotosSegmentadas) fotosSegmentadas.add(uriProcessada)
                                                 fotoReferenciaUri = uriProcessada
                                                 erro = "Fundo removido! A versão transparente foi adicionada às referências. A original foi preservada."
                                             }.onFailure { falha ->
