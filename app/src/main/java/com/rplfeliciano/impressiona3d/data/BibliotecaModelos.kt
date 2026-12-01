@@ -137,7 +137,7 @@ fun modelosProntosBiblioteca(): List<ModeloBiblioteca> = listOf(
     ),
     modelo("calco-dobradica", "Calço de dobradiça", "Peças de reposição", "Calço plano para adaptar folgas e alinhamento de dobradiças.", "▰",
         peca("Placa", "Cubo", 55f, 32f, 3f),
-        peca("Reforço", "Cubo", 18f, 32f, 5f, 0f, 0f, 0f)
+        peca("Reforço", "Cubo", 18f, 32f, 5f, 0f, 4f, 0f)
     ),
     modelo("batente-porta", "Batente de porta", "Peças de reposição", "Batente compacto de referência para ajustar ao local de instalação.", "▣",
         peca("Base", "Cubo", 48f, 38f, 10f),
