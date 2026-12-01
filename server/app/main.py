@@ -87,6 +87,8 @@ def create_app(storage: Storage | None = None) -> FastAPI:
         authorize(store, job_id, authorization)
         if job["state"] != "uploading":
             raise HTTPException(409, "A tarefa não está aguardando envio.")
+        if len(store.received_chunks(job_id, job["chunk_count"])) != job["chunk_count"]:
+            raise HTTPException(409, "Ainda existem blocos não recebidos.")
         if payload.package_sha256 != job["package_sha256"]:
             raise HTTPException(422, "Hash final informado não corresponde ao pacote.")
         package = validate_uploaded_package(store, job)
@@ -99,6 +101,7 @@ def create_app(storage: Storage | None = None) -> FastAPI:
         job = store.get_job(job_id)
         if not job:
             raise HTTPException(404, "Tarefa não encontrada.")
+        authorize(store, job_id, request.headers.get("authorization"))
         return {
             "jobId": job_id, "state": job["state"], "progressPercent": job["progress"],
             "message": job["message"], "updatedAt": job["updated_at"]
