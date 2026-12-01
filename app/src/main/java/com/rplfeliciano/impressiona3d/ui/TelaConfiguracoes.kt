@@ -14,11 +14,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val FundoAjustes = Color(0xFF0C1420)
-private val CartaoAjustes = Color(0xFF172536)
-private val DestaqueAjustes = Color(0xFF48D9E8)
-private val TextoAjustes = Color(0xFFF4F7FB)
-private val SecundarioAjustes = Color(0xFFA7B4C4)
+private val FundoAjustes = Color(0xFF07150F)
+private val CartaoAjustes = Color(0xFF13271D)
+private val DestaqueAjustes = Color(0xFF36E6A5)
+private val TextoAjustes = Color(0xFFF0FFF4)
+private val SecundarioAjustes = Color(0xFFA7C3B1)
 
 @Composable
 fun TelaConfiguracoes(
