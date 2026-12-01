@@ -173,7 +173,7 @@ class DesenhadorEsculturaOpenGL {
             3,
             GLES20.GL_FLOAT,
             false,
-            6 * Float.SIZE_BYTES,
+            9 * Float.SIZE_BYTES,
             dados
         )
 
