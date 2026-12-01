@@ -189,6 +189,23 @@ private fun importar3mf(bytes: ByteArray): MalhaImportada {
         else -> 1f
     }
 
+    val componentes = raiz.getElementsByTagNameNS("*", "component")
+    require(componentes.length == 0) {
+        "Este arquivo 3MF contém componentes de montagem, ainda não suportados. Exporte um único objeto."
+    }
+    val itensBuild = raiz.getElementsByTagNameNS("*", "item")
+    require(itensBuild.length <= 1) {
+        "Este arquivo 3MF contém vários itens de montagem, ainda não suportados."
+    }
+    if (itensBuild.length == 1) {
+        val transformacao = (itensBuild.item(0) as Element).getAttribute("transform")
+            .trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+        val identidade = listOf("1", "0", "0", "0", "1", "0", "0", "0", "1", "0", "0", "0")
+        require(transformacao.isEmpty() || transformacao == identidade) {
+            "A transformação do objeto 3MF ainda não é suportada. Exporte o modelo sem transformação."
+        }
+    }
+
     val vertices = mutableListOf<VerticeImportado>()
     val indices = mutableListOf<Int>()
     var quantidadeObjetosComMalha = 0
