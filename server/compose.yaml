@@ -15,7 +15,7 @@ services:
       IMPRESSIONA_COLMAP_MODE: sparse
       IMPRESSIONA_COLMAP_CUDA: "0"
     ports:
-      - "127.0.0.1:\${IMPRESSIONA_API_PORT:-8000}:8000"
+      - "127.0.0.1:${IMPRESSIONA_API_PORT:-8000}:8000"
     volumes:
       - impressiona-data:/data
     read_only: true
