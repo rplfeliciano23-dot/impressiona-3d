@@ -190,6 +190,7 @@ fun TelaEscultura(
                             modoEdicao = ModoEdicaoMalha.FACES
                             controlador.definirModoEdicao(modoEdicao)
                             modoGirar = false
+                            visualizador?.definirModoEscultura(true)
                         }) { Text("Faces") }
                         OutlinedButton(onClick = {
                             modoEdicao = ModoEdicaoMalha.ESCULPIR
