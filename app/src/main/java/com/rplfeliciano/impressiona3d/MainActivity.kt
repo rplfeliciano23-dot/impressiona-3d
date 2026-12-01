@@ -1607,7 +1607,12 @@ class MainActivity : ComponentActivity() {
                     onSurface = Texto
                 )
             ) {
-                AberturaImpressiona3D(onConcluir = { TelaPrincipal() })
+                var mostrarAbertura by remember { mutableStateOf(true) }
+                if (mostrarAbertura) {
+                    AberturaImpressiona3D(onConcluir = { mostrarAbertura = false })
+                } else {
+                    TelaPrincipal()
+                }
             }
         }
     }
