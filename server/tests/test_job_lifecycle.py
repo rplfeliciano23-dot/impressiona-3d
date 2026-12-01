@@ -32,7 +32,7 @@ def test_status_cancel_and_delete_are_scoped_to_job_token(tmp_path):
                        headers={"Authorization": f"Bearer {token}"}).status_code == 401
     assert client.post(f"/api/v1/jobs/{job}/cancel",
                        headers={"Authorization": f"Bearer {token}"}).status_code == 202
-    assert client.get(f"/api/v1/jobs/{job}").json()["state"] == "canceled"
+    assert client.get(f"/api/v1/jobs/{job}", headers={"Authorization": f"Bearer {token}"}).json()["state"] == "canceled"
     assert client.delete(f"/api/v1/jobs/{job}",
                          headers={"Authorization": f"Bearer {token}"}).status_code == 204
     assert client.get(f"/api/v1/jobs/{job}").status_code == 404
