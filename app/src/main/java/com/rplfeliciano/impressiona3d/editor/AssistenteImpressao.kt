@@ -34,8 +34,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rplfeliciano.impressiona3d.Peca3D
-import com.rplfeliciano.impressiona3d.Projeto3D
+import com.rplfeliciano.impressiona3d.models.Peca3D
+import com.rplfeliciano.impressiona3d.models.Projeto3D
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
