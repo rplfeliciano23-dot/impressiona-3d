@@ -211,9 +211,9 @@ fun AssistenteImpressaoDialog(projeto: Projeto3D, onFechar: () -> Unit) {
         "Grande" -> PerfilImpressao.grande
         "Personalizado" -> PerfilImpressao(
             "Personalizado",
-            mesaX.toFloatOrNull()?.takeIf { it > 0f } ?: 220f,
-            mesaY.toFloatOrNull()?.takeIf { it > 0f } ?: 220f,
-            mesaZ.toFloatOrNull()?.takeIf { it > 0f } ?: 250f
+            mesaX.replace(',', '.').toFloatOrNull()?.takeIf { it > 0f } ?: 220f,
+            mesaY.replace(',', '.').toFloatOrNull()?.takeIf { it > 0f } ?: 220f,
+            mesaZ.replace(',', '.').toFloatOrNull()?.takeIf { it > 0f } ?: 250f
         )
         else -> PerfilImpressao.padrao
     }
