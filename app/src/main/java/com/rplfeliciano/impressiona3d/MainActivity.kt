@@ -3,6 +3,8 @@ package com.rplfeliciano.impressiona3d
 
 import android.content.Context
 import android.net.Uri
+import androidx.core.content.FileProvider
+import java.io.File
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.opengl.Matrix
@@ -253,6 +255,49 @@ fun TelaCriacao(
         }
     }
     var erro by remember { mutableStateOf<String?>(null) }
+    var uriFotoCapturada by remember { mutableStateOf<Uri?>(null) }
+    val tirarFoto = rememberLauncherForActivityResult(
+        ActivityResultContracts.TakePicture()
+    ) { sucesso ->
+        val uri = uriFotoCapturada
+        if (sucesso && uri != null) {
+            if (fotosReferencia.size < 20) {
+                if (uri.toString() !in fotosReferencia) {
+                    fotosReferencia.add(uri.toString())
+                }
+                fotoReferenciaUri = fotosReferencia.firstOrNull()
+                erro = null
+            } else {
+                contexto.contentResolver.delete(uri, null, null)
+                erro = "Limite de 20 fotos por projeto para manter o consumo de memória seguro."
+            }
+        } else if (uri != null) {
+            contexto.contentResolver.delete(uri, null, null)
+        }
+        uriFotoCapturada = null
+    }
+
+    fun abrirCamera() {
+        if (fotosReferencia.size >= 20) {
+            erro = "Limite de 20 fotos por projeto para manter o consumo de memória seguro."
+            return
+        }
+        runCatching {
+            val pasta = File(contexto.filesDir, "referencias").apply { mkdirs() }
+            val arquivo = File.createTempFile("foto_referencia_", ".jpg", pasta)
+            FileProvider.getUriForFile(
+                contexto,
+                "${contexto.packageName}.fileprovider",
+                arquivo
+            )
+        }.onSuccess { uri ->
+            uriFotoCapturada = uri
+            tirarFoto.launch(uri)
+        }.onFailure { falha ->
+            erro = "Não foi possível abrir a câmera: ${falha.message ?: "verifique o aplicativo de câmera do aparelho"}"
+        }
+    }
+
     val seletorFotos = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
@@ -368,11 +413,18 @@ fun TelaCriacao(
                     fontSize = 12.sp,
                     lineHeight = 17.sp
                 )
+                Button(
+                    onClick = { abrirCamera() },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Destaque)
+                ) {
+                    Text("📷  Tirar foto agora", color = Fundo, fontWeight = FontWeight.Bold)
+                }
                 OutlinedButton(
                     onClick = { seletorFotos.launch(arrayOf("image/*")) },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("＋  Adicionar fotos do dispositivo")
+                    Text("▣  Escolher fotos da galeria")
                 }
                 if (fotosReferencia.isNotEmpty()) {
                     Text(
