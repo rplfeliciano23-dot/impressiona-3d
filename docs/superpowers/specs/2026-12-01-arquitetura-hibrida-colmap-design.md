@@ -69,7 +69,7 @@ Cada imagem registra, quando disponível:
 - métricas de qualidade calculadas durante a captura;
 - metadados EXIF que possam ser lidos sem alterar a imagem original.
 
-As posições orientadas pelo usuário são referências aproximadas, não poses físicas medidas. O COLMAP estima poses reais a partir das correspondências entre imagens.
+As posições orientadas pelo usuário são referências aproximadas, não poses físicas medidas. O COLMAP estima poses reais a partir das correspondências entre imagens. A captura guiada já entrega o objeto AnguloReferencia, mas a tela atual persiste principalmente as URIs; a fase 4 deverá passar a persistir metadados opcionais por foto. Projetos antigos continuam válidos e terão metadados ausentes, sem migração destrutiva.
 
 A integração de dados ARCore Depth será posterior: só será incluída quando captura RGB, timestamp, intrínsecos, pose e profundidade estiverem sincronizados e cobertos por testes. A prova de conceito atual não satisfaz, sozinha, esse contrato.
 
@@ -123,7 +123,7 @@ Os limites serão centralizados em configuração e poderão ser ajustados após
 
 A implementação deverá preservar CameraXCapturaGuiada.kt e o roteiro de 38 posições; AvaliadorQualidadeFoto.kt; ArCoreDepthCapture.kt e DepthPointCloudProjector.kt sem executar CameraX e sessão AR simultaneamente; Projeto3D, DadosMalha3D, repositório de projetos e exportador atual; visual, navegação e funcionalidades existentes.
 
-Os novos componentes serão separados por responsabilidade. Não concentrar a lógica de reconstrução em MainActivity.kt. Não remover nem migrar os campos de fotos atuais sem necessidade comprovada.
+Os novos componentes serão separados por responsabilidade. Não concentrar a lógica de reconstrução em MainActivity.kt. Não remover nem migrar os campos de fotos atuais sem necessidade comprovada. Adicionar metadados de ângulo por foto como campo opcional, com valor padrão vazio para compatibilidade retroativa.
 
 ## 9. Critérios de aceitação
 
