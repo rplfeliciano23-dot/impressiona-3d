@@ -62,7 +62,7 @@ Limitações confirmadas: não há fatiador integrado; não há cálculo confiá
 
 - Criado `editor/CalculadoraCustos.kt`: cálculo de custo de filamento com desperdício, energia estimada a partir de potência média e duração, e custo total.
 - Criados testes unitários cobrindo cálculo, valores inválidos e caso sem consumo elétrico informado.
-- Documentação atualizada para deixar claro que a calculadora ainda precisa ser ligada à interface e a dados reais de um fatiador.
+- Interface da calculadora integrada ao Assistente de Impressão, com campos editáveis, cálculo em tempo real, custo de filamento/energia/total e persistência local dos valores.\n- Documentação atualizada para esclarecer que os dados ainda são inseridos manualmente ou copiados do fatiador; não há integração automática com um motor de fatiamento.\n- A execução do workflow de compilação/testes ainda precisa ser confirmada.
 
 ## Sequência recomendada de entrega
 
