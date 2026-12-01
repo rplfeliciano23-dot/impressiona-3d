@@ -6,6 +6,7 @@ import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -120,7 +121,7 @@ fun TelaEscultura(
 
     DisposableEffect(telaCheia, janela, viewAtual) {
         val barras = janela?.let { WindowCompat.getInsetsController(it, viewAtual) }
-        barras?.systemBarsBehavior = WindowInsetsCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        barras?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         if (telaCheia) barras?.hide(WindowInsetsCompat.Type.systemBars())
         else barras?.show(WindowInsetsCompat.Type.systemBars())
         onDispose { barras?.show(WindowInsetsCompat.Type.systemBars()) }
