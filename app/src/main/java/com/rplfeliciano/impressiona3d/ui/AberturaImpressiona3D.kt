@@ -158,7 +158,7 @@ fun AberturaImpressiona3D(onConcluir: () -> Unit) {
                         lineTo(cx + escala, cy + escala * 0.52f)
                         close()
                     }
-                    drawPath(topo, Brush.verticalGradient(listOf(Color(0xFFB9F8FF), CianoAbertura)))
+                    drawPath(topo, Brush.verticalGradient(listOf(Color(0xFFE7FFF0), CianoAbertura)))
                     drawPath(esquerda, Brush.verticalGradient(listOf(Color(0xFF168EA8), Color(0xFF0C526E))))
                     drawPath(direita, Brush.verticalGradient(listOf(LaranjaAbertura, Color(0xFFB84D19))))
                     drawPath(topo, Color.White.copy(alpha = 0.82f), style = Stroke(width = 2.dp.toPx()))
