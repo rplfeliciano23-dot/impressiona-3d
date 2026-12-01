@@ -58,6 +58,7 @@ import com.rplfeliciano.impressiona3d.rendering.VisualizadorEscultura3D
 import com.rplfeliciano.impressiona3d.ui.AberturaImpressiona3D
 import com.rplfeliciano.impressiona3d.ui.TelaInicial
 import com.rplfeliciano.impressiona3d.ui.TelaEscultura
+import com.rplfeliciano.impressiona3d.ui.TelaModelagemConversacional
 import com.rplfeliciano.impressiona3d.ui.MiniaturaFotoReferencia
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -1811,7 +1812,7 @@ private fun TelaPrincipal() {
             }
 
             "visualizacao" -> tela = retornoVisualizacao
-            "modelos", "criacoes" -> tela = "inicio"
+            "modelos", "criacoes", "modelagemTexto" -> tela = "inicio"
             "escultura" -> tela = if (projetoEscultura != null) {
                 "visualizacao"
             } else {
@@ -1840,10 +1841,23 @@ private fun TelaPrincipal() {
                 onCriacoes = {
                     tela = "criacoes"
                 },
+                onModelagemPorTexto = {
+                    tela = "modelagemTexto"
+                },
                 onEscultura = {
                     projetoEscultura = null
                     pecaEsculturaId = null
                     tela = "escultura"
+                }
+            )
+
+            "modelagemTexto" -> TelaModelagemConversacional(
+                onVoltar = voltar,
+                onAbrirEditor = { projeto ->
+                    projetoEdicao = projeto
+                    tipoInicial = null
+                    retornoCriacao = "modelagemTexto"
+                    tela = "criacao"
                 }
             )
 
@@ -1925,6 +1939,7 @@ private fun TelaPrincipal() {
                 { tela = "criacao" },
                 { tela = "modelos" },
                 { tela = "criacoes" },
+                { tela = "modelagemTexto" },
                 { tela = "escultura" }
             )
 
