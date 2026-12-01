@@ -26,7 +26,11 @@ private val ApoioChat = Color(0xFFA7ADBD)
 private data class MensagemModelagem(val texto: String, val usuario: Boolean)
 
 @Composable
-fun TelaModelagemConversacional(onVoltar: () -> Unit, onAbrirEditor: (Projeto3D) -> Unit) {
+fun TelaModelagemConversacional(
+    onVoltar: () -> Unit,
+    onAbrirEditor: (Projeto3D) -> Unit,
+    unidadePadrao: String = "mm"
+) {
     var nomeProjeto by remember { mutableStateOf("Projeto criado por descrição") }
     var pecas by remember { mutableStateOf(emptyList<Peca3D>()) }
     var selecionadaId by remember { mutableStateOf<String?>(null) }
@@ -39,9 +43,10 @@ fun TelaModelagemConversacional(onVoltar: () -> Unit, onAbrirEditor: (Projeto3D)
     val selecionada = pecas.firstOrNull { it.id == selecionadaId }
 
     fun sincronizarCampos(peca: Peca3D) {
-        largura = peca.largura.toString()
-        profundidade = peca.profundidade.toString()
-        altura = peca.altura.toString()
+        val fator = if (unidadePadrao == "cm") 10f else 1f
+        largura = (peca.largura / fator).toString()
+        profundidade = (peca.profundidade / fator).toString()
+        altura = (peca.altura / fator).toString()
     }
     fun enviar() {
         val texto = entrada.trim()
@@ -87,19 +92,26 @@ fun TelaModelagemConversacional(onVoltar: () -> Unit, onAbrirEditor: (Projeto3D)
                 Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("EDIÇÃO MANUAL • ${selecionada.nome}", color = CianoChat, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        CampoMedida("Largura", largura, Modifier.weight(1f)) { largura = it }
-                        CampoMedida("Prof.", profundidade, Modifier.weight(1f)) { profundidade = it }
-                        CampoMedida("Altura", altura, Modifier.weight(1f)) { altura = it }
+                        CampoMedida("Largura ($unidadePadrao)", largura, Modifier.weight(1f)) { largura = it }
+                        CampoMedida("Prof. ($unidadePadrao)", profundidade, Modifier.weight(1f)) { profundidade = it }
+                        CampoMedida("Altura ($unidadePadrao)", altura, Modifier.weight(1f)) { altura = it }
                     }
                     Button(onClick = {
                         val w = largura.replace(',', '.').toFloatOrNull()
                         val d = profundidade.replace(',', '.').toFloatOrNull()
                         val h = altura.replace(',', '.').toFloatOrNull()
                         if (w != null && d != null && h != null && w > 0 && d > 0 && h > 0) {
-                            pecas = pecas.map { if (it.id == selecionada.id) it.copy(largura = w, profundidade = d, altura = h) else it }
+                            val fator = if (unidadePadrao == "cm") 10f else 1f
+                            pecas = pecas.map {
+                                if (it.id == selecionada.id) it.copy(
+                                    largura = w * fator,
+                                    profundidade = d * fator,
+                                    altura = h * fator
+                                ) else it
+                            }
                             aviso = "Medidas atualizadas manualmente."
                             mensagens.add(MensagemModelagem(aviso, false))
-                        } else aviso = "Informe medidas positivas em milímetros."
+                        } else aviso = "Informe medidas positivas em $unidadePadrao."
                     }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A5361))) {
                         Text("Aplicar medidas manuais")
                     }
@@ -110,7 +122,7 @@ fun TelaModelagemConversacional(onVoltar: () -> Unit, onAbrirEditor: (Projeto3D)
         Button(onClick = { onAbrirEditor(Projeto3D(nome = nomeProjeto.ifBlank { "Projeto por descrição" }, pecas = pecas)) }, enabled = pecas.isNotEmpty(), modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = CianoChat)) {
             Text("Abrir modelo no editor 3D", color = FundoChat, fontWeight = FontWeight.Bold)
         }
-        Text("Modo local inicial: formas básicas e parâmetros. Geração avançada por IA e formas orgânicas exigem conectar um provedor de IA seguro.", color = ApoioChat, fontSize = 10.sp, lineHeight = 14.sp)
+        Text("Unidade manual: $unidadePadrao. O modelo interno continua armazenado em milímetros para manter precisão.", color = ApoioChat, fontSize = 10.sp, lineHeight = 14.sp)
     }
 }
 
