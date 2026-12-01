@@ -10,7 +10,7 @@ object MotorEspecificacao {
     fun perguntasPara(descricao:String):List<PerguntaEspecificacao> {
         val t=descricao.lowercase(Locale("pt","BR"))
         val suporte=listOf("suporte","ferramenta","chave","alicate","martelo").any { t.contains(it) }
-        val decorativo=listOf("vaso","escultura","enfeite","decoração","miniatura").any(t::contains)
+        val decorativo=listOf("vaso","escultura","enfeite","decoração","miniatura").any { t.contains(it) }
         val mecanico=listOf("engrenagem","eixo","rolamento","mecânico","mecanico","encaixe").any(t::contains)
         val p=mutableListOf<PerguntaEspecificacao>()
         if(suporte){
