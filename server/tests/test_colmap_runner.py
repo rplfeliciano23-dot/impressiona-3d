@@ -150,3 +150,18 @@ def test_cancel_event_stops_before_starting_next_command(monkeypatch, tmp_path):
     engine = ColmapRunner(binary="colmap", popen_factory=CancelAfterFirst)
     with pytest.raises(ColmapExecutionError, match="cancelada"):
         engine.executar(prepare_input(tmp_path), tmp_path / "out", "sparse", cancel_event=cancel)
+
+
+
+def test_timeout_kills_stalled_colmap_process(monkeypatch, tmp_path):
+    class StalledProcess(FakeProcess):
+        def communicate(self, timeout=None):
+            raise subprocess.TimeoutExpired(self.command, timeout)
+        def kill(self):
+            self.terminated = True
+            self.returncode = -9
+    monkeypatch.setattr("app.colmap_runner.shutil.which", lambda _: "/usr/bin/colmap")
+    engine = ColmapRunner(binary="colmap", timeout_seconds=0.01,
+                          poll_interval=0.001, popen_factory=StalledProcess)
+    with pytest.raises(ColmapExecutionError, match="Tempo limite"):
+        engine.executar(prepare_input(tmp_path), tmp_path / "out", "sparse")
