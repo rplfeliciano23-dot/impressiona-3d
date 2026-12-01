@@ -72,8 +72,8 @@ class CompleteRequest(BaseModel):
 
 
 class JobStatus(BaseModel):
-    job_id: str = Field(serialization_alias="jobId")
+    job_id: str = Field(alias="jobId")
     state: str
-    progress_percent: int = Field(serialization_alias="progressPercent")
+    progress_percent: int = Field(alias="progressPercent")
     message: str
-    updated_at: str = Field(serialization_alias="updatedAt")
+    updated_at: str = Field(alias="updatedAt")
