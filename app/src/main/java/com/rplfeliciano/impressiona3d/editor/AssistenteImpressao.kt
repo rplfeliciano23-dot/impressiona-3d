@@ -127,8 +127,15 @@ fun analisarProjetoParaImpressao(
     } else {
         avisos.add("O volume delimitador nominal cabe nas dimensões informadas. Isso não garante que a malha esteja pronta para fatiar.")
     }
-    if (projeto.pecas.any { it.malhaPersonalizada != null }) {
-        avisos.add("Peças esculpidas precisam de verificação de malha fechada, normais e interseções no fatiador.")
+    val pecasComMalha = projeto.pecas.filter { it.malhaPersonalizada != null }
+    if (pecasComMalha.isNotEmpty()) {
+        avisos.add("Peças esculpidas precisam de verificação topológica de malha fechada, normais e interseções no fatiador.")
+        val malhasComProblemas = pecasComMalha.count { it.malhaPersonalizada?.validar() != true }
+        if (malhasComProblemas > 0) {
+            avisos.add("$malhasComProblemas malha(s) apresentam problemas básicos de índices ou triângulos degenerados. Revise a escultura antes de fatiar.")
+        } else {
+            avisos.add("As malhas esculpidas passaram pelas verificações básicas de índices e área dos triângulos. Isso não comprova que estejam fechadas.")
+        }
     }
     if (projeto.pecas.size > 1) {
         avisos.add("A análise considera a caixa delimitadora da montagem. Verifique folgas, contato entre peças e se deseja imprimir separado ou montado.")
