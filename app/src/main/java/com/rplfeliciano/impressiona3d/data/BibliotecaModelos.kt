@@ -81,6 +81,9 @@ fun modelosProntosBiblioteca(): List<ModeloBiblioteca> = listOf(
         peca("Braço esquerdo", "Cilindro", 11f, 11f, 40f, -32f, 13f, 0f, 0f, 0f, -18f),
         peca("Braço direito", "Cilindro", 11f, 11f, 40f, 32f, 13f, 0f, 0f, 0f, 18f)
     ),
+    modelo("corujinha-escultura", "Corujinha escultórica", "Personagens e miniaturas", "Escultura orgânica com corpo arredondado, asas, barriga, discos faciais, olhos, bico e pés. Malha personalizada offline.", "🦉",
+        pecaMalha("Escultura completa", 96f, 82f, 118f, FabricaEsculturasBiblioteca.criarCorujinha())
+    ),
     modelo("pinguim-miniatura", "Pinguim miniatura", "Personagens e miniaturas", "Personagem decorativo em módulos geométricos editáveis.", "🐧",
         peca("Corpo", "Cilindro", 48f, 42f, 78f),
         peca("Barriga", "Cubo", 30f, 8f, 46f, 0f, -2f, 22f),
