@@ -157,6 +157,23 @@ class Storage:
                 db.execute("UPDATE jobs SET state=?, message=?, progress=?, updated_at=? WHERE id=?",
                            (state, message, progress, self.now(), job_id))
 
+    def requeue_interrupted_jobs(self) -> list[str]:
+        # O protótipo opera com uma instância de worker. Após reinício, nenhuma
+        # tarefa pode permanecer presa em "processing" sem um processo que a execute.
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            rows = db.execute("SELECT id FROM jobs WHERE state='processing'").fetchall()
+            job_ids = [row["id"] for row in rows]
+            if job_ids:
+                db.executemany(
+                    "UPDATE jobs SET state='queued', message='Worker reiniciado; tarefa recolocada na fila', "
+                    "progress=0, updated_at=? WHERE id=? AND state='processing'",
+                    [(self.now(), job_id) for job_id in job_ids],
+                )
+        for job_id in job_ids:
+            shutil.rmtree(self.job_dir(job_id) / "processing", ignore_errors=True)
+        return job_ids
+
     def purge_expired(self) -> list[str]:
         cutoff = (datetime.now(timezone.utc) - timedelta(hours=self.settings.retention_hours)).isoformat()
         with self._connect() as db:
