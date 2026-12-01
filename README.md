@@ -22,7 +22,7 @@ Reunir em um único aplicativo ferramentas para criar peças técnicas paramétr
 - Testes unitários para validação de malhas e análise dimensional/rotação.
 - Importação de múltiplas fotos de referência por projeto, com miniaturas, remoção individual e persistência das permissões de leitura.
 - Geração local de relevo 2.5D imprimível a partir da primeira foto selecionada, com malha superior, base e laterais.
-- Assistente inicial de impressão com perfis de volume padrão/grande ou dimensões personalizadas, seleção de material, bico, camada, preenchimento e objetivo da peça. Analisa a caixa delimitadora considerando a rotação nominal das peças, apresenta recomendações preliminares e salva as preferências localmente.
+- Assistente inicial de impressão com perfis de volume padrão/grande ou dimensões personalizadas, seleção de material, bico, camada, preenchimento e objetivo da peça. Analisa a caixa delimitadora considerando a rotação nominal das peças, apresenta recomendações preliminares e salva as preferências localmente.\n- Núcleo de calculadora de custos: estima custo de filamento com desperdício, consumo elétrico e custo total a partir dos dados reais informados pelo usuário/fatiador (gramas, duração, potência média, preço do rolo e tarifa). Inclui testes unitários.
 - Splash screen nativa, ícone próprio e navegação de retorno do Android.
 
 ## Foto de referência
@@ -37,7 +37,7 @@ As imagens ficam vinculadas ao projeto como referências visuais. A primeira fot
 - Remoção de fundo das fotos: ainda não integrada.
 - Assistente de impressão ainda não se conecta a perfis oficiais de fabricantes nem a um fatiador. A análise de dimensões usa caixas delimitadoras nominais e não detecta colisões complexas, suportes, ilhas, malhas abertas ou folgas reais.
 - Assistente inicial de impressão com perfis de volume padrão/grande ou dimensões personalizadas, seleção de material, bico, camada, preenchimento e objetivo da peça. Analisa a caixa delimitadora considerando a rotação nominal das peças, apresenta recomendações preliminares e salva as preferências localmente.
-- Estimativas precisas de tempo e material: dependem de integração com um fatiador. O aplicativo não deve apresentar estimativas geométricas simplificadas como resultado de fatiamento.
+- Estimativas de tempo e material ainda dependem de integração com um fatiador. A calculadora de custos já consegue converter os dados de gramas e duração fornecidos pelo usuário/fatiador em custo estimado, mas ainda não recebe esses dados automaticamente. O aplicativo não deve apresentar estimativas geométricas simplificadas como resultado de fatiamento.
 - Diagnóstico de malha ainda não detecta todas as auto-interseções, espessuras mínimas, cavidades internas ou problemas específicos de cada fatiador; precisa de testes com modelos reais.
 - Testes finais em aparelhos físicos e validação em diferentes impressoras ainda são necessários.
 
