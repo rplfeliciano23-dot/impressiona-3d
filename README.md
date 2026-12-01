@@ -71,7 +71,7 @@ O foco atual é consolidar o editor, preservar projetos, ampliar a importação 
 
 ## Biblioteca 3D
 
-O aplicativo inclui uma biblioteca offline com 20 modelos paramétricos iniciais para abrir e personalizar no editor, incluindo utilidades, personagens geométricos e miniaturas. A aba "Minhas modelagens" reúne projetos e esculturas salvos no aparelho. A inclusão automática de novas criações vem ativada por padrão e pode ser configurada na própria biblioteca. O catálogo inicial usa sólidos existentes no editor; não é ainda um catálogo online de STL/3MF de terceiros.
+O aplicativo inclui uma biblioteca offline com 26 modelos paramétricos iniciais para abrir e personalizar no editor, incluindo utilidades, personagens geométricos e miniaturas. A aba "Minhas modelagens" reúne projetos e esculturas salvos no aparelho. A inclusão automática de novas criações vem ativada por padrão e pode ser configurada na própria biblioteca. O catálogo inicial usa sólidos existentes no editor; não é ainda um catálogo online de STL/3MF de terceiros.
 
 
 ## Importação de modelos externos
