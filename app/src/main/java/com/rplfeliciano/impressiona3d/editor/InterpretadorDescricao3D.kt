@@ -12,7 +12,7 @@ data class ResultadoDescricao3D(
 
 /** Interpretador local isolado para permitir futura troca por um provedor de IA. */
 object InterpretadorDescricao3D {
-    private val numero = """(\\d+(?:[.,]\\d+)?)""".toRegex()
+    private val numero = """(\d+(?:[.,]\d+)?)""".toRegex()
     private val unidade = """(mm|milímetros?|cm|centímetros?|m|metros?)?""".toRegex(RegexOption.IGNORE_CASE)
 
     fun processar(mensagem: String, pecasAtuais: List<Peca3D>, selecionadaId: String?): ResultadoDescricao3D {
@@ -58,18 +58,18 @@ object InterpretadorDescricao3D {
         var profundidade = peca.profundidade
         var altura = peca.altura
         val eixos = listOf(
-            Triple("largura|comprimento|diâmetro|diametro", 0),
-            Triple("profundidade", 1),
-            Triple("altura", 2)
+            "largura|comprimento|diâmetro|diametro" to 0,
+            "profundidade" to 1,
+            "altura" to 2
         )
         for ((nomes, indice) in eixos) {
-            val regex = """(?:$nomes)\\s*(?:para|de|em|=)?\\s*$numero\\s*$unidade""".toRegex(RegexOption.IGNORE_CASE)
+            val regex = """(?:$nomes)\s*(?:para|de|em|=)?\s*$numero\s*$unidade""".toRegex(RegexOption.IGNORE_CASE)
             val encontrado = regex.find(texto)
             if (encontrado != null) {
                 val valor = converterMm(encontrado.groupValues[1], encontrado.groupValues.getOrNull(2).orEmpty())
                 when (indice) { 0 -> largura = valor; 1 -> profundidade = valor; else -> altura = valor }
             } else {
-                val incremento = """(aumente|aumentar|diminua|diminuir)\\s+(?:a\\s+)?(?:$nomes)\\s+em\\s*$numero\\s*$unidade""".toRegex(RegexOption.IGNORE_CASE).find(texto)
+                val incremento = """(aumente|aumentar|diminua|diminuir)\s+(?:a\s+)?(?:$nomes)\s+em\s*$numero\s*$unidade""".toRegex(RegexOption.IGNORE_CASE).find(texto)
                 if (incremento != null) {
                     val delta = converterMm(incremento.groupValues[2], incremento.groupValues.getOrNull(3).orEmpty())
                     val novo = if (incremento.groupValues[1].startsWith("dim")) -delta else delta
@@ -82,12 +82,16 @@ object InterpretadorDescricao3D {
 
     private fun extrairMedidas(texto: String): Map<String, Float> {
         val resultado = mutableMapOf<String, Float>()
-        val dimensao = """(largura|comprimento|diâmetro|diametro|profundidade|altura)\\s*(?:de|para|=)?\\s*$numero\\s*$unidade""".toRegex(RegexOption.IGNORE_CASE)
+        val dimensao = """(largura|comprimento|diâmetro|diametro|profundidade|altura)\s*(?:de|para|=)?\s*$numero\s*$unidade""".toRegex(RegexOption.IGNORE_CASE)
         dimensao.findAll(texto).forEach { m ->
             val eixo = if (m.groupValues[1] in listOf("diâmetro", "diametro")) "diametro" else m.groupValues[1]
             resultado[eixo] = converterMm(m.groupValues[2], m.groupValues.getOrNull(3).orEmpty())
         }
-        val tripla = """$numero\\s*[x×]\\s*$numero\\s*[x×]\\s*$numero\\s*(mm|cm|m)?""".toRegex(RegexOption.IGNORE_CASE).find(texto)
+        val diametroInvertido = """$numero\s*$unidade\s*(?:de\s*)?(?:diâmetro|diametro)""".toRegex(RegexOption.IGNORE_CASE).find(texto)
+        if (diametroInvertido != null) {
+            resultado["diametro"] = converterMm(diametroInvertido.groupValues[1], diametroInvertido.groupValues.getOrNull(2).orEmpty())
+        }
+        val tripla = """$numero\s*[x×]\s*$numero\s*[x×]\s*$numero\s*(mm|cm|m)?""".toRegex(RegexOption.IGNORE_CASE).find(texto)
         if (tripla != null) {
             val fator = fatorMm(tripla.groupValues[4])
             resultado.putIfAbsent("largura", tripla.groupValues[1].replace(',', '.').toFloat() * fator)
