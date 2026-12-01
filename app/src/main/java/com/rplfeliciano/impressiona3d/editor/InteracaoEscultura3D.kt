@@ -12,7 +12,8 @@ import com.rplfeliciano.impressiona3d.rendering.ConversorToque3D
  * o visualizador desenhe o indicador do pincel.
  */
 class InteracaoEscultura3D(
-    private val controlador: ControladorEscultura
+    private val controlador: ControladorEscultura,
+    private val aoSelecionar: (() -> Unit)? = null
 ) {
 
     private var toqueAtivo = false
@@ -122,6 +123,7 @@ class InteracaoEscultura3D(
 
         if (controlador.modoEdicao != ModoEdicaoMalha.ESCULPIR) {
             controlador.selecionarImpacto(impacto)
+            aoSelecionar?.invoke()
             ultimoPonto = null
             return false
         }
