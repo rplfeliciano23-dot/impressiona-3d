@@ -82,12 +82,12 @@ object FabricaMalhasOrganicas {
         for (segmento in 0 until segmentos) {
             val proximo = (segmento + 1) % segmentos
             indices.add(centroInferior)
-            indices.add(proximo)
             indices.add(segmento)
+            indices.add(proximo)
 
             indices.add(centroSuperior)
-            indices.add(ultimoAnel + segmento)
             indices.add(ultimoAnel + proximo)
+            indices.add(ultimoAnel + segmento)
         }
 
         return DadosMalha3D(vertices = vertices, indices = indices)
