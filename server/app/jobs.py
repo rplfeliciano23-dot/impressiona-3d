@@ -82,6 +82,8 @@ def validate_uploaded_package(storage: Storage, job: dict) -> Path:
             if (not isinstance(manifest, dict) or manifest.get("schemaVersion") != 1
                     or not isinstance(manifest.get("photos"), list)):
                 raise HTTPException(422, "Manifesto do pacote inválido.")
+            if manifest != json.loads(job["manifest_json"]):
+                raise HTTPException(422, "O manifesto ZIP difere dos metadados registrados.")
             manifest_by_name = {}
             for photo in manifest["photos"]:
                 if not isinstance(photo, dict):
