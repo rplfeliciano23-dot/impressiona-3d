@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import hashlib
 import secrets
+import shutil
 import sqlite3
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -156,8 +157,22 @@ class Storage:
                 db.execute("UPDATE jobs SET state=?, message=?, progress=?, updated_at=? WHERE id=?",
                            (state, message, progress, self.now(), job_id))
 
+    def purge_expired(self) -> list[str]:
+        cutoff = (datetime.now(timezone.utc) - timedelta(hours=self.settings.retention_hours)).isoformat()
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            rows = db.execute(
+                "SELECT id FROM jobs WHERE state IN ('completed', 'failed', 'canceled') AND updated_at < ?",
+                (cutoff,),
+            ).fetchall()
+            job_ids = [row["id"] for row in rows]
+            if job_ids:
+                db.executemany("DELETE FROM jobs WHERE id=?", [(job_id,) for job_id in job_ids])
+        for job_id in job_ids:
+            shutil.rmtree(self.job_dir(job_id), ignore_errors=True)
+        return job_ids
+
     def delete_job(self, job_id: str):
-        import shutil
         with self._connect() as db:
             db.execute("DELETE FROM jobs WHERE id=?", (job_id,))
         shutil.rmtree(self.job_dir(job_id), ignore_errors=True)
