@@ -19,7 +19,9 @@ enum class TipoPincelEscultura {
     ARGILA,
     ACHATAR,
     PINCAR,
-    SULCO
+    SULCO,
+    MASCARAR,
+    REVELAR
 }
 
 /**
@@ -30,7 +32,8 @@ data class ConfiguracaoPincel(
         TipoPincelEscultura.INFLAR,
     val raio: Float = 0.35f,
     val intensidade: Float = 0.25f,
-    val suavidade: Float = 0.5f
+    val suavidade: Float = 0.5f,
+    val simetriaX: Boolean = false
 )
 
 /**
@@ -41,7 +44,7 @@ object FerramentasEscultura {
     /**
      * Aplica um pincel sobre o ponto atingido.
      */
-    fun aplicar(
+    private fun aplicarUnico(
         malha: SculptMesh,
         impacto: HitResult,
         configuracao: ConfiguracaoPincel,
@@ -131,6 +134,14 @@ object FerramentasEscultura {
                     malha, ponto, raio, raioQuadrado,
                     intensidade, configuracao.suavidade, false
                 )
+            }
+
+            TipoPincelEscultura.MASCARAR -> {
+                alterou = aplicarMascara(malha, ponto, raioQuadrado, intensidade, configuracao.suavidade, true)
+            }
+
+            TipoPincelEscultura.REVELAR -> {
+                alterou = aplicarMascara(malha, ponto, raioQuadrado, intensidade, configuracao.suavidade, false)
             }
 
             TipoPincelEscultura.SULCO -> {
@@ -532,6 +543,52 @@ object FerramentasEscultura {
                 malha.vertices[o + 2] -= malha.normals[o + 2] * profundidade
             }
             alterou = true
+        }
+        return alterou
+    }
+
+
+    fun aplicar(
+        malha: SculptMesh,
+        impacto: HitResult,
+        configuracao: ConfiguracaoPincel,
+        direcaoPuxar: Vec3? = null
+    ): Boolean {
+        var alterou = aplicarUnico(malha, impacto, configuracao.copy(simetriaX = false), direcaoPuxar)
+        if (configuracao.simetriaX && kotlin.math.abs(impacto.point.x) > 0.0005f) {
+            val espelhado = impacto.copy(
+                point = Vec3(-impacto.point.x, impacto.point.y, impacto.point.z),
+                normal = Vec3(-impacto.normal.x, impacto.normal.y, impacto.normal.z)
+            )
+            alterou = aplicarUnico(malha, espelhado, configuracao.copy(simetriaX = false), direcaoPuxar?.let { Vec3(-it.x, it.y, it.z) }) || alterou
+        }
+        if (alterou) {
+            malha.computeNormals()
+            malha.computeBounding()
+        }
+        return alterou
+    }
+
+    private fun aplicarMascara(
+        malha: SculptMesh, centro: Vec3, raioQuadrado: Float,
+        intensidade: Float, suavidade: Float, proteger: Boolean
+    ): Boolean {
+        val mascara = malha.masks ?: FloatArray(malha.vertexCount).also { malha.masks = it }
+        var alterou = false
+        for (i in 0 until malha.vertexCount) {
+            val o = i * 3
+            val dx = malha.vertices[o] - centro.x
+            val dy = malha.vertices[o + 1] - centro.y
+            val dz = malha.vertices[o + 2] - centro.z
+            val influencia = peso(dx*dx + dy*dy + dz*dz, raioQuadrado, suavidade)
+            if (influencia <= 0f) continue
+            val alvo = if (proteger) 1f else 0f
+            val atual = mascara[i]
+            val novo = atual + (alvo - atual) * (intensidade * influencia).coerceIn(0f, 1f)
+            if (kotlin.math.abs(novo - atual) > 0.00001f) {
+                mascara[i] = novo
+                alterou = true
+            }
         }
         return alterou
     }
