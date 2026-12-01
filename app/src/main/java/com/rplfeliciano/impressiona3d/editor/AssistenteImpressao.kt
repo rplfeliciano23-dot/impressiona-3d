@@ -13,7 +13,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,6 +26,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rplfeliciano.impressiona3d.Peca3D
@@ -168,12 +170,25 @@ private fun Float.formatarMm(): String =
 @Composable
 fun AssistenteImpressaoDialog(projeto: Projeto3D, onFechar: () -> Unit) {
     var perfilNome by remember(projeto.id) { mutableStateOf("Padrão") }
+    var mesaX by remember(projeto.id) { mutableStateOf("220") }
+    var mesaY by remember(projeto.id) { mutableStateOf("220") }
+    var mesaZ by remember(projeto.id) { mutableStateOf("250") }
     var material by remember(projeto.id) { mutableStateOf("PLA") }
     var bico by remember(projeto.id) { mutableFloatStateOf(0.4f) }
     var camada by remember(projeto.id) { mutableFloatStateOf(0.2f) }
     var preenchimento by remember(projeto.id) { mutableFloatStateOf(20f) }
     var uso by remember(projeto.id) { mutableStateOf("Geral") }
-    val perfil = if (perfilNome == "Grande") PerfilImpressao.grande else PerfilImpressao.padrao
+    val perfilBase = when (perfilNome) {
+        "Grande" -> PerfilImpressao.grande
+        "Personalizado" -> PerfilImpressao(
+            "Personalizado",
+            mesaX.toFloatOrNull()?.takeIf { it > 0f } ?: 220f,
+            mesaY.toFloatOrNull()?.takeIf { it > 0f } ?: 220f,
+            mesaZ.toFloatOrNull()?.takeIf { it > 0f } ?: 250f
+        )
+        else -> PerfilImpressao.padrao
+    }
+    val perfil = perfilBase
     val resultado = analisarProjetoParaImpressao(projeto, perfil, material, bico, camada, preenchimento.toInt(), uso)
 
     AlertDialog(
@@ -194,6 +209,28 @@ fun AssistenteImpressaoDialog(projeto: Projeto3D, onFechar: () -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(selected = perfilNome == "Padrão", onClick = { perfilNome = "Padrão" }, label = { Text("220 × 220 × 250") })
                     FilterChip(selected = perfilNome == "Grande", onClick = { perfilNome = "Grande" }, label = { Text("300 × 300 × 400") })
+                    FilterChip(selected = perfilNome == "Personalizado", onClick = { perfilNome = "Personalizado" }, label = { Text("Personalizado") })
+                }
+                if (perfilNome == "Personalizado") {
+                    Text("Área útil da sua impressora (mm)", color = SecundarioAssistente, fontSize = 11.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedTextField(
+                            value = mesaX, onValueChange = { mesaX = it.filter { c -> c.isDigit() || c == '.' || c == ',' } },
+                            label = { Text("X") }, modifier = Modifier.weight(1f), singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                        )
+                        OutlinedTextField(
+                            value = mesaY, onValueChange = { mesaY = it.filter { c -> c.isDigit() || c == '.' || c == ',' } },
+                            label = { Text("Y") }, modifier = Modifier.weight(1f), singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                        )
+                        OutlinedTextField(
+                            value = mesaZ, onValueChange = { mesaZ = it.filter { c -> c.isDigit() || c == '.' || c == ',' } },
+                            label = { Text("Z") }, modifier = Modifier.weight(1f), singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                        )
+                    }
+                    Text("Valores inválidos usam temporariamente 220 × 220 × 250 mm.", color = AlertaAssistente, fontSize = 10.sp)
                 }
                 Text("Material", color = TextoAssistente, fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
