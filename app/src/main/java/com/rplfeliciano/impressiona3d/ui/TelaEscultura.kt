@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.rplfeliciano.impressiona3d.editor.ControladorEscultura
+import com.rplfeliciano.impressiona3d.editor.ModoEdicaoMalha
 import com.rplfeliciano.impressiona3d.editor.TipoPincelEscultura
 import com.rplfeliciano.impressiona3d.models.DadosMalha3D
 import com.rplfeliciano.impressiona3d.models.FabricaMalhasEscultura
@@ -108,6 +109,9 @@ fun TelaEscultura(
     var intensidade by remember { mutableFloatStateOf(0.35f) }
     var suavidade by remember { mutableFloatStateOf(0.5f) }
     var modoGirar by remember { mutableStateOf(false) }
+    var modoEdicao by remember { mutableStateOf(ModoEdicaoMalha.ESCULPIR) }
+    var simetriaX by remember { mutableStateOf(false) }
+    var distanciaOperacao by remember { mutableFloatStateOf(0.25f) }
     var nomeObjeto by remember(pecaInicial?.id) {
         mutableStateOf(pecaInicial?.nome ?: "Minha escultura")
     }
@@ -129,6 +133,8 @@ fun TelaEscultura(
 
     fun selecionarPincel(tipo: TipoPincelEscultura) {
         pincelSelecionado = tipo
+        modoEdicao = ModoEdicaoMalha.ESCULPIR
+        controlador.definirModoEdicao(ModoEdicaoMalha.ESCULPIR)
         controlador.selecionarPincel(tipo)
         visualizador?.definirModoEscultura(true)
         modoGirar = false
@@ -166,7 +172,9 @@ fun TelaEscultura(
                             TipoPincelEscultura.ARGILA to "Argila",
                             TipoPincelEscultura.ACHATAR to "Achatar",
                             TipoPincelEscultura.PINCAR to "Pinçar",
-                            TipoPincelEscultura.SULCO to "Sulco"
+                            TipoPincelEscultura.SULCO to "Sulco",
+                            TipoPincelEscultura.MASCARAR to "Máscara",
+                            TipoPincelEscultura.REVELAR to "Revelar"
                         ).forEach { (tipo, rotulo) ->
                             Button(onClick = { selecionarPincel(tipo) }) { Text(rotulo) }
                         }
@@ -271,7 +279,9 @@ fun TelaEscultura(
             TipoPincelEscultura.ARGILA to "Argila",
             TipoPincelEscultura.ACHATAR to "Achatar",
             TipoPincelEscultura.PINCAR to "Pinçar",
-            TipoPincelEscultura.SULCO to "Sulco"
+            TipoPincelEscultura.SULCO to "Sulco",
+            TipoPincelEscultura.MASCARAR to "Máscara",
+            TipoPincelEscultura.REVELAR to "Revelar"
         )
 
         pinceladas.chunked(3).forEach { linha ->
@@ -321,6 +331,75 @@ fun TelaEscultura(
         }
 
         Divider(color = SecundarioEscultura.copy(alpha = 0.2f))
+
+        Text("FERRAMENTAS DE MALHA", color = DestaqueEscultura, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(
+                ModoEdicaoMalha.ESCULPIR to "Esculpir",
+                ModoEdicaoMalha.VERTICES to "Vértices",
+                ModoEdicaoMalha.FACES to "Faces"
+            ).forEach { (modo, rotulo) ->
+                OutlinedButton(
+                    onClick = {
+                        modoEdicao = modo
+                        controlador.definirModoEdicao(modo)
+                        if (modo != ModoEdicaoMalha.ESCULPIR) modoGirar = false
+                    },
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = if (modoEdicao == modo) Color(0xFF20445A) else Color.Transparent
+                    )
+                ) { Text(rotulo, fontSize = 11.sp) }
+            }
+        }
+        Text(
+            "Selecionados: ${controlador.verticesSelecionados.size} vértices · ${controlador.facesSelecionadas.size} faces",
+            color = SecundarioEscultura,
+            fontSize = 12.sp
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = { controlador.limparSelecao(); revisaoHistorico++ },
+                modifier = Modifier.weight(1f)
+            ) { Text("Limpar seleção") }
+            OutlinedButton(
+                onClick = {
+                    if (controlador.extrudarFacesSelecionadas(distanciaOperacao)) {
+                        visualizador?.atualizarMalha(controlador.obterCopiaMalha())
+                        revisaoHistorico++
+                    }
+                },
+                enabled = controlador.facesSelecionadas.isNotEmpty(),
+                modifier = Modifier.weight(1f)
+            ) { Text("Extrudar") }
+            OutlinedButton(
+                onClick = {
+                    if (controlador.chanfrarFacesSelecionadas(distanciaOperacao)) {
+                        visualizador?.atualizarMalha(controlador.obterCopiaMalha())
+                        revisaoHistorico++
+                    }
+                },
+                enabled = controlador.facesSelecionadas.isNotEmpty(),
+                modifier = Modifier.weight(1f)
+            ) { Text("Chanfro") }
+        }
+        Text("Profundidade / largura: ${String.format(Locale.getDefault(), "%.2f", distanciaOperacao)}", color = SecundarioEscultura, fontSize = 12.sp)
+        Slider(value = distanciaOperacao, onValueChange = { distanciaOperacao = it }, valueRange = 0.02f..0.8f)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Simetria automática no eixo X", color = TextoEscultura, fontSize = 13.sp)
+            Switch(
+                checked = simetriaX,
+                onCheckedChange = {
+                    simetriaX = it
+                    controlador.definirSimetriaX(it)
+                }
+            )
+        }
+        Text(
+            "Máscara: selecione o pincel Máscara para proteger a região tocada. Revelar remove a proteção. A simetria também espelha esses pincéis.",
+            color = SecundarioEscultura,
+            fontSize = 12.sp
+        )
 
         Text(
             "TAMANHO DO PINCEL",
