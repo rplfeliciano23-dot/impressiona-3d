@@ -27,6 +27,7 @@ fun TelaInicial(
     onNovoProjeto: () -> Unit,
     onModelos: () -> Unit,
     onCriacoes: () -> Unit,
+    onModelagemPorTexto: () -> Unit,
     onEscultura: () -> Unit
 ) {
     Column(
@@ -129,6 +130,27 @@ fun TelaInicial(
         ) {
             Text("FERRAMENTAS DE CRIAÇÃO", color = TextoHome, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp)
             Text("EXPLORE", color = SecundarioHome, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onModelagemPorTexto),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF17364A))
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(17.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Box(Modifier.size(52.dp).background(Color(0xFF254A5B), RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+                    Text("✧", color = DestaqueHome, fontSize = 28.sp)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Modelagem por descrição", color = TextoHome, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text("Descreva sua ideia e refine por mensagens ou medidas.", color = SecundarioHome, fontSize = 12.sp, lineHeight = 17.sp)
+                }
+                Text("›", color = DestaqueHome, fontSize = 30.sp)
+            }
         }
 
         Card(
