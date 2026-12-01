@@ -78,7 +78,8 @@ data class Projeto3D(
     val id: String = UUID.randomUUID().toString(),
     val nome: String,
     val pecas: List<Peca3D>,
-    val fotoReferenciaUri: String? = null
+    val fotoReferenciaUri: String? = null,
+    val fotosReferenciaUris: List<String> = emptyList()
 )
 
 @Composable
@@ -806,18 +807,26 @@ fun TelaCriacao(
     var fotoReferenciaUri by remember(projetoInicial?.id) {
         mutableStateOf(projetoInicial?.fotoReferenciaUri)
     }
-    val seletorFoto = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) {
+    val fotosReferencia = remember(projetoInicial?.id) {
+        mutableStateListOf<String>().apply {
+            val salvas = projetoInicial?.fotosReferenciaUris.orEmpty()
+            if (salvas.isNotEmpty()) addAll(salvas)
+            else projetoInicial?.fotoReferenciaUri?.let { add(it) }
+        }
+    }
+    val seletorFotos = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        uris.forEach { uri ->
             runCatching {
                 contexto.contentResolver.takePersistableUriPermission(
                     uri,
                     android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
             }
-            fotoReferenciaUri = uri.toString()
+            if (uri.toString() !in fotosReferencia) fotosReferencia.add(uri.toString())
         }
+        fotoReferenciaUri = fotosReferencia.firstOrNull()
     }
 
     val pecas = remember(projetoInicial?.id) {
@@ -909,37 +918,37 @@ fun TelaCriacao(
                     letterSpacing = 1.2.sp
                 )
                 Text(
-                    "Adicione uma ou mais imagens de inspiração para orientar a modelagem. A foto fica vinculada ao projeto.",
+                    "Adicione fotos de vários ângulos para documentar o objeto que deseja modelar. As imagens ficam vinculadas ao projeto.",
                     color = Secundario,
                     fontSize = 12.sp,
                     lineHeight = 17.sp
                 )
-                if (fotoReferenciaUri.isNullOrBlank()) {
-                    OutlinedButton(
-                        onClick = { seletorFoto.launch(arrayOf("image/*")) },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("＋  Importar foto do dispositivo")
-                    }
-                } else {
+                OutlinedButton(
+                    onClick = { seletorFotos.launch(arrayOf("image/*")) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("＋  Adicionar fotos do dispositivo")
+                }
+                if (fotosReferencia.isNotEmpty()) {
                     Text(
-                        "Imagem vinculada ao projeto",
+                        "${fotosReferencia.size} foto(s) vinculada(s)",
                         color = Texto,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = { seletorFoto.launch(arrayOf("image/*")) },
-                            modifier = Modifier.weight(1f)
+                    fotosReferencia.toList().forEachIndexed { indice, uri ->
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("Trocar foto")
-                        }
-                        OutlinedButton(
-                            onClick = { fotoReferenciaUri = null },
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("Remover")
+                            Text("Imagem ${indice + 1}", color = Secundario, fontSize = 12.sp)
+                            TextButton(onClick = {
+                                fotosReferencia.remove(uri)
+                                fotoReferenciaUri = fotosReferencia.firstOrNull()
+                            }) {
+                                Text("Remover", color = Laranja)
+                            }
                         }
                     }
                 }
@@ -1525,7 +1534,8 @@ fun TelaCriacao(
                             id = projetoInicial?.id ?: UUID.randomUUID().toString(),
                             nome = nome.trim(),
                             pecas = pecas.toList(),
-                            fotoReferenciaUri = fotoReferenciaUri
+                            fotoReferenciaUri = fotosReferencia.firstOrNull(),
+                            fotosReferenciaUris = fotosReferencia.toList()
                         )
                     )
                 }
@@ -1583,9 +1593,9 @@ fun TelaVisualizacao(
             Text("VISUALIZAÇÃO DO PROJETO", color = Destaque, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
             Text(projeto.nome, color = Texto, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
             Text("Confira sua montagem antes de exportar.", color = Secundario, fontSize = 13.sp)
-            if (!projeto.fotoReferenciaUri.isNullOrBlank()) {
+            if (!projeto.fotoReferenciaUri.isNullOrBlank() || projeto.fotosReferenciaUris.isNotEmpty()) {
                 Text(
-                    "✓ Foto de referência anexada ao projeto",
+                    "✓ ${(projeto.fotosReferenciaUris.ifEmpty { listOfNotNull(projeto.fotoReferenciaUri) }).size} foto(s) de referência anexada(s)",
                     color = Destaque,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium
@@ -1930,7 +1940,14 @@ private fun carregarProjetos(contexto: Context): List<Projeto3D> {
                             pecas,
                             item.optString("fotoReferenciaUri").takeIf {
                                 it.isNotBlank() && it != "null"
-                            }
+                            },
+                            item.optJSONArray("fotosReferenciaUris")?.let { fotos ->
+                                buildList {
+                                    for (indice in 0 until fotos.length()) {
+                                        fotos.optString(indice).takeIf { it.isNotBlank() && it != "null" }?.let(::add)
+                                    }
+                                }
+                            }.orEmpty()
                         )
                     )
                 }
@@ -1977,6 +1994,7 @@ private fun salvarProjetos(
                 .put("id", projeto.id)
                 .put("nome", projeto.nome)
                 .put("fotoReferenciaUri", projeto.fotoReferenciaUri)
+                .put("fotosReferenciaUris", JSONArray(projeto.fotosReferenciaUris))
                 .put("pecas", pecasJson)
         )
     }
