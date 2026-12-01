@@ -79,9 +79,10 @@ class ArCoreDepthCapture(private val context: Context) {
         val depthImage = frame.acquireRawDepthImage16Bits()
         var confidenceImage: Image? = null
         try {
-            confidenceImage = frame.acquireRawDepthConfidenceImage()
+            val acquiredConfidenceImage = frame.acquireRawDepthConfidenceImage()
+            confidenceImage = acquiredConfidenceImage
             val depthPixels = lerProfundidade(depthImage)
-            val confidencePixels = lerConfianca(confidenceImage, depthImage.width, depthImage.height)
+            val confidencePixels = lerConfianca(acquiredConfidenceImage, depthImage.width, depthImage.height)
             val intrinsics = frame.camera.imageIntrinsics
             val dimensoes = intrinsics.imageDimensions
             val escalaX = depthImage.width.toFloat() / dimensoes[0]
