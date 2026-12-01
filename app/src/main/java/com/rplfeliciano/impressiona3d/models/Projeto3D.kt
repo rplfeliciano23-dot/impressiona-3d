@@ -34,5 +34,7 @@ data class Projeto3D(
     val fotoReferenciaUri: String? = null,
     val fotosReferenciaUris: List<String> = emptyList(),
     /** Indica se o projeto também aparece na biblioteca pessoal do usuário. */
-    val naBiblioteca: Boolean = true
+    val naBiblioteca: Boolean = true,
+    /** Respostas e requisitos capturados pelo assistente de especificação. */
+    val especificacao: Map<String, String> = emptyMap()
 )
