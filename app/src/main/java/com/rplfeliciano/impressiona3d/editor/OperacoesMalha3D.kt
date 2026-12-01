@@ -1,4 +1,3 @@
-
 package com.rplfeliciano.impressiona3d.editor
 
 import com.rplfeliciano.impressiona3d.models.Face3D
@@ -6,162 +5,136 @@ import com.rplfeliciano.impressiona3d.models.Malha3D
 import com.rplfeliciano.impressiona3d.models.Vertice3D
 import kotlin.math.abs
 
+/** Operações geométricas determinísticas sobre malhas triangulares. */
 object OperacoesMalha3D {
 
-    fun moverVertice(
-        malha: Malha3D,
-        indice: Int,
-        x: Float,
-        y: Float,
-        z: Float
-    ): Malha3D {
-        require(indice in malha.vertices.indices) {
-            "Vértice não encontrado."
-        }
+    enum class Eixo { X, Y, Z }
 
-        require(x.isFinite() && y.isFinite() && z.isFinite()) {
-            "As coordenadas precisam ser números válidos."
-        }
-
+    fun moverVertice(malha: Malha3D, indice: Int, x: Float, y: Float, z: Float): Malha3D {
+        require(indice in malha.vertices.indices) { "Vértice não encontrado." }
+        require(x.isFinite() && y.isFinite() && z.isFinite()) { "As coordenadas precisam ser números válidos." }
         val novosVertices = malha.vertices.toMutableList()
-
         novosVertices[indice] = Vertice3D(x, y, z)
-
         return malha.copy(vertices = novosVertices)
     }
 
-    fun deslocarVertice(
-        malha: Malha3D,
-        indice: Int,
-        deslocamentoX: Float,
-        deslocamentoY: Float,
-        deslocamentoZ: Float
-    ): Malha3D {
-        require(indice in malha.vertices.indices) {
-            "Vértice não encontrado."
-        }
-
+    fun deslocarVertice(malha: Malha3D, indice: Int, deslocamentoX: Float, deslocamentoY: Float, deslocamentoZ: Float): Malha3D {
+        require(indice in malha.vertices.indices) { "Vértice não encontrado." }
         val atual = malha.vertices[indice]
+        return moverVertice(malha, indice, atual.x + deslocamentoX, atual.y + deslocamentoY, atual.z + deslocamentoZ)
+    }
 
-        return moverVertice(
-            malha = malha,
-            indice = indice,
-            x = atual.x + deslocamentoX,
-            y = atual.y + deslocamentoY,
-            z = atual.z + deslocamentoZ
+    fun deslocarMalha(malha: Malha3D, x: Float, y: Float, z: Float): Malha3D {
+        require(x.isFinite() && y.isFinite() && z.isFinite()) { "O deslocamento precisa ser válido." }
+        return malha.copy(vertices = malha.vertices.map { Vertice3D(it.x + x, it.y + y, it.z + z) })
+    }
+
+    fun escalarMalha(malha: Malha3D, escalaX: Float, escalaY: Float, escalaZ: Float): Malha3D {
+        require(escalaX > 0f && escalaY > 0f && escalaZ > 0f &&
+            escalaX.isFinite() && escalaY.isFinite() && escalaZ.isFinite()) {
+            "Os fatores de escala precisam ser positivos e válidos."
+        }
+        return malha.copy(vertices = malha.vertices.map {
+            Vertice3D(it.x * escalaX, it.y * escalaY, it.z * escalaZ)
+        })
+    }
+
+    /**
+     * Espelha a geometria em relação ao plano que passa pela origem.
+     * A ordem dos vértices das faces é invertida para manter a orientação
+     * das normais após a reflexão.
+     */
+    fun espelharMalha(malha: Malha3D, eixo: Eixo): Malha3D {
+        val vertices = malha.vertices.map { v ->
+            when (eixo) {
+                Eixo.X -> Vertice3D(-v.x, v.y, v.z)
+                Eixo.Y -> Vertice3D(v.x, -v.y, v.z)
+                Eixo.Z -> Vertice3D(v.x, v.y, -v.z)
+            }
+        }
+        return malha.copy(
+            vertices = vertices,
+            faces = malha.faces.map { Face3D(it.a, it.c, it.b) }
         )
     }
 
-    fun deslocarMalha(
-        malha: Malha3D,
-        x: Float,
-        y: Float,
-        z: Float
-    ): Malha3D {
-        require(x.isFinite() && y.isFinite() && z.isFinite()) {
-            "O deslocamento precisa ser válido."
-        }
-
-        val novosVertices = malha.vertices.map { vertice ->
-            Vertice3D(
-                vertice.x + x,
-                vertice.y + y,
-                vertice.z + z
-            )
-        }
-
-        return malha.copy(vertices = novosVertices)
+    /** Junta duas malhas sem realizar união booleana ou soldagem de vértices. */
+    fun combinarMalhas(primeira: Malha3D, segunda: Malha3D, nome: String = "Malha combinada"): Malha3D {
+        val deslocamento = primeira.vertices.size
+        return Malha3D(
+            nome = nome,
+            vertices = primeira.vertices + segunda.vertices,
+            faces = primeira.faces + segunda.faces.map {
+                Face3D(it.a + deslocamento, it.b + deslocamento, it.c + deslocamento)
+            }
+        )
     }
 
-    fun escalarMalha(
-        malha: Malha3D,
-        escalaX: Float,
-        escalaY: Float,
-        escalaZ: Float
-    ): Malha3D {
-        require(
-            escalaX > 0f &&
-            escalaY > 0f &&
-            escalaZ > 0f &&
-            escalaX.isFinite() &&
-            escalaY.isFinite() &&
-            escalaZ.isFinite()
-        ) {
-            "Os fatores de escala precisam ser positivos e válidos."
+    /** Remove faces inválidas, repetidas ou com área praticamente nula. */
+    fun removerFacesDegeneradas(malha: Malha3D, tolerancia: Float = 1e-6f): Malha3D {
+        require(tolerancia >= 0f && tolerancia.isFinite()) { "Tolerância inválida." }
+        val facesValidas = malha.faces.filter { face ->
+            val indices = listOf(face.a, face.b, face.c)
+            if (indices.any { it !in malha.vertices.indices } || indices.toSet().size != 3) {
+                return@filter false
+            }
+            val a = malha.vertices[face.a]
+            val b = malha.vertices[face.b]
+            val c = malha.vertices[face.c]
+            if (listOf(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z).any { !it.isFinite() }) {
+                return@filter false
+            }
+            val ux = b.x - a.x
+            val uy = b.y - a.y
+            val uz = b.z - a.z
+            val vx = c.x - a.x
+            val vy = c.y - a.y
+            val vz = c.z - a.z
+            val nx = uy * vz - uz * vy
+            val ny = uz * vx - ux * vz
+            val nz = ux * vy - uy * vx
+            val areaDupla = nx * nx + ny * ny + nz * nz
+            areaDupla.isFinite() && areaDupla > tolerancia * tolerancia
         }
-
-        val novosVertices = malha.vertices.map { vertice ->
-            Vertice3D(
-                vertice.x * escalaX,
-                vertice.y * escalaY,
-                vertice.z * escalaZ
-            )
-        }
-
-        return malha.copy(vertices = novosVertices)
+        return malha.copy(faces = facesValidas)
     }
 
     fun validarMalha(malha: Malha3D): List<String> {
         val erros = mutableListOf<String>()
-
-        if (malha.vertices.isEmpty()) {
-            erros.add("A malha não possui vértices.")
-        }
-
-        if (malha.faces.isEmpty()) {
-            erros.add("A malha não possui faces.")
-        }
-
+        if (malha.vertices.isEmpty()) erros.add("A malha não possui vértices.")
+        if (malha.faces.isEmpty()) erros.add("A malha não possui faces.")
         malha.vertices.forEachIndexed { indice, vertice ->
-            if (
-                !vertice.x.isFinite() ||
-                !vertice.y.isFinite() ||
-                !vertice.z.isFinite()
-            ) {
+            if (!vertice.x.isFinite() || !vertice.y.isFinite() || !vertice.z.isFinite()) {
                 erros.add("O vértice $indice possui coordenadas inválidas.")
             }
         }
-
         malha.faces.forEachIndexed { indice, face ->
             val indices = listOf(face.a, face.b, face.c)
-
             if (indices.any { it !in malha.vertices.indices }) {
                 erros.add("A face $indice referencia um vértice inexistente.")
                 return@forEachIndexed
             }
-
-            if (
-                face.a == face.b ||
-                face.b == face.c ||
-                face.a == face.c
-            ) {
+            if (indices.toSet().size != 3) {
                 erros.add("A face $indice possui vértices repetidos.")
                 return@forEachIndexed
             }
-
             val a = malha.vertices[face.a]
             val b = malha.vertices[face.b]
             val c = malha.vertices[face.c]
-
             val ux = b.x - a.x
             val uy = b.y - a.y
             val uz = b.z - a.z
-
             val vx = c.x - a.x
             val vy = c.y - a.y
             val vz = c.z - a.z
-
             val nx = uy * vz - uz * vy
             val ny = uz * vx - ux * vz
             val nz = ux * vy - uy * vx
-
             val areaDuplicada = abs(nx) + abs(ny) + abs(nz)
-
-            if (areaDuplicada < 0.000001f) {
-                erros.add("A face $indice possui área nula.")
+            if (!areaDuplicada.isFinite() || areaDuplicada < 0.000001f) {
+                erros.add("A face $indice possui área nula ou coordenadas inválidas.")
             }
         }
-
         return erros.distinct()
     }
 }

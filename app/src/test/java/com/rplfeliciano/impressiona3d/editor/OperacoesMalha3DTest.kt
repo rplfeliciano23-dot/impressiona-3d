@@ -1,0 +1,50 @@
+package com.rplfeliciano.impressiona3d.editor
+
+import com.rplfeliciano.impressiona3d.models.Face3D
+import com.rplfeliciano.impressiona3d.models.FabricaMalhas3D
+import com.rplfeliciano.impressiona3d.models.Malha3D
+import com.rplfeliciano.impressiona3d.models.Vertice3D
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class OperacoesMalha3DTest {
+    @Test fun espelhamentoInverteCoordenadaEOrdemDasFaces() {
+        val original = FabricaMalhas3D.criarCubo()
+        val espelhada = OperacoesMalha3D.espelharMalha(original, OperacoesMalha3D.Eixo.X)
+        assertEquals(-original.vertices[0].x, espelhada.vertices[0].x)
+        assertEquals(original.faces[0].a, espelhada.faces[0].a)
+        assertEquals(original.faces[0].c, espelhada.faces[0].b)
+        assertEquals(original.faces[0].b, espelhada.faces[0].c)
+    }
+
+    @Test fun combinarMalhasDeslocaIndicesDaSegundaMalha() {
+        val cubo = FabricaMalhas3D.criarCubo()
+        val combinado = OperacoesMalha3D.combinarMalhas(cubo, cubo)
+        assertEquals(cubo.vertices.size * 2, combinado.vertices.size)
+        assertEquals(cubo.faces.size * 2, combinado.faces.size)
+        assertEquals(cubo.faces.last().c + cubo.vertices.size, combinado.faces.last().c)
+    }
+
+    @Test fun limpezaRemoveFacesDegeneradasSemApagarFacesValidas() {
+        val malha = Malha3D(
+            nome = "Teste",
+            vertices = listOf(
+                Vertice3D(0f, 0f, 0f),
+                Vertice3D(1f, 0f, 0f),
+                Vertice3D(0f, 1f, 0f),
+                Vertice3D(2f, 0f, 0f)
+            ),
+            faces = listOf(Face3D(0, 1, 2), Face3D(0, 1, 3), Face3D(0, 0, 2))
+        )
+        val limpa = OperacoesMalha3D.removerFacesDegeneradas(malha)
+        assertEquals(1, limpa.faces.size)
+        assertEquals(Face3D(0, 1, 2), limpa.faces.single())
+    }
+
+    @Test fun malhaGeradaContinuaValidaDepoisDeDeslocar() {
+        val cubo = FabricaMalhas3D.criarCubo()
+        val movido = OperacoesMalha3D.deslocarMalha(cubo, 4f, -2f, 8f)
+        assertTrue(OperacoesMalha3D.validarMalha(movido).isEmpty())
+    }
+}
