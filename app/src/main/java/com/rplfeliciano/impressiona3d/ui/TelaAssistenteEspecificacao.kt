@@ -153,7 +153,7 @@ fun TelaAssistenteEspecificacao(
             if(statusIA.isNotBlank())Text(statusIA,color=ApoioEsp,fontSize=11.sp)
             Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
                 OutlinedButton(onClick={if(etapa>0)etapa-- else iniciado=false},modifier=Modifier.weight(1f)){Text("Anterior")}
-                Button(onClick={avancar,enabled=!pergunta.obrigatoria || !respostas[pergunta.id].isNullOrBlank(),modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=CianoEsp)){Text(if(etapa==perguntas.lastIndex)"Analisar respostas" else "Próxima",color=FundoEsp)}
+                Button(onClick={avancar()},enabled=!pergunta.obrigatoria || !respostas[pergunta.id].isNullOrBlank(),modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=CianoEsp)){Text(if(etapa==perguntas.lastIndex)"Analisar respostas" else "Próxima",color=FundoEsp)}
             }
         }else{
             Card(colors=CardDefaults.cardColors(containerColor=CartaoEsp),shape=RoundedCornerShape(20.dp)){
