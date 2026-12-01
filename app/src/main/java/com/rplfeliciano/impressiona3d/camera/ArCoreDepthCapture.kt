@@ -60,10 +60,15 @@ class ArCoreDepthCapture(private val context: Context) {
             session.close()
             throw UnsupportedOperationException("Este aparelho não oferece suporte à API Depth do ARCore.")
         }
-        val config = session.config
-        config.depthMode = Config.DepthMode.AUTOMATIC
-        session.configure(config)
-        return session
+        return try {
+            val config = Config(session)
+            config.depthMode = Config.DepthMode.AUTOMATIC
+            session.configure(config)
+            session
+        } catch (erro: Exception) {
+            session.close()
+            throw erro
+        }
     }
 
     /**
