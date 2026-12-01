@@ -137,24 +137,36 @@ class WorkerReconstrucao:
             if signal.is_set():
                 return
             input_dir = self._prepare_input(job, workspace)
-            self.storage.set_state(job_id, "processing", "Fotografias verificadas; iniciando COLMAP", 25)
+            self.storage.transition_job(
+                job_id, "processing", "processing", "Fotografias verificadas; iniciando COLMAP", 25
+            )
             output_dir = workspace / "output"
             result = self.runner.executar(
                 input_dir, output_dir, self.modo, cancel_event=signal
             )
             if signal.is_set():
                 return
-            self.storage.set_state(job_id, "processing", "Validando artefatos da reconstrução", 90)
+            if not self.storage.transition_job(
+                job_id, "processing", "processing", "Validando artefatos da reconstrução", 90
+            ):
+                return
             self._write_result(job_id, output_dir, result)
             if signal.is_set():
                 (self.storage.job_dir(job_id) / "result.zip").unlink(missing_ok=True)
                 return
-            self.storage.set_state(job_id, "completed", "Nuvem de pontos e metadados prontos; malha imprimível ainda não gerada", 100)
+            completed = self.storage.transition_job(
+                job_id, "processing", "completed",
+                "Nuvem de pontos e metadados prontos; malha imprimível ainda não gerada", 100
+            )
+            if not completed:
+                (self.storage.job_dir(job_id) / "result.zip").unlink(missing_ok=True)
         except Exception as exc:
             current = self.storage.get_job(job_id)
-            if current and current["state"] != "canceled":
+            if current and current["state"] == "processing":
                 message = str(exc).replace("\n", " ")[:500] or "Falha sem detalhes"
-                self.storage.set_state(job_id, "failed", message, current["progress"])
+                self.storage.transition_job(
+                    job_id, "processing", "failed", message, current["progress"]
+                )
         finally:
             shutil.rmtree(workspace, ignore_errors=True)
 
