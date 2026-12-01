@@ -53,8 +53,8 @@ object MotorEspecificacao {
         return Triple((numeros.getOrNull(0)?.times(fator)?:300f).coerceIn(10f,1000f),(numeros.getOrNull(1)?.times(fator)?:80f).coerceIn(10f,1000f),(numeros.getOrNull(2)?.times(fator)?:12f).coerceIn(2f,500f))
     }
 
-    fun criarProjeto(nome:String,descricao:String,respostas:Map<String,String>):Projeto3D{
-        val (w,h,d)=dimensoesMm(respostas["dimensoes"].orEmpty())
+    fun criarProjeto(nome:String,descricao:String,respostas:Map<String,String>,unidadePadrao:String="mm"):Projeto3D{
+        val (w,h,d)=dimensoesMm(respostas["dimensoes"].orEmpty(),unidadePadrao)
         val qtd=respostas["quantidade"]?.toIntOrNull()?.coerceIn(1,30)?:1
         val passo=w/(qtd+1)
         val base=Peca3D(nome="Placa traseira (rascunho)",tipo="Cubo",largura=w,profundidade=d,altura=h)
