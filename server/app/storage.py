@@ -103,6 +103,35 @@ class Storage:
     def received_chunks(self, job_id: str, chunk_count: int) -> list[int]:
         return [i for i in range(chunk_count) if self.chunk_path(job_id, i).is_file()]
 
+    def claim_job(self, job_id: str) -> bool:
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            cursor = db.execute(
+                "UPDATE jobs SET state='processing', message='Reconstrução iniciada', progress=10, updated_at=? "
+                "WHERE id=? AND state='queued'",
+                (self.now(), job_id),
+            )
+            return cursor.rowcount == 1
+
+    def claim_next_job(self) -> dict | None:
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute(
+                "SELECT id FROM jobs WHERE state='queued' ORDER BY created_at LIMIT 1"
+            ).fetchone()
+            if not row:
+                return None
+            job_id = row["id"]
+            cursor = db.execute(
+                "UPDATE jobs SET state='processing', message='Reconstrução iniciada', progress=10, updated_at=? "
+                "WHERE id=? AND state='queued'",
+                (self.now(), job_id),
+            )
+            if cursor.rowcount != 1:
+                return None
+            claimed = db.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
+            return dict(claimed) if claimed else None
+
     def set_state(self, job_id: str, state: str, message: str, progress: int | None = None):
         with self._connect() as db:
             if progress is None:
