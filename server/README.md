@@ -26,7 +26,7 @@ Verificação local:
 curl http://127.0.0.1:8000/health
 ```
 
-O serviço `worker` processa tarefas esparsas em CPU. Não há publicação de imagem, túnel, domínio ou porta pública nesta fase.
+O serviço `worker` processa tarefas esparsas em CPU. Os limites padrão são 4 CPUs e 8 GiB de RAM para o worker, e 1 CPU/1 GiB para a API. Ajuste `IMPRESSIONA_WORKER_CPUS` e `IMPRESSIONA_WORKER_MEMORY` conforme o computador. Não há publicação de imagem, túnel, domínio ou porta pública nesta fase.
 
 ## Modo denso: CUDA opcional
 
