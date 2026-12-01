@@ -84,7 +84,7 @@ fun TelaAssistenteEspecificacao(onVoltar:()->Unit,onConfirmar:(Projeto3D)->Unit,
                     Text("A prévia 3D é um rascunho volumétrico simplificado. Encaixes, resistência, fixação e dimensões estimadas precisam ser revisados antes de imprimir ou instalar.",color=Color(0xFFFFC078),fontSize=12.sp,lineHeight=17.sp)
                 }
             }
-            Button(onClick={onConfirmar(MotorEspecificacao.criarProjeto(nome,descricao,respostas.toMap()))},modifier=Modifier.fillMaxWidth().height(54.dp),colors=ButtonDefaults.buttonColors(containerColor=CianoEsp)){Text("Confirmar ficha e abrir rascunho 3D",color=FundoEsp,fontWeight=FontWeight.Bold)}
+            Button(onClick={onConfirmar(MotorEspecificacao.criarProjeto(nome,descricao,respostas.toMap(),unidadePadrao))},modifier=Modifier.fillMaxWidth().height(54.dp),colors=ButtonDefaults.buttonColors(containerColor=CianoEsp)){Text("Confirmar ficha e abrir rascunho 3D",color=FundoEsp,fontWeight=FontWeight.Bold)}
             OutlinedButton(onClick={revisao=false;etapa=perguntas.lastIndex},modifier=Modifier.fillMaxWidth()){Text("Voltar e corrigir respostas")}
         }
     }
