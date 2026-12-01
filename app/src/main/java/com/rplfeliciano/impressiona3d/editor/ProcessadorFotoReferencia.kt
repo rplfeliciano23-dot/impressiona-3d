@@ -3,6 +3,9 @@ package com.rplfeliciano.impressiona3d.editor
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.graphics.Matrix as GraphicsMatrix
+import androidx.core.content.FileProvider
+import java.io.File
+import java.io.FileOutputStream
 import android.media.ExifInterface
 import android.net.Uri
 
@@ -52,3 +55,29 @@ fun decodificarFotoParaRelevo(contexto: Context, uri: Uri): android.graphics.Bit
     }
 }
 
+
+
+/** Importa uma foto para o armazenamento privado, já reduzida e orientada. Executar em Dispatchers.IO. */
+fun importarFotoReferencia(contexto: Context, uri: Uri): String {
+    val bitmap = decodificarFotoParaRelevo(contexto, uri)
+    try {
+        val pasta = File(contexto.filesDir, "referencias").apply {
+            if (!exists() && !mkdirs()) error("Não foi possível preparar a pasta de fotos.")
+        }
+        val arquivo = File.createTempFile("referencia_importada_", ".jpg", pasta)
+        try {
+            FileOutputStream(arquivo).use { saida ->
+                if (!bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, saida)) {
+                    error("Não foi possível salvar a foto otimizada.")
+                }
+                saida.flush()
+            }
+            return FileProvider.getUriForFile(contexto, "${contexto.packageName}.fileprovider", arquivo).toString()
+        } catch (falha: Throwable) {
+            arquivo.delete()
+            throw falha
+        }
+    } finally {
+        if (!bitmap.isRecycled) bitmap.recycle()
+    }
+}
