@@ -73,7 +73,7 @@ class WorkerReconstrucao:
             target.unlink(missing_ok=True)
             raise ValueError(f"Formato de imagem não reconhecido: {pure.name}")
 
-    def _prepare_input(self, job: dict, workspace: Path) -> Path:
+    def _prepare_input(self, job: dict, workspace: Path, cancel_signal=None) -> Path:
         package = self.storage.job_dir(job["id"]) / "capture.zip"
         input_dir = workspace / "input"
         images_dir = input_dir / "images"
@@ -88,6 +88,8 @@ class WorkerReconstrucao:
             if not isinstance(photos, list) or not 3 <= len(photos) <= 60:
                 raise ValueError("Manifesto deve conter de 3 a 60 fotografias.")
             for photo in photos:
+                if cancel_signal and cancel_signal.is_set():
+                    raise RuntimeError("Reconstrução cancelada durante a preparação das imagens.")
                 name = photo["name"]
                 target = images_dir / PurePosixPath(name).name
                 self._copy_verified(archive, name, target, photo["sha256"])
@@ -135,7 +137,7 @@ class WorkerReconstrucao:
         try:
             if signal.is_set():
                 return
-            input_dir = self._prepare_input(job, workspace)
+            input_dir = self._prepare_input(job, workspace, signal)
             self.storage.transition_job(
                 job_id, "processing", "processing", "Fotografias verificadas; iniciando COLMAP", 25
             )
