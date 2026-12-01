@@ -3,7 +3,6 @@ package com.rplfeliciano.impressiona3d.data
 import android.content.Context
 import com.rplfeliciano.impressiona3d.models.DadosMalha3D
 import com.rplfeliciano.impressiona3d.models.Peca3D
-import com.rplfeliciano.impressiona3d.models.MetadadosFotoReferencia
 import com.rplfeliciano.impressiona3d.models.Projeto3D
 import org.json.JSONArray
 import org.json.JSONObject
