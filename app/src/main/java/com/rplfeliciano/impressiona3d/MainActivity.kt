@@ -34,6 +34,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.rplfeliciano.impressiona3d.camera.AnguloReferencia
+import com.rplfeliciano.impressiona3d.camera.CameraXCapturaGuiada
 import com.rplfeliciano.impressiona3d.editor.AssistenteImpressaoDialog
 import com.rplfeliciano.impressiona3d.editor.decodificarFotoParaRelevo
 import com.rplfeliciano.impressiona3d.editor.importarFotoReferencia
@@ -42,6 +46,8 @@ import com.rplfeliciano.impressiona3d.editor.ControladorEscultura
 import com.rplfeliciano.impressiona3d.editor.TipoPincelEscultura
 import com.rplfeliciano.impressiona3d.models.FabricaMalhasEscultura
 import com.rplfeliciano.impressiona3d.models.GeradorRelevoFoto
+import com.rplfeliciano.impressiona3d.models.ConversorSilhuetaFoto
+import com.rplfeliciano.impressiona3d.models.ReconstrutorCascaVisual
 import com.rplfeliciano.impressiona3d.models.DadosMalha3D
 import com.rplfeliciano.impressiona3d.models.Peca3D
 import com.rplfeliciano.impressiona3d.models.Projeto3D
@@ -52,6 +58,8 @@ import com.rplfeliciano.impressiona3d.rendering.VisualizadorEscultura3D
 import com.rplfeliciano.impressiona3d.ui.AberturaImpressiona3D
 import com.rplfeliciano.impressiona3d.ui.TelaInicial
 import com.rplfeliciano.impressiona3d.ui.TelaEscultura
+import com.rplfeliciano.impressiona3d.ui.TelaModelagemConversacional
+import com.rplfeliciano.impressiona3d.ui.TelaConfiguracoes
 import com.rplfeliciano.impressiona3d.ui.MiniaturaFotoReferencia
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -258,27 +266,46 @@ fun TelaCriacao(
     }
     var erro by remember { mutableStateOf<String?>(null) }
     var importandoFotos by remember { mutableStateOf(false) }
+    var cameraIntegradaAberta by remember { mutableStateOf(false) }
     val escopo = rememberCoroutineScope()
     var uriFotoCapturada by remember { mutableStateOf<Uri?>(null) }
+    var arquivoFotoCapturada by remember { mutableStateOf<File?>(null) }
     val tirarFoto = rememberLauncherForActivityResult(
         ActivityResultContracts.TakePicture()
     ) { sucesso ->
         val uri = uriFotoCapturada
-        if (sucesso && uri != null) {
-            if (fotosReferencia.size < 20) {
-                if (uri.toString() !in fotosReferencia) {
-                    fotosReferencia.add(uri.toString())
-                }
-                fotoReferenciaUri = fotosReferencia.firstOrNull()
-                erro = null
-            } else {
-                contexto.contentResolver.delete(uri, null, null)
-                erro = "Limite de 20 fotos por projeto para manter o consumo de memória seguro."
-            }
-        } else if (uri != null) {
-            contexto.contentResolver.delete(uri, null, null)
-        }
+        val arquivo = arquivoFotoCapturada
         uriFotoCapturada = null
+        arquivoFotoCapturada = null
+
+        if (sucesso && uri != null && arquivo != null) {
+            if (fotosReferencia.size >= 20) {
+                arquivo.delete()
+                erro = "Limite de 20 fotos por projeto para manter o consumo de memória seguro."
+            } else {
+                importandoFotos = true
+                erro = "Preparando e otimizando a foto capturada..."
+                escopo.launch {
+                    val resultado = runCatching {
+                        withContext(Dispatchers.IO) {
+                            importarFotoReferencia(contexto, uri)
+                        }
+                    }
+                    resultado.onSuccess { uriLocal ->
+                        if (uriLocal !in fotosReferencia) fotosReferencia.add(uriLocal)
+                        fotoReferenciaUri = fotosReferencia.firstOrNull()
+                        erro = "Foto capturada, otimizada e adicionada ao projeto."
+                    }.onFailure { falha ->
+                        erro = "Não foi possível preparar a foto: ${falha.message ?: "tente novamente"}"
+                    }
+                    arquivo.delete()
+                    importandoFotos = false
+                }
+            }
+        } else {
+            arquivo?.delete()
+            if (!sucesso) erro = "Captura cancelada."
+        }
     }
 
     fun abrirCamera() {
@@ -289,11 +316,13 @@ fun TelaCriacao(
         runCatching {
             val pasta = File(contexto.filesDir, "referencias").apply { mkdirs() }
             val arquivo = File.createTempFile("foto_referencia_", ".jpg", pasta)
-            FileProvider.getUriForFile(
+            val uri = FileProvider.getUriForFile(
                 contexto,
                 "${contexto.packageName}.fileprovider",
                 arquivo
             )
+            arquivoFotoCapturada = arquivo
+            uri
         }.onSuccess { uri ->
             uriFotoCapturada = uri
             tirarFoto.launch(uri)
@@ -356,7 +385,20 @@ fun TelaCriacao(
     }
 
     var gerandoRelevo by remember { mutableStateOf(false) }
+    var uriVistaFrontal by remember { mutableStateOf<String?>(null) }
+    var uriVistaLateral by remember { mutableStateOf<String?>(null) }
+    var uriVistaSuperior by remember { mutableStateOf<String?>(null) }
+    var menuFrente by remember { mutableStateOf(false) }
+    var menuLateral by remember { mutableStateOf(false) }
+    var menuSuperior by remember { mutableStateOf(false) }
+    var reconstruindoFotos by remember { mutableStateOf(false) }
+    var larguraReconstrucao by remember { mutableStateOf("80") }
+    var profundidadeReconstrucao by remember { mutableStateOf("80") }
+    var alturaReconstrucao by remember { mutableStateOf("80") }
     var processandoFundoUri by remember { mutableStateOf<String?>(null) }
+    val fotosSegmentadas = fotosReferencia.filter { uri ->
+        uri.contains("objeto_sem_fundo_")
+    }
     var filtroPecas by remember { mutableStateOf("") }
     var alinhamentoAlvoId by remember(projetoInicial?.id) {
         mutableStateOf(pecas.firstOrNull { it.id != selecionadaId }?.id)
@@ -368,6 +410,39 @@ fun TelaCriacao(
     fun atualizarPeca(nova: Peca3D) {
         val indice = pecas.indexOfFirst { it.id == nova.id }
         if (indice >= 0) pecas[indice] = nova
+    }
+
+    if (cameraIntegradaAberta) {
+        Dialog(
+            onDismissRequest = { cameraIntegradaAberta = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            CameraXCapturaGuiada(
+                onFechar = { cameraIntegradaAberta = false },
+                onFotoCapturada = { uri, angulo ->
+                    if (fotosReferencia.size >= 20) {
+                        erro = "Limite de 20 fotos por projeto atingido."
+                    } else {
+                        importandoFotos = true
+                        erro = "Importando foto do ângulo ${angulo.titulo.lowercase()}..."
+                        escopo.launch {
+                            val resultado = runCatching {
+                                withContext(Dispatchers.IO) { importarFotoReferencia(contexto, uri) }
+                            }
+                            resultado.onSuccess { uriLocal ->
+                                if (uriLocal !in fotosReferencia) fotosReferencia.add(uriLocal)
+                                fotoReferenciaUri = fotosReferencia.firstOrNull()
+                                erro = "Foto do ângulo ${angulo.titulo.lowercase()} adicionada ao projeto."
+                            }.onFailure { falha ->
+                                erro = "Não foi possível importar a captura: ${falha.message ?: "tente novamente"}"
+                            }
+                            importandoFotos = false
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxSize()
+            )
+        }
     }
 
     Column(
@@ -429,7 +504,7 @@ fun TelaCriacao(
                     lineHeight = 17.sp
                 )
                 Button(
-                    onClick = { abrirCamera() },
+                    onClick = { cameraIntegradaAberta = true },
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = Destaque)
                 ) {
@@ -546,6 +621,9 @@ fun TelaCriacao(
                             }
                             TextButton(onClick = {
                                 fotosReferencia.remove(uri)
+                                if (uriVistaFrontal == uri) uriVistaFrontal = null
+                                if (uriVistaLateral == uri) uriVistaLateral = null
+                                if (uriVistaSuperior == uri) uriVistaSuperior = null
                                 fotoReferenciaUri = fotosReferencia.firstOrNull()
                             }) {
                                 Text("Remover", color = Laranja)
@@ -553,6 +631,157 @@ fun TelaCriacao(
                         }
                     }
                 }
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = Cartao)
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
+                        Text(
+                            "RECONSTRUÇÃO 3D POR TRÊS VISTAS",
+                            color = Destaque,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.1.sp
+                        )
+                        Text(
+                            "Escolha três fotos do mesmo objeto. Antes, use Remover fundo em cada uma. Alinhe o objeto no centro e fotografe frente, lateral e parte superior.",
+                            color = Secundario,
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp
+                        )
+                        Text("Somente fotos com fundo removido aparecem nesta lista.", color = Secundario, fontSize = 11.sp)
+                        if (fotosSegmentadas.isEmpty()) {
+                            Text("Ainda não há fotos prontas. Use Remover fundo nas imagens acima.", color = Laranja, fontSize = 12.sp)
+                        }
+                        Box {
+                            OutlinedButton(onClick = { menuFrente = true }, modifier = Modifier.fillMaxWidth()) {
+                                Text("Frente: ${uriVistaFrontal?.let { "Imagem ${fotosSegmentadas.indexOf(it) + 1}" } ?: "Selecionar foto"}")
+                            }
+                            DropdownMenu(expanded = menuFrente, onDismissRequest = { menuFrente = false }) {
+                                fotosSegmentadas.forEachIndexed { indice, uri ->
+                                    DropdownMenuItem(
+                                        text = { Text("Imagem ${indice + 1}") },
+                                        onClick = { uriVistaFrontal = uri; menuFrente = false }
+                                    )
+                                }
+                            }
+                        }
+                        Box {
+                            OutlinedButton(onClick = { menuLateral = true }, modifier = Modifier.fillMaxWidth()) {
+                                Text("Lateral: ${uriVistaLateral?.let { "Imagem ${fotosSegmentadas.indexOf(it) + 1}" } ?: "Selecionar foto"}")
+                            }
+                            DropdownMenu(expanded = menuLateral, onDismissRequest = { menuLateral = false }) {
+                                fotosSegmentadas.forEachIndexed { indice, uri ->
+                                    DropdownMenuItem(
+                                        text = { Text("Imagem ${indice + 1}") },
+                                        onClick = { uriVistaLateral = uri; menuLateral = false }
+                                    )
+                                }
+                            }
+                        }
+                        Box {
+                            OutlinedButton(onClick = { menuSuperior = true }, modifier = Modifier.fillMaxWidth()) {
+                                Text("Superior: ${uriVistaSuperior?.let { "Imagem ${fotosSegmentadas.indexOf(it) + 1}" } ?: "Selecionar foto"}")
+                            }
+                            DropdownMenu(expanded = menuSuperior, onDismissRequest = { menuSuperior = false }) {
+                                fotosSegmentadas.forEachIndexed { indice, uri ->
+                                    DropdownMenuItem(
+                                        text = { Text("Imagem ${indice + 1}") },
+                                        onClick = { uriVistaSuperior = uri; menuSuperior = false }
+                                    )
+                                }
+                            }
+                        }
+                        Text("Dimensões finais (mm)", color = Texto, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Campo("Largura X", larguraReconstrucao) { larguraReconstrucao = it }
+                        Campo("Profundidade Y", profundidadeReconstrucao) { profundidadeReconstrucao = it }
+                        Campo("Altura Z", alturaReconstrucao) { alturaReconstrucao = it }
+                        Button(
+                            onClick = {
+                                val frente = uriVistaFrontal
+                                val lateral = uriVistaLateral
+                                val superior = uriVistaSuperior
+                                if (frente == null || lateral == null || superior == null) {
+                                    erro = "Selecione uma imagem para cada uma das três vistas."
+                                } else if (setOf(frente, lateral, superior).size != 3) {
+                                    erro = "Escolha três fotografias diferentes do mesmo objeto."
+                                } else if (pecas.size >= 100) {
+                                    erro = "O projeto atingiu o limite de 100 peças."
+                                } else if (!reconstruindoFotos) {
+                                    val larguraMm = larguraReconstrucao.replace(",", ".").toFloatOrNull()
+                                    val profundidadeMm = profundidadeReconstrucao.replace(",", ".").toFloatOrNull()
+                                    val alturaMm = alturaReconstrucao.replace(",", ".").toFloatOrNull()
+                                    if (larguraMm == null || profundidadeMm == null || alturaMm == null ||
+                                        larguraMm <= 0f || profundidadeMm <= 0f || alturaMm <= 0f) {
+                                        erro = "Informe largura, profundidade e altura válidas, maiores que zero."
+                                        return@Button
+                                    }
+                                    val nomeModelo = "Modelo reconstruído ${pecas.size + 1}"
+                                    reconstruindoFotos = true
+                                    erro = "Reconstruindo o volume a partir das três silhuetas..."
+                                    escopo.launch {
+                                        val resultado = runCatching {
+                                            withContext(Dispatchers.IO) {
+                                                fun carregarSilhueta(uri: String): com.rplfeliciano.impressiona3d.models.SilhuetaBinaria {
+                                                    val bitmap = decodificarFotoParaRelevo(contexto, Uri.parse(uri))
+                                                    return try {
+                                                        ConversorSilhuetaFoto.criar(bitmap, resolucao = 48)
+                                                    } finally {
+                                                        if (!bitmap.isRecycled) bitmap.recycle()
+                                                    }
+                                                }
+                                                val silhuetaFrente = carregarSilhueta(frente)
+                                                val silhuetaLateral = carregarSilhueta(lateral)
+                                                val silhuetaSuperior = carregarSilhueta(superior)
+                                                ReconstrutorCascaVisual.reconstruir(
+                                                    frente = silhuetaFrente,
+                                                    lateral = silhuetaLateral,
+                                                    superior = silhuetaSuperior,
+                                                    resolucao = 48
+                                                ).paraPeca3D(
+                                                    nome = nomeModelo,
+                                                    larguraMm = larguraMm,
+                                                    profundidadeMm = profundidadeMm,
+                                                    alturaMm = alturaMm
+                                                )
+                                            }
+                                        }
+                                        resultado.onSuccess { peca ->
+                                            pecas.add(peca)
+                                            selecionadaId = peca.id
+                                            erro = "Modelo volumétrico criado. Confira proporções e malha antes de imprimir."
+                                        }.onFailure { falha ->
+                                            erro = "Não foi possível reconstruir: ${falha.message ?: "verifique as fotos e o fundo transparente"}"
+                                        }
+                                        reconstruindoFotos = false
+                                    }
+                                }
+                            },
+                            enabled = !reconstruindoFotos && fotosReferencia.size >= 3 && pecas.size < 100,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = Destaque)
+                        ) {
+                            if (reconstruindoFotos) {
+                                CircularProgressIndicator(Modifier.size(18.dp), color = Fundo, strokeWidth = 2.dp)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Reconstruindo...", color = Fundo)
+                            } else {
+                                Text("Gerar modelo 3D pelas três vistas", color = Fundo, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Text(
+                            "Protótipo: gera um volume aproximado por silhuetas. Não é fotogrametria completa e exige fotos alinhadas com fundo removido.",
+                            color = Secundario,
+                            fontSize = 11.sp,
+                            lineHeight = 15.sp
+                        )
+                    }
+                }
+
                 if (fotosReferencia.isNotEmpty()) {
                     Button(
                         onClick = {
@@ -1547,6 +1776,12 @@ fun TelaCriacoes(
 @Composable
 private fun TelaPrincipal() {
     val contexto = LocalContext.current
+    val preferencias = remember(contexto) {
+        contexto.getSharedPreferences("impressiona_preferencias", Context.MODE_PRIVATE)
+    }
+    var unidadeMedida by remember {
+        mutableStateOf(preferencias.getString("unidade_medida", "mm") ?: "mm")
+    }
 
     var tela by remember { mutableStateOf("inicio") }
     var retornoCriacao by remember { mutableStateOf("inicio") }
@@ -1584,7 +1819,7 @@ private fun TelaPrincipal() {
             }
 
             "visualizacao" -> tela = retornoVisualizacao
-            "modelos", "criacoes" -> tela = "inicio"
+            "modelos", "criacoes", "modelagemTexto", "configuracoes" -> tela = "inicio"
             "escultura" -> tela = if (projetoEscultura != null) {
                 "visualizacao"
             } else {
@@ -1598,7 +1833,68 @@ private fun TelaPrincipal() {
         voltar()
     }
 
-    Surface(Modifier.fillMaxSize(), color = Fundo) {
+    Scaffold(
+        containerColor = Fundo,
+        bottomBar = {
+            if (tela in setOf("inicio", "modelos", "criacoes", "configuracoes")) {
+                NavigationBar(containerColor = Cartao, contentColor = Texto) {
+                    NavigationBarItem(
+                        selected = tela == "inicio",
+                        onClick = { tela = "inicio" },
+                        icon = { Text("⌂", fontSize = 21.sp) },
+                        label = { Text("Início", fontSize = 10.sp) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Destaque,
+                            selectedTextColor = Destaque,
+                            indicatorColor = Destaque.copy(alpha = 0.13f),
+                            unselectedIconColor = Secundario,
+                            unselectedTextColor = Secundario
+                        )
+                    )
+                    NavigationBarItem(
+                        selected = tela == "modelos",
+                        onClick = { tela = "modelos" },
+                        icon = { Text("◇", fontSize = 20.sp) },
+                        label = { Text("Modelos", fontSize = 10.sp) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Destaque,
+                            selectedTextColor = Destaque,
+                            indicatorColor = Destaque.copy(alpha = 0.13f),
+                            unselectedIconColor = Secundario,
+                            unselectedTextColor = Secundario
+                        )
+                    )
+                    NavigationBarItem(
+                        selected = tela == "criacoes",
+                        onClick = { tela = "criacoes" },
+                        icon = { Text("▤", fontSize = 20.sp) },
+                        label = { Text("Projetos", fontSize = 10.sp) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Destaque,
+                            selectedTextColor = Destaque,
+                            indicatorColor = Destaque.copy(alpha = 0.13f),
+                            unselectedIconColor = Secundario,
+                            unselectedTextColor = Secundario
+                        )
+                    )
+                    NavigationBarItem(
+                        selected = tela == "configuracoes",
+                        onClick = { tela = "configuracoes" },
+                        icon = { Text("⚙", fontSize = 19.sp) },
+                        label = { Text("Ajustes", fontSize = 10.sp) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Destaque,
+                            selectedTextColor = Destaque,
+                            indicatorColor = Destaque.copy(alpha = 0.13f),
+                            unselectedIconColor = Secundario,
+                            unselectedTextColor = Secundario
+                        )
+                    )
+                }
+            }
+        }
+    ) { preenchimento ->
+        Surface(Modifier.fillMaxSize().padding(preenchimento), color = Fundo) {
         when (tela) {
             "inicio" -> TelaInicial(
                 onNovoProjeto = {
@@ -1613,11 +1909,34 @@ private fun TelaPrincipal() {
                 onCriacoes = {
                     tela = "criacoes"
                 },
+                onModelagemPorTexto = {
+                    tela = "modelagemTexto"
+                },
                 onEscultura = {
                     projetoEscultura = null
                     pecaEsculturaId = null
                     tela = "escultura"
                 }
+            )
+
+            "modelagemTexto" -> TelaModelagemConversacional(
+                onVoltar = voltar,
+                unidadePadrao = unidadeMedida,
+                onAbrirEditor = { projeto ->
+                    projetoEdicao = projeto
+                    tipoInicial = null
+                    retornoCriacao = "modelagemTexto"
+                    tela = "criacao"
+                }
+            )
+
+            "configuracoes" -> TelaConfiguracoes(
+                unidadeMedida = unidadeMedida,
+                onUnidadeChange = { novaUnidade ->
+                    unidadeMedida = novaUnidade
+                    preferencias.edit().putString("unidade_medida", novaUnidade).apply()
+                },
+                onVoltar = voltar
             )
 
             "escultura" -> TelaEscultura(
@@ -1698,6 +2017,7 @@ private fun TelaPrincipal() {
                 { tela = "criacao" },
                 { tela = "modelos" },
                 { tela = "criacoes" },
+                { tela = "modelagemTexto" },
                 { tela = "escultura" }
             )
 
@@ -1731,6 +2051,7 @@ private fun TelaPrincipal() {
                     }
                 }
             )
+        }
         }
     }
 }
