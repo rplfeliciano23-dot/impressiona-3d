@@ -59,6 +59,7 @@ import com.rplfeliciano.impressiona3d.ui.AberturaImpressiona3D
 import com.rplfeliciano.impressiona3d.ui.TelaInicial
 import com.rplfeliciano.impressiona3d.ui.TelaEscultura
 import com.rplfeliciano.impressiona3d.ui.TelaModelagemConversacional
+import com.rplfeliciano.impressiona3d.ui.TelaConfiguracoes
 import com.rplfeliciano.impressiona3d.ui.MiniaturaFotoReferencia
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -1775,6 +1776,12 @@ fun TelaCriacoes(
 @Composable
 private fun TelaPrincipal() {
     val contexto = LocalContext.current
+    val preferencias = remember(contexto) {
+        contexto.getSharedPreferences("impressiona_preferencias", Context.MODE_PRIVATE)
+    }
+    var unidadeMedida by remember {
+        mutableStateOf(preferencias.getString("unidade_medida", "mm") ?: "mm")
+    }
 
     var tela by remember { mutableStateOf("inicio") }
     var retornoCriacao by remember { mutableStateOf("inicio") }
@@ -1812,7 +1819,7 @@ private fun TelaPrincipal() {
             }
 
             "visualizacao" -> tela = retornoVisualizacao
-            "modelos", "criacoes", "modelagemTexto" -> tela = "inicio"
+            "modelos", "criacoes", "modelagemTexto", "configuracoes" -> tela = "inicio"
             "escultura" -> tela = if (projetoEscultura != null) {
                 "visualizacao"
             } else {
@@ -1826,7 +1833,68 @@ private fun TelaPrincipal() {
         voltar()
     }
 
-    Surface(Modifier.fillMaxSize(), color = Fundo) {
+    Scaffold(
+        containerColor = Fundo,
+        bottomBar = {
+            if (tela in setOf("inicio", "modelos", "criacoes", "configuracoes")) {
+                NavigationBar(containerColor = Cartao, contentColor = Texto) {
+                    NavigationBarItem(
+                        selected = tela == "inicio",
+                        onClick = { tela = "inicio" },
+                        icon = { Text("⌂", fontSize = 21.sp) },
+                        label = { Text("Início", fontSize = 10.sp) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Destaque,
+                            selectedTextColor = Destaque,
+                            indicatorColor = Destaque.copy(alpha = 0.13f),
+                            unselectedIconColor = Secundario,
+                            unselectedTextColor = Secundario
+                        )
+                    )
+                    NavigationBarItem(
+                        selected = tela == "modelos",
+                        onClick = { tela = "modelos" },
+                        icon = { Text("◇", fontSize = 20.sp) },
+                        label = { Text("Modelos", fontSize = 10.sp) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Destaque,
+                            selectedTextColor = Destaque,
+                            indicatorColor = Destaque.copy(alpha = 0.13f),
+                            unselectedIconColor = Secundario,
+                            unselectedTextColor = Secundario
+                        )
+                    )
+                    NavigationBarItem(
+                        selected = tela == "criacoes",
+                        onClick = { tela = "criacoes" },
+                        icon = { Text("▤", fontSize = 20.sp) },
+                        label = { Text("Projetos", fontSize = 10.sp) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Destaque,
+                            selectedTextColor = Destaque,
+                            indicatorColor = Destaque.copy(alpha = 0.13f),
+                            unselectedIconColor = Secundario,
+                            unselectedTextColor = Secundario
+                        )
+                    )
+                    NavigationBarItem(
+                        selected = tela == "configuracoes",
+                        onClick = { tela = "configuracoes" },
+                        icon = { Text("⚙", fontSize = 19.sp) },
+                        label = { Text("Ajustes", fontSize = 10.sp) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Destaque,
+                            selectedTextColor = Destaque,
+                            indicatorColor = Destaque.copy(alpha = 0.13f),
+                            unselectedIconColor = Secundario,
+                            unselectedTextColor = Secundario
+                        )
+                    )
+                }
+            }
+        }
+    ) { preenchimento ->
+        Surface(Modifier.fillMaxSize().padding(preenchimento), color = Fundo) {
         when (tela) {
             "inicio" -> TelaInicial(
                 onNovoProjeto = {
@@ -1853,12 +1921,22 @@ private fun TelaPrincipal() {
 
             "modelagemTexto" -> TelaModelagemConversacional(
                 onVoltar = voltar,
+                unidadePadrao = unidadeMedida,
                 onAbrirEditor = { projeto ->
                     projetoEdicao = projeto
                     tipoInicial = null
                     retornoCriacao = "modelagemTexto"
                     tela = "criacao"
                 }
+            )
+
+            "configuracoes" -> TelaConfiguracoes(
+                unidadeMedida = unidadeMedida,
+                onUnidadeChange = { novaUnidade ->
+                    unidadeMedida = novaUnidade
+                    preferencias.edit().putString("unidade_medida", novaUnidade).apply()
+                },
+                onVoltar = voltar
             )
 
             "escultura" -> TelaEscultura(
@@ -1973,6 +2051,7 @@ private fun TelaPrincipal() {
                     }
                 }
             )
+        }
         }
     }
 }
