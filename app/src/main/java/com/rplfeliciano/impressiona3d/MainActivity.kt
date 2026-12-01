@@ -3,7 +3,6 @@ package com.rplfeliciano.impressiona3d
 
 import android.content.Context
 import android.net.Uri
-import android.widget.ImageView
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.opengl.Matrix
@@ -49,6 +48,7 @@ import com.rplfeliciano.impressiona3d.rendering.VisualizadorEscultura3D
 import com.rplfeliciano.impressiona3d.ui.AberturaImpressiona3D
 import com.rplfeliciano.impressiona3d.ui.TelaInicial
 import com.rplfeliciano.impressiona3d.ui.TelaEscultura
+import com.rplfeliciano.impressiona3d.ui.MiniaturaFotoReferencia
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.Locale
@@ -255,7 +255,12 @@ fun TelaCriacao(
     val seletorFotos = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
+        val limiteFotos = 20
         uris.forEach { uri ->
+            if (fotosReferencia.size >= limiteFotos) {
+                erro = "Limite de 20 fotos por projeto para manter o consumo de memória seguro."
+                return@forEach
+            }
             runCatching {
                 contexto.contentResolver.takePersistableUriPermission(
                     uri,
@@ -382,16 +387,9 @@ fun TelaCriacao(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            AndroidView(
-                                factory = { contextoImagem ->
-                                    ImageView(contextoImagem).apply {
-                                        scaleType = ImageView.ScaleType.CENTER_CROP
-                                        contentDescription = "Foto de referência ${indice + 1}"
-                                    }
-                                },
-                                update = { imagem ->
-                                    runCatching { imagem.setImageURI(Uri.parse(uri)) }
-                                },
+                            MiniaturaFotoReferencia(
+                                uri = uri,
+                                descricao = "Foto de referência ${indice + 1}",
                                 modifier = Modifier.size(58.dp)
                             )
                             Text(
