@@ -77,8 +77,9 @@ class ArCoreDepthCapture(private val context: Context) {
      */
     fun capturarNuvem(frame: Frame, passoAmostragem: Int = 3, confiancaMinima: Int = 160): CapturaNuvemProfundidade {
         val depthImage = frame.acquireRawDepthImage16Bits()
-        val confidenceImage = frame.acquireRawDepthConfidenceImage()
+        var confidenceImage: Image? = null
         try {
+            confidenceImage = frame.acquireRawDepthConfidenceImage()
             val depthPixels = lerProfundidade(depthImage)
             val confidencePixels = lerConfianca(confidenceImage, depthImage.width, depthImage.height)
             val intrinsics = frame.camera.imageIntrinsics
@@ -106,7 +107,7 @@ class ArCoreDepthCapture(private val context: Context) {
                 quantidadePontos = pontosCamera.size / 3
             )
         } finally {
-            confidenceImage.close()
+            confidenceImage?.close()
             depthImage.close()
         }
     }
