@@ -20,7 +20,7 @@ private data class VerticeImportado(val x: Float, val y: Float, val z: Float)
 private data class ChaveVertice(val x: Int, val y: Int, val z: Int)
 private data class MalhaImportada(
     val vertices: List<VerticeImportado>,
-    val triangulos: List<Int>
+    val indices: List<Int>
 )
 
 fun importarModelo3D(entrada: InputStream, nomeArquivo: String): Projeto3D {
