@@ -1,6 +1,9 @@
 package com.rplfeliciano.impressiona3d.ui
 
 import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.activity.compose.BackHandler
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 
@@ -34,6 +37,15 @@ private val CartaoEscultura = Color(0xFF1C2938)
 private val DestaqueEscultura = Color(0xFF36D6E8)
 private val TextoEscultura = Color(0xFFF5F5FA)
 private val SecundarioEscultura = Color(0xFFA7ADBD)
+
+private fun encontrarActivity(contexto: Context): Activity? {
+    var atual: Context? = contexto
+    while (atual is ContextWrapper) {
+        if (atual is Activity) return atual
+        atual = atual.baseContext
+    }
+    return atual as? Activity
+}
 
 @Composable
 private fun BotaoVoltarEscultura(acao: () -> Unit) {
@@ -102,7 +114,9 @@ fun TelaEscultura(
     var telaCheia by remember { mutableStateOf(false) }
     val contexto = LocalContext.current
     val viewAtual = LocalView.current
-    val janela = (contexto as? Activity)?.window
+    val janela = encontrarActivity(contexto)?.window
+
+    BackHandler(enabled = telaCheia) { telaCheia = false }
 
     DisposableEffect(telaCheia, janela, viewAtual) {
         val barras = janela?.let { WindowCompat.getInsetsController(it, viewAtual) }
