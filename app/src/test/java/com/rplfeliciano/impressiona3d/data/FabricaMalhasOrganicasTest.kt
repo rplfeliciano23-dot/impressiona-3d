@@ -16,7 +16,7 @@ class FabricaMalhasOrganicasTest {
         assertTrue(malha.indices.isNotEmpty())
         assertEquals(0, malha.indices.size % 3)
         assertTrue(malha.validar())
-        assertTrue(malha.indices.all { it in malha.vertices.indices.step(3).map { indice -> indice / 3 } })
+        assertTrue(malha.indices.all { it in 0 until malha.vertices.size / 3 })
     }
 
     @Test
