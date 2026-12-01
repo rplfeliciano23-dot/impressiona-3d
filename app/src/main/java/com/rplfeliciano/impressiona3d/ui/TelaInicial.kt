@@ -27,7 +27,8 @@ fun TelaInicial(
     onNovoProjeto: () -> Unit,
     onModelos: () -> Unit,
     onCriacoes: () -> Unit,
-    onEscultura: () -> Unit
+    onEscultura: () -> Unit,
+    onBiblioteca: () -> Unit
 ) {
     Column(
         Modifier.fillMaxSize()
@@ -158,6 +159,28 @@ fun TelaInicial(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Ferramenta("◇", "Modelos básicos", Modifier.weight(1f), onModelos)
             Ferramenta("▦", "Minhas criações", Modifier.weight(1f), onCriacoes)
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onBiblioteca),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF17364A))
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(17.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(13.dp)
+            ) {
+                Box(
+                    Modifier.size(48.dp).background(DestaqueHome.copy(alpha = 0.13f), RoundedCornerShape(15.dp)),
+                    contentAlignment = Alignment.Center
+                ) { Text("▦", color = DestaqueHome, fontSize = 25.sp) }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("Biblioteca 3D", color = TextoHome, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("Modelos prontos e todas as suas criações em um só lugar.", color = SecundarioHome, fontSize = 11.sp, lineHeight = 16.sp)
+                }
+                Text("›", color = DestaqueHome, fontSize = 28.sp)
+            }
         }
 
         Card(
