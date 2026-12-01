@@ -57,7 +57,8 @@ class AssistenteImpressaoTest {
             projeto, PerfilImpressao.padrao, "PLA", 0.4f, 0.2f, 20, "Geral"
         )
         assertEquals(10f, resultado.larguraMm, 0.01f)
-        assertEquals(40f, resultado.profundidadeMm, 0.01f)
+        assertEquals(10f, resultado.profundidadeMm, 0.01f)
+        assertEquals(40f, resultado.alturaMm, 0.01f)
     }
 
     @Test
