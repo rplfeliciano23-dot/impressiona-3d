@@ -63,7 +63,7 @@ object InterpretadorDescricao3D {
             "altura" to 2
         )
         for ((nomes, indice) in eixos) {
-            val regex = """(?:$nomes)\s*(?:para|de|em|=)?\s*$numero\s*$unidade""".toRegex(RegexOption.IGNORE_CASE)
+            val regex = """(?:$nomes)\s*(?:para|de|=)?\s*$numero\s*$unidade""".toRegex(RegexOption.IGNORE_CASE)
             val encontrado = regex.find(texto)
             if (encontrado != null) {
                 val valor = converterMm(encontrado.groupValues[1], encontrado.groupValues.getOrNull(2).orEmpty())
