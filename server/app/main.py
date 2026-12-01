@@ -110,7 +110,8 @@ def create_app(storage: Storage | None = None) -> FastAPI:
         if payload.package_sha256 != job["package_sha256"]:
             raise HTTPException(422, "Hash final informado não corresponde ao pacote.")
         package = validate_uploaded_package(store, job)
-        store.set_state(job_id, "queued", "Pacote recebido e validado", 0)
+        if not store.transition_job(job_id, "uploading", "queued", "Pacote recebido e validado", 0):
+            raise HTTPException(409, "A tarefa foi cancelada ou mudou de estado durante a validação.")
         return {"jobId": job_id, "state": "queued", "packageBytes": package.stat().st_size}
 
     @app.get("/api/v1/jobs/{job_id}", response_model=JobStatus, response_model_by_alias=True)
