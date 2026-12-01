@@ -16,7 +16,10 @@ enum class TipoPincelEscultura {
     EMPURRAR,
     SUAVIZAR,
     PUXAR,
-    ARGILA
+    ARGILA,
+    ACHATAR,
+    PINCAR,
+    SULCO
 }
 
 /**
@@ -111,13 +114,29 @@ object FerramentasEscultura {
 
             TipoPincelEscultura.ARGILA -> {
                 alterou = aplicarArgila(
-                    malha,
-                    ponto,
-                    impacto.normal,
-                    raio,
-                    raioQuadrado,
-                    intensidade,
-                    configuracao.suavidade
+                    malha, ponto, impacto.normal, raio,
+                    raioQuadrado, intensidade, configuracao.suavidade
+                )
+            }
+
+            TipoPincelEscultura.ACHATAR -> {
+                alterou = aplicarAchatar(
+                    malha, ponto, impacto.normal, raio,
+                    raioQuadrado, intensidade, configuracao.suavidade
+                )
+            }
+
+            TipoPincelEscultura.PINCAR -> {
+                alterou = aplicarPinchar(
+                    malha, ponto, raio, raioQuadrado,
+                    intensidade, configuracao.suavidade, false
+                )
+            }
+
+            TipoPincelEscultura.SULCO -> {
+                alterou = aplicarPinchar(
+                    malha, ponto, raio, raioQuadrado,
+                    intensidade, configuracao.suavidade, true
                 )
             }
         }
