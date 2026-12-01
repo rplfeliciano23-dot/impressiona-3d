@@ -394,6 +394,9 @@ fun TelaCriacao(
     var profundidadeReconstrucao by remember { mutableStateOf("80") }
     var alturaReconstrucao by remember { mutableStateOf("80") }
     var processandoFundoUri by remember { mutableStateOf<String?>(null) }
+    val fotosSegmentadas = fotosReferencia.filter { uri ->
+        Uri.parse(uri).lastPathSegment?.substringAfterLast('/')?.startsWith("objeto_sem_fundo_") == true
+    }
     var filtroPecas by remember { mutableStateOf("") }
     var alinhamentoAlvoId by remember(projetoInicial?.id) {
         mutableStateOf(pecas.firstOrNull { it.id != selecionadaId }?.id)
@@ -616,6 +619,9 @@ fun TelaCriacao(
                             }
                             TextButton(onClick = {
                                 fotosReferencia.remove(uri)
+                                if (uriVistaFrontal == uri) uriVistaFrontal = null
+                                if (uriVistaLateral == uri) uriVistaLateral = null
+                                if (uriVistaSuperior == uri) uriVistaSuperior = null
                                 fotoReferenciaUri = fotosReferencia.firstOrNull()
                             }) {
                                 Text("Remover", color = Laranja)
@@ -645,12 +651,16 @@ fun TelaCriacao(
                             fontSize = 12.sp,
                             lineHeight = 17.sp
                         )
+                        Text("Somente fotos com fundo removido aparecem nesta lista.", color = Secundario, fontSize = 11.sp)
+                        if (fotosSegmentadas.isEmpty()) {
+                            Text("Ainda não há fotos prontas. Use Remover fundo nas imagens acima.", color = Laranja, fontSize = 12.sp)
+                        }
                         Box {
                             OutlinedButton(onClick = { menuFrente = true }, modifier = Modifier.fillMaxWidth()) {
-                                Text("Frente: ${uriVistaFrontal?.let { "Imagem ${fotosReferencia.indexOf(it) + 1}" } ?: "Selecionar foto"}")
+                                Text("Frente: ${uriVistaFrontal?.let { "Imagem ${fotosSegmentadas.indexOf(it) + 1}" } ?: "Selecionar foto"}")
                             }
                             DropdownMenu(expanded = menuFrente, onDismissRequest = { menuFrente = false }) {
-                                fotosReferencia.forEachIndexed { indice, uri ->
+                                fotosSegmentadas.forEachIndexed { indice, uri ->
                                     DropdownMenuItem(
                                         text = { Text("Imagem ${indice + 1}") },
                                         onClick = { uriVistaFrontal = uri; menuFrente = false }
@@ -660,10 +670,10 @@ fun TelaCriacao(
                         }
                         Box {
                             OutlinedButton(onClick = { menuLateral = true }, modifier = Modifier.fillMaxWidth()) {
-                                Text("Lateral: ${uriVistaLateral?.let { "Imagem ${fotosReferencia.indexOf(it) + 1}" } ?: "Selecionar foto"}")
+                                Text("Lateral: ${uriVistaLateral?.let { "Imagem ${fotosSegmentadas.indexOf(it) + 1}" } ?: "Selecionar foto"}")
                             }
                             DropdownMenu(expanded = menuLateral, onDismissRequest = { menuLateral = false }) {
-                                fotosReferencia.forEachIndexed { indice, uri ->
+                                fotosSegmentadas.forEachIndexed { indice, uri ->
                                     DropdownMenuItem(
                                         text = { Text("Imagem ${indice + 1}") },
                                         onClick = { uriVistaLateral = uri; menuLateral = false }
@@ -673,10 +683,10 @@ fun TelaCriacao(
                         }
                         Box {
                             OutlinedButton(onClick = { menuSuperior = true }, modifier = Modifier.fillMaxWidth()) {
-                                Text("Superior: ${uriVistaSuperior?.let { "Imagem ${fotosReferencia.indexOf(it) + 1}" } ?: "Selecionar foto"}")
+                                Text("Superior: ${uriVistaSuperior?.let { "Imagem ${fotosSegmentadas.indexOf(it) + 1}" } ?: "Selecionar foto"}")
                             }
                             DropdownMenu(expanded = menuSuperior, onDismissRequest = { menuSuperior = false }) {
-                                fotosReferencia.forEachIndexed { indice, uri ->
+                                fotosSegmentadas.forEachIndexed { indice, uri ->
                                     DropdownMenuItem(
                                         text = { Text("Imagem ${indice + 1}") },
                                         onClick = { uriVistaSuperior = uri; menuSuperior = false }
