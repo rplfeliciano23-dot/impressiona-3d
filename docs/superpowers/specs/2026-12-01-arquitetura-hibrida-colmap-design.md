@@ -98,6 +98,14 @@ Parâmetros iniciais do protótipo:
 - diretórios temporários isolados por tarefa;
 - exclusão automática configurável, com padrão de 24 horas após conclusão ou falha.
 
+Contrato dos corpos:
+- POST /jobs recebe projectId, schemaVersion, packageName, packageSizeBytes, packageSha256, chunkCount e manifesto.
+- POST /jobs responde jobId, uploadToken, chunkSizeBytes e receivedChunks.
+- PUT /jobs/{jobId}/chunks/{index} recebe bytes binários e os cabeçalhos X-Chunk-SHA256 e Content-Length.
+- POST /jobs/{jobId}/complete recebe packageSha256.
+- GET /jobs/{jobId} responde state, progressPercent, message e updatedAt.
+- GET /jobs/{jobId}/result responde application/zip com manifesto de artefatos e hashes.
+
 Os limites serão centralizados em configuração e poderão ser ajustados após medições reais.
 
 ## 7. Segurança e privacidade
