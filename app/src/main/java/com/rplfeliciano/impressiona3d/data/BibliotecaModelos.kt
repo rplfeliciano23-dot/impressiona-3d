@@ -36,8 +36,11 @@ fun modelosProntosBiblioteca(): List<ModeloBiblioteca> = listOf(
     modelo("vaso-decorativo", "Vaso decorativo", "Decoração", "Corpo cilíndrico de referência para personalização.", "♧",
         peca("Corpo", "Cilindro", 80f, 80f, 110f)
     ),
-    modelo("vaso-organico-ondulado", "Vaso orgânico ondulado", "Decoração", "Superfície curva com bojo, gargalo e ondulação suave. Malha personalizada editável e exportável.", "❋",
-        pecaMalha("Corpo orgânico", 82f, 82f, 112f, FabricaMalhasOrganicas.criarVasoOndulado())
+    modelo("escultura-organica-ondulada", "Escultura orgânica ondulada", "Decoração", "Peça escultórica sólida com bojo, gargalo e ondulação suave. Malha personalizada editável e exportável.", "❋",
+        pecaMalha("Corpo escultórico", 82f, 82f, 112f, FabricaMalhasOrganicas.criarVasoOndulado())
+    ),
+    modelo("vaso-organico-oco", "Vaso orgânico oco", "Decoração", "Vaso com cavidade aberta, parede lateral e fundo com espessura configurável. Malha personalizada pronta para fatiamento.", "🏺",
+        pecaMalha("Vaso oco", 82f, 82f, 112f, FabricaMalhasOrganicas.criarVasoOco())
     ),
     modelo("base-redonda", "Base redonda", "Peças técnicas", "Plataforma circular para protótipos e suportes.", "◉",
         peca("Base", "Cilindro", 90f, 90f, 8f)
