@@ -3,7 +3,7 @@ package com.rplfeliciano.impressiona3d
 
 import android.content.Context
 import android.graphics.BitmapFactory
-import android.graphics.Matrix
+import android.graphics.Matrix as GraphicsMatrix
 import android.media.ExifInterface
 import android.net.Uri
 import android.widget.ImageView
@@ -1647,7 +1647,7 @@ private fun decodificarFotoParaRelevo(contexto: Context, uri: Uri): android.grap
     }
     if (graus == 0f) return bitmap
 
-    val matriz = Matrix().apply { postRotate(graus) }
+    val matriz = GraphicsMatrix().apply { postRotate(graus) }
     return android.graphics.Bitmap.createBitmap(
         bitmap, 0, 0, bitmap.width, bitmap.height, matriz, true
     ).also { orientada ->
