@@ -10,7 +10,7 @@ class BibliotecaModelosTest {
     @Test
     fun catalogoTemModelosComIdentificadoresUnicos() {
         val modelos = modelosProntosBiblioteca()
-        assertTrue(modelos.size >= 20)
+        assertTrue(modelos.size >= 26)
         assertEquals(modelos.size, modelos.map { it.id }.toSet().size)
     }
 
