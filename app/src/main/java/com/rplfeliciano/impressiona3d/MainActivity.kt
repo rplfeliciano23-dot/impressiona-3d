@@ -58,8 +58,6 @@ import javax.microedition.khronos.opengles.GL10
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
-import org.json.JSONArray
-import org.json.JSONObject
 
 private val Fundo = Color(0xFF101722)
 private val Cartao = Color(0xFF1C2938)
