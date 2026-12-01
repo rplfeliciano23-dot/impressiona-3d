@@ -187,7 +187,12 @@ class WorkerReconstrucao:
         return True
 
     def run_forever(self, poll_seconds: float = 2.0) -> None:
+        last_cleanup = 0.0
         while True:
+            now = time.monotonic()
+            if now - last_cleanup >= 60:
+                self.storage.purge_expired()
+                last_cleanup = now
             if not self.run_pending_once():
                 time.sleep(poll_seconds)
 
