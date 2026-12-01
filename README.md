@@ -43,8 +43,9 @@ As imagens atualmente são referências visuais. **Ela ainda não é convertida 
 ## Estrutura principal
 
 - `app/src/main/java/com/rplfeliciano/impressiona3d/`: telas e fluxo principal do aplicativo.
-- `editor/`: operações e histórico de edição/escultura.
-- `models/`: estruturas de dados e geração de malhas.
+- `editor/`: operações, assistente de impressão e histórico de edição/escultura.
+- `data/`: persistência local e serialização dos projetos.
+- `models/`: estruturas de dados, validação e geração de malhas/relevos.
 - `rendering/`: visualização e renderização OpenGL ES.
 
 A separação por responsabilidade será ampliada gradualmente para reduzir a concentração de código na Activity principal.
