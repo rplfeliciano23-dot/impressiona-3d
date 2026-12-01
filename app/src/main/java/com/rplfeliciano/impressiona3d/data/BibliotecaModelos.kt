@@ -36,6 +36,9 @@ fun modelosProntosBiblioteca(): List<ModeloBiblioteca> = listOf(
     modelo("vaso-decorativo", "Vaso decorativo", "Decoração", "Corpo cilíndrico de referência para personalização.", "♧",
         peca("Corpo", "Cilindro", 80f, 80f, 110f)
     ),
+    modelo("vaso-organico-ondulado", "Vaso orgânico ondulado", "Decoração", "Superfície curva com bojo, gargalo e ondulação suave. Malha personalizada editável e exportável.", "❋",
+        pecaMalha("Corpo orgânico", 82f, 82f, 112f, FabricaMalhasOrganicas.criarVasoOndulado())
+    ),
     modelo("base-redonda", "Base redonda", "Peças técnicas", "Plataforma circular para protótipos e suportes.", "◉",
         peca("Base", "Cilindro", 90f, 90f, 8f)
     ),
@@ -199,4 +202,19 @@ private fun peca(
     rotacaoX = rotacaoX,
     rotacaoY = rotacaoY,
     rotacaoZ = rotacaoZ
+)
+
+private fun pecaMalha(
+    nome: String,
+    largura: Float,
+    profundidade: Float,
+    altura: Float,
+    malha: com.rplfeliciano.impressiona3d.models.DadosMalha3D
+) = Peca3D(
+    nome = nome,
+    tipo = "Malha personalizada",
+    largura = largura,
+    profundidade = profundidade,
+    altura = altura,
+    malhaPersonalizada = malha
 )
