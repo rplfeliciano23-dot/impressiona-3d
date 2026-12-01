@@ -60,7 +60,7 @@ Limitações confirmadas: não há fatiador integrado; não há cálculo confiá
 
 ## Biblioteca de modelagens adicionada
 
-- Criada biblioteca offline com 20 modelos paramétricos iniciais: suporte de celular, porta-canetas, caixa organizadora, vaso decorativo, base redonda, calço nivelador, organizador de cabos, pé para móvel, torre modular, bloco de fixação, pedestal decorativo e puxador.
+- Criada biblioteca offline com 26 modelos paramétricos iniciais: suporte de celular, porta-canetas, caixa organizadora, vaso decorativo, base redonda, calço nivelador, organizador de cabos, pé para móvel, torre modular, bloco de fixação, pedestal decorativo e puxador.
 - Os modelos abrem no editor como projetos editáveis, com peças separadas e dimensões em milímetros.
 - Criada aba de biblioteca pessoal para mostrar projetos e esculturas salvos pelo usuário.
 - A inclusão automática de novas criações começa ativada por padrão e pode ser ligada/desligada na própria biblioteca.
@@ -102,7 +102,7 @@ Limitações confirmadas: não há fatiador integrado; não há cálculo confiá
 
 ## Evolução da biblioteca e importação (01/12/2026)
 
-- Catálogo ampliado de 12 para 20 modelos paramétricos offline, incluindo robô de mesa, pinguim, foguete, castelo miniatura, cadeira miniatura, luminária, suporte para headset e organizador de ferramentas.
+- Catálogo ampliado de 12 para 26 modelos paramétricos offline, incluindo robô de mesa, pinguim, foguete, castelo miniatura, cadeira miniatura, luminária, suporte para headset e organizador de ferramentas, gancho de parede, calço de dobradiça, batente de porta, guia de cabos, pé nivelador e tampa protetora.
 - Adicionada ação de importação na Biblioteca 3D pelo seletor de documentos do Android.
 - Criado `importacao/ImportadorModelos3D.kt`: leitura de STL ASCII/binário, OBJ com índices positivos/negativos e triangulação em leque, e 3MF ZIP com malha direta de um único objeto.
 - Unidades 3MF reconhecidas são convertidas para milímetros. Arquivos passam por limites iniciais de tamanho (50 MB) e triângulos (250 mil), além de validação de índices, coordenadas finitas e triângulos não degenerados.
