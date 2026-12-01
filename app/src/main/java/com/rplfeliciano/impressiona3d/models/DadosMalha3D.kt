@@ -110,9 +110,9 @@ data class DadosMalha3D(
             it.ocorrencias == 2 && it.orientacao != 0
         }
         return buildList {
-            if (abertas > 0) add("$abertas aresta(s) abertas: a superfície pode não estar fechada.")
-            if (naoManifold > 0) add("$naoManifold aresta(s) compartilhadas por mais de dois triângulos.")
-            if (orientacaoInconsistente > 0) add("$orientacaoInconsistente aresta(s) possuem orientação inconsistente entre faces.")
+            if (abertas > 0) add(if (abertas == 1) "1 aresta aberta: a superfície pode não estar fechada." else "$abertas arestas abertas: a superfície pode não estar fechada.")
+            if (naoManifold > 0) add(if (naoManifold == 1) "1 aresta compartilhada por mais de dois triângulos." else "$naoManifold arestas compartilhadas por mais de dois triângulos.")
+            if (orientacaoInconsistente > 0) add(if (orientacaoInconsistente == 1) "1 aresta possui orientação inconsistente entre faces." else "$orientacaoInconsistente arestas possuem orientação inconsistente entre faces.")
             if (isEmpty()) add("A incidência das arestas é compatível com uma superfície fechada e orientada. Isso não substitui a validação do fatiador.")
         }
     }
