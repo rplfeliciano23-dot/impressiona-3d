@@ -17,7 +17,8 @@ Reunir em um único aplicativo ferramentas para criar peças técnicas paramétr
 - Alinhamento geométrico entre peças usando dimensões nominais.
 - Ferramentas de escultura com histórico de desfazer/refazer.
 - Salvamento local de projetos.
-- Exportação STL da montagem.
+- Exportação STL e OBJ da montagem completa.
+- Testes unitários para validação estrutural e geométrica básica de malhas triangulares.
 - Importação de múltiplas fotos de referência por projeto, com remoção individual e persistência das permissões de leitura.
 - Splash screen nativa, ícone próprio e navegação de retorno do Android.
 
@@ -32,7 +33,7 @@ As imagens atualmente são referências visuais. **Ela ainda não é convertida 
 - Geração de malha 3D por IA a partir de texto e imagens: requer integração com um modelo/serviço compatível e configuração de credenciais.
 - Remoção de fundo das fotos: ainda não integrada.
 - Assistente de impressão ainda não se conecta a perfis oficiais de fabricantes nem a um fatiador. A análise de dimensões usa caixas delimitadoras nominais e não detecta colisões complexas, suportes, ilhas, malhas abertas ou folgas reais.
-- Assistente inicial de impressão com perfis de volume padrão/grande ou dimensões personalizadas, seleção de material, bico, camada, preenchimento e objetivo da peça. Analisa a caixa delimitadora considerando a rotação nominal das peças e apresenta recomendações preliminares.
+- Assistente inicial de impressão com perfis de volume padrão/grande ou dimensões personalizadas, seleção de material, bico, camada, preenchimento e objetivo da peça. Analisa a caixa delimitadora considerando a rotação nominal das peças, apresenta recomendações preliminares e salva as preferências localmente.
 - Estimativas precisas de tempo e material: dependem de integração com um fatiador. O aplicativo não deve apresentar estimativas geométricas simplificadas como resultado de fatiamento.
 - Diagnóstico avançado de malha: precisa incluir verificações topológicas e testes com modelos reais.
 - Testes finais em aparelhos físicos e validação em diferentes impressoras ainda são necessários.
@@ -56,7 +57,7 @@ Para compilar localmente:
 gradle assembleDebug
 ```
 
-O workflow `.github/workflows/android.yml` executa a compilação e publica o APK de depuração como artefato `Impressiona-3D-APK` quando o build termina com sucesso.
+O workflow `.github/workflows/android.yml` executa os testes unitários, compila e publica o APK de depuração como artefato `Impressiona-3D-APK` quando o build termina com sucesso.
 
 ## Estado do projeto
 
