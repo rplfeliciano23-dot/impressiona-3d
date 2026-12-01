@@ -23,5 +23,7 @@ class InterpretadorDescricao3DTest {
         val editado = InterpretadorDescricao3D.processar("aumente a altura para 12 mm", criado.pecas, peca.id)
         assertEquals(12f, editado.pecas.single().altura)
         assertTrue(editado.alterouModelo)
+        val incremento = InterpretadorDescricao3D.processar("aumente a largura em 5 mm", editado.pecas, peca.id)
+        assertEquals(85f, incremento.pecas.single().largura)
     }
 }
