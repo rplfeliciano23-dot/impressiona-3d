@@ -37,7 +37,7 @@
 ## File Structure
 
 ### Android
-- Create: app/src/main/java/com/rplfeliciano/impressiona3d/models/MetadadosFotoReferencia.kt — metadados opcionais de ângulo por foto.\n- Modify: app/src/main/java/com/rplfeliciano/impressiona3d/models/Projeto3D.kt — novo campo opcional metadadosFotosReferencia, default vazio.\n- Modify: app/src/main/java/com/rplfeliciano/impressiona3d/data/RepositorioProjetos.kt — persistência retrocompatível dos metadados.\n- Create: app/src/main/java/com/rplfeliciano/impressiona3d/reconstrucao/ImagemCapturaManifesto.kt — metadados serializáveis de cada foto.
+- Create: app/src/main/java/com/rplfeliciano/impressiona3d/models/MetadadosFotoReferencia.kt — metadados opcionais de ângulo por foto.\n- Modify: app/src/main/java/com/rplfeliciano/impressiona3d/models/Projeto3D.kt — novo campo opcional metadadosFotosReferencia, default vazio.\n- Modify: app/src/main/java/com/rplfeliciano/impressiona3d/data/RepositorioProjetos.kt — persistência retrocompatível dos metadados.\n- Create: app/src/main/java/com/rplfeliciano/impressiona3d/data/CodecMetadadosFotoReferencia.kt — conversão JSON testável sem Context.\n- Create: app/src/main/java/com/rplfeliciano/impressiona3d/reconstrucao/ImagemCapturaManifesto.kt — metadados serializáveis de cada foto.
 - Create: app/src/main/java/com/rplfeliciano/impressiona3d/reconstrucao/ManifestoPacoteCaptura.kt — manifesto versionado e limites.
 - Create: app/src/main/java/com/rplfeliciano/impressiona3d/reconstrucao/ValidadorPacoteCaptura.kt — validação pura do manifesto e das imagens.
 - Create: app/src/main/java/com/rplfeliciano/impressiona3d/reconstrucao/CriadorPacoteCaptura.kt — cópia segura, hashes e ZIP sem carregar todo o pacote na memória.
@@ -75,9 +75,9 @@
 - O manifesto usa schemaVersion = 1; cada foto registra nome interno, SHA-256, dimensões, bytes, timestamp, id/ângulos guiados opcionais e métricas de qualidade opcionais.
 - Ângulos guiados são metadados de orientação, nunca poses reais de câmera.
 
-- [ ] **Step 1: Write failing tests** para MetadadosFotoReferencia e round-trip do campo no repositório; projeto JSON legado sem a chave continua carregando; manifesto válido com 3 fotos; rejeição de 2 ou menos fotos; rejeição de mais de 60; versão não suportada; nome duplicado/perigoso; dimensões/bytes inválidos; hash malformado; identificadores duplicados.
+- [ ] **Step 1: Write failing tests** para MetadadosFotoReferencia e round-trip do codec JSON; projeto JSON legado sem a chave resulta em lista vazia; manifesto válido com 3 fotos; rejeição de 2 ou menos fotos; rejeição de mais de 60; versão não suportada; nome duplicado/perigoso; dimensões/bytes inválidos; hash malformado; identificadores duplicados.
 - [ ] **Step 2: Run tests to verify RED.** Run: gradle testDebugUnitTest --tests '*ValidadorPacoteCapturaTest'. Expected: falha porque os tipos e validador ainda não existem.
-- [ ] **Step 3: Implement** o modelo opcional e sua persistência retrocompatível; adicionar org.json:json:20260814 apenas em testImplementation para testar round-trip do JSON no JVM; implementar os três arquivos Kotlin com validação pura, limites centralizados e mensagens determinísticas.
+- [ ] **Step 3: Implement** MetadadosFotoReferencia, CodecMetadadosFotoReferencia e a persistência retrocompatível em Projeto3D/RepositorioProjetos; adicionar org.json:json:20260814 apenas em testImplementation para testar round-trip do codec no JVM; implementar manifesto e validador com validação pura, limites centralizados e mensagens determinísticas.
 - [ ] **Step 4: Run tests to verify GREEN.** Run: gradle testDebugUnitTest --tests '*ValidadorPacoteCapturaTest'. Expected: todos os casos do validador passam.
 - [ ] **Step 5: Run Android suite.** Run: gradle testDebugUnitTest. Expected: testes existentes e novos passam.
 - [ ] **Step 6: Commit** feat(reconstrucao): define manifesto versionado de captura.
