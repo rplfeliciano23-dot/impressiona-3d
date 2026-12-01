@@ -7,7 +7,6 @@ import shutil
 import time
 import zipfile
 from pathlib import Path, PurePosixPath
-from threading import Event
 from typing import Protocol
 
 from .colmap_runner import ColmapRunner
@@ -201,6 +200,7 @@ def main() -> None:
     data_dir = Path(os.environ.get("IMPRESSIONA_DATA_DIR", "./data"))
     mode = os.environ.get("IMPRESSIONA_COLMAP_MODE", "sparse").lower()
     storage = Storage(Settings(data_dir=data_dir))
+    storage.requeue_interrupted_jobs()
     worker = WorkerReconstrucao(storage, ColmapRunner(), modo=mode)
     worker.run_forever()
 
