@@ -37,7 +37,11 @@
 ## File Structure
 
 ### Android
-- Create: app/src/main/java/com/rplfeliciano/impressiona3d/models/MetadadosFotoReferencia.kt — metadados opcionais de ângulo por foto.\n- Modify: app/src/main/java/com/rplfeliciano/impressiona3d/models/Projeto3D.kt — novo campo opcional metadadosFotosReferencia, default vazio.\n- Modify: app/src/main/java/com/rplfeliciano/impressiona3d/data/RepositorioProjetos.kt — persistência retrocompatível dos metadados.\n- Create: app/src/main/java/com/rplfeliciano/impressiona3d/data/CodecMetadadosFotoReferencia.kt — conversão JSON testável sem Context.\n- Create: app/src/main/java/com/rplfeliciano/impressiona3d/reconstrucao/ImagemCapturaManifesto.kt — metadados serializáveis de cada foto.
+- Create: app/src/main/java/com/rplfeliciano/impressiona3d/models/MetadadosFotoReferencia.kt — metadados opcionais de ângulo por foto.
+- Modify: app/src/main/java/com/rplfeliciano/impressiona3d/models/Projeto3D.kt — novo campo opcional metadadosFotosReferencia, default vazio.
+- Modify: app/src/main/java/com/rplfeliciano/impressiona3d/data/RepositorioProjetos.kt — persistência retrocompatível dos metadados.
+- Create: app/src/main/java/com/rplfeliciano/impressiona3d/data/CodecMetadadosFotoReferencia.kt — conversão JSON testável sem Context.
+- Create: app/src/main/java/com/rplfeliciano/impressiona3d/reconstrucao/ImagemCapturaManifesto.kt — metadados serializáveis de cada foto.
 - Create: app/src/main/java/com/rplfeliciano/impressiona3d/reconstrucao/ManifestoPacoteCaptura.kt — manifesto versionado e limites.
 - Create: app/src/main/java/com/rplfeliciano/impressiona3d/reconstrucao/ValidadorPacoteCaptura.kt — validação pura do manifesto e das imagens.
 - Create: app/src/main/java/com/rplfeliciano/impressiona3d/reconstrucao/CriadorPacoteCaptura.kt — cópia segura, hashes e ZIP sem carregar todo o pacote na memória.
@@ -56,7 +60,9 @@
 - Create: server/app/jobs.py — fila, transições, cancelamento e retenção.
 - Create: server/app/colmap_runner.py — invocação do COLMAP sem shell interpolado.
 - Create: server/app/worker.py — execução isolada e limites do processo.
-- Create: server/tests/test_configuration.py — validação de configuração segura.\n- Create: server/tests/ — testes de contrato, upload, segurança e worker.\n- Create: server/uv.lock — resolução exata das dependências Python.
+- Create: server/tests/test_configuration.py — validação de configuração segura.
+- Create: server/tests/ — testes de contrato, upload, segurança e worker.
+- Create: server/uv.lock — resolução exata das dependências Python.
 - Create: server/Dockerfile, server/compose.yaml, server/.dockerignore — protótipo auto-hospedável, com versão COLMAP fixada.
 - Create: .github/workflows/reconstruction-server.yml — testes Python isolados.
 
@@ -65,13 +71,23 @@
 ### Task 1: Definir e validar o manifesto de captura
 
 **Files:**
+- Create: app/src/main/java/com/rplfeliciano/impressiona3d/models/MetadadosFotoReferencia.kt
+- Modify: app/src/main/java/com/rplfeliciano/impressiona3d/models/Projeto3D.kt
+- Modify: app/src/main/java/com/rplfeliciano/impressiona3d/data/RepositorioProjetos.kt
+- Create: app/src/main/java/com/rplfeliciano/impressiona3d/data/CodecMetadadosFotoReferencia.kt
+- Test: app/src/test/java/com/rplfeliciano/impressiona3d/models/MetadadosFotoReferenciaTest.kt
+- Test: app/src/test/java/com/rplfeliciano/impressiona3d/data/CodecMetadadosFotoReferenciaTest.kt
+- Modify: app/build.gradle.kts — adicionar org.json:json:20260814 somente em testImplementation.
 - Create: app/src/main/java/com/rplfeliciano/impressiona3d/reconstrucao/ImagemCapturaManifesto.kt
 - Create: app/src/main/java/com/rplfeliciano/impressiona3d/reconstrucao/ManifestoPacoteCaptura.kt
 - Create: app/src/main/java/com/rplfeliciano/impressiona3d/reconstrucao/ValidadorPacoteCaptura.kt
 - Test: app/src/test/java/com/rplfeliciano/impressiona3d/reconstrucao/ValidadorPacoteCapturaTest.kt
 
 **Interfaces:**
-- Produces: ImagemCapturaManifesto, ManifestoPacoteCaptura, ResultadoValidacaoPacote e ValidadorPacoteCaptura.validar(manifesto, arquivos): ResultadoValidacaoPacote.
+- Produces: MetadadosFotoReferencia(uri: String, posicaoCapturaId: String?, azimuteGraus: Int?, elevacaoGraus: Int?, capturadaEmEpochMs: Long?). Projeto3D recebe metadadosFotosReferencia: List<MetadadosFotoReferencia> = emptyList().
+- Modifies: RepositorioProjetos salva/carrega o campo por CodecMetadadosFotoReferencia; projetos antigos sem a chave carregam lista vazia e mantêm fotosReferenciaUris inalterado.
+- Produces: CodecMetadadosFotoReferencia.serializar(lista): JSONArray e desserializar(array: JSONArray?): List<MetadadosFotoReferencia>.
+- Produces: ImagemCapturaManifesto, ManifestoPacoteCaptura, ResultadoValidacaoPacote e ValidadorPacoteCaptura.validar(manifesto: ManifestoPacoteCaptura, arquivosPorNome: Map<String, File>): ResultadoValidacaoPacote.
 - O manifesto usa schemaVersion = 1; cada foto registra nome interno, SHA-256, dimensões, bytes, timestamp, id/ângulos guiados opcionais e métricas de qualidade opcionais.
 - Ângulos guiados são metadados de orientação, nunca poses reais de câmera.
 
@@ -153,7 +169,8 @@
 - Create: server/compose.yaml
 - Create: server/.dockerignore
 - Create: .github/workflows/reconstruction-server.yml
-- Create: server/README.md\n- Test: server/tests/test_configuration.py
+- Create: server/README.md
+- Test: server/tests/test_configuration.py
 
 **Interfaces:**
 - Produces: serviço HTTP local na porta configurável, volume persistente temporário e limites configuráveis de CPU, memória, tamanho e retenção.
@@ -179,7 +196,8 @@
 
 **Interfaces:**
 - Produces: enum class EstadoTarefaReconstrucao com estados AGUARDANDO_ENVIO, ENVIANDO, NA_FILA, PROCESSANDO, BAIXANDO, CONCLUIDA, FALHOU e CANCELADA.
-- Produces: interface ClienteReconstrucaoRemota com métodos criarTarefa, enviarBloco, concluirEnvio, consultarTarefa, cancelarTarefa, baixarResultado e excluirTarefa.
+- Produces: interface ClienteReconstrucaoRemota com suspend fun criarTarefa(request: CriarTarefaRequest): CriarTarefaResponse; enviarBloco(jobId: String, token: String, indice: Int, arquivo: File, offset: Long, tamanho: Long, sha256: String): ResultadoBloco; concluirEnvio(jobId: String, token: String, packageSha256: String); consultarTarefa(jobId: String, token: String): EstadoRemoto; cancelarTarefa(jobId: String, token: String); baixarResultado(jobId: String, token: String, destino: File): ResultadoDownload; excluirTarefa(jobId: String, token: String).
+- RepositorioTarefasReconstrucao expõe salvar(tarefa), obter(jobId) e listarAtivas().
 - Cliente usa transporte injetável, HTTPS fora de loopback e streaming de arquivos; nunca lê o ZIP inteiro para ByteArray.
 - Persistência separada do RepositorioProjetos; não altera schema atual de Projeto3D.
 
