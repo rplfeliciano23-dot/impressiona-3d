@@ -8,6 +8,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.ImageAnalysis
+import android.util.Size
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
@@ -31,6 +33,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.Executors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -118,6 +121,15 @@ fun CameraXCapturaGuiada(
             implementationMode = PreviewView.ImplementationMode.COMPATIBLE
         }
     }
+    val executorAnalise = remember { Executors.newSingleThreadExecutor() }
+    val avaliador = remember { AvaliadorQualidadeFoto() }
+    var qualidade by remember { mutableStateOf(ResultadoQualidadeFoto(0.0, 0.0, 0.0, 0.0, EstadoQualidadeFoto.ANALISANDO, "Analisando imagem…")) }
+    val imageAnalysis = remember {
+        ImageAnalysis.Builder()
+            .setTargetResolution(Size(640, 480))
+            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+            .build()
+    }
     val imageCapture = remember {
         ImageCapture.Builder()
             .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
@@ -143,6 +155,33 @@ fun CameraXCapturaGuiada(
         permitido = it
         if (!it) erro = "Permita o acesso à câmera para fotografar o objeto."
     }
+    DisposableEffect(imageAnalysis, executorAnalise, avaliador) {
+        imageAnalysis.setAnalyzer(executorAnalise) { image ->
+            try {
+                val plane = image.planes.first()
+                val buffer = plane.buffer
+                val pixels = ByteArray(image.width * image.height)
+                for (y in 0 until image.height) {
+                    for (x in 0 until image.width) {
+                        val posicao = y * plane.rowStride + x * plane.pixelStride
+                        pixels[y * image.width + x] = buffer.get(posicao)
+                    }
+                }
+                val resultado = avaliador.avaliar(image.width, image.height, pixels)
+                executor.execute { qualidade = resultado }
+            } catch (_: Exception) {
+                // Uma falha de análise não pode interromper a prévia nem a captura.
+            } finally {
+                image.close()
+            }
+        }
+        onDispose {
+            imageAnalysis.clearAnalyzer()
+            executorAnalise.shutdown()
+            avaliador.reiniciar()
+        }
+    }
+
     LaunchedEffect(Unit) {
         if (!permitido) permissaoLauncher.launch(Manifest.permission.CAMERA)
     }
@@ -161,7 +200,7 @@ fun CameraXCapturaGuiada(
             runCatching {
                 val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
                 cameraProvider.unbindAll()
-                cameraProvider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, imageCapture)
+                cameraProvider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, imageCapture, imageAnalysis)
             }.onFailure { erro = "Não foi possível abrir a câmera: ${it.message}" }
         }
         onDispose { runCatching { cameraProvider?.unbindAll() } }
@@ -201,6 +240,18 @@ fun CameraXCapturaGuiada(
                     trackColor = Color(0xFF345064)
                 )
                 Text("${concluidos.size} posições registradas • ${roteiro.size - concluidos.size} restantes", color = Color(0xFFB8C9D5), style = MaterialTheme.typography.labelSmall)
+            }
+        }
+        val corQualidade = when (qualidade.estado) {
+            EstadoQualidadeFoto.BOA -> Color(0xFF8DE0B0)
+            EstadoQualidadeFoto.ANALISANDO -> Color(0xFFB8C9D5)
+            else -> Color(0xFFFFC078)
+        }
+        Surface(modifier = Modifier.fillMaxWidth(), color = Color(0xFF10283A), shape = RoundedCornerShape(14.dp)) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("ANÁLISE AUTOMÁTICA DA FOTO", color = Color(0xFF62D7F5), style = MaterialTheme.typography.labelMedium)
+                Text(qualidade.orientacao, color = corQualidade, style = MaterialTheme.typography.bodyMedium)
+                Text("Nitidez: " + qualidade.nitidez.toInt() + " • Movimento: " + qualidade.movimento.toInt(), color = Color(0xFFB8C9D5), style = MaterialTheme.typography.labelSmall)
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
