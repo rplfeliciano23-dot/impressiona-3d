@@ -1,10 +1,8 @@
 package com.rplfeliciano.impressiona3d.editor
 
 import android.graphics.Bitmap
-import com.google.android.gms.tasks.Task
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.segmentation.subject.SubjectSegmentation
-import com.google.mlkit.vision.segmentation.subject.SubjectSegmenter
 import com.google.mlkit.vision.segmentation.subject.SubjectSegmenterOptions
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
@@ -39,8 +37,7 @@ suspend fun removerFundoDaFoto(imagem: Bitmap): Bitmap {
         suspendCancellableCoroutine { continuacao ->
             continuacao.invokeOnCancellation { fecharSegmentador() }
 
-            val tarefa: Task<com.google.mlkit.vision.segmentation.subject.SubjectSegmentationResult> =
-                try {
+            val tarefa = try {
                     segmentador.process(InputImage.fromBitmap(imagem, 0))
                 } catch (falha: Throwable) {
                     fecharSegmentador()
