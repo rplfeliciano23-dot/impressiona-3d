@@ -18,6 +18,7 @@ def make_payload(project_id):
 
 def test_settings_keep_default_upload_and_retention_limits(tmp_path):
     settings = Settings(data_dir=tmp_path)
+    store = Storage(settings)
     assert settings.max_package_bytes == 512 * 1024 * 1024
     assert settings.retention_hours == 24
     assert settings.database_path.parent == tmp_path
