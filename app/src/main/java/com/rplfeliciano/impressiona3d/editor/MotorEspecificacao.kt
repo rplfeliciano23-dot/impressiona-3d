@@ -59,6 +59,6 @@ object MotorEspecificacao {
         val passo=w/(qtd+1)
         val base=Peca3D(nome="Placa traseira (rascunho)",tipo="Cubo",largura=w,profundidade=d,altura=h)
         val apoios=(0 until qtd).map{i->Peca3D(nome="Apoio ${i+1} (rascunho)",tipo="Cilindro",largura=12f,profundidade=12f,altura=28f,x= -w/2f+passo*(i+1),z=d/2f+14f,rotacaoX=90f)}
-        return Projeto3D(nome=nome.ifBlank{descricao.take(48).ifBlank{"Projeto especificado"}},pecas=listOf(base)+apoios)
+        return Projeto3D(nome=nome.ifBlank{descricao.take(48).ifBlank{"Projeto especificado"}},pecas=listOf(base)+apoios,especificacao=mapOf("descricao" to descricao)+respostas)
     }
 }
