@@ -92,9 +92,9 @@
 - Ângulos guiados são metadados de orientação, nunca poses reais de câmera.
 
 - [ ] **Step 1: Write failing tests** para MetadadosFotoReferencia e round-trip do codec JSON; projeto JSON legado sem a chave resulta em lista vazia; manifesto válido com 3 fotos; rejeição de 2 ou menos fotos; rejeição de mais de 60; versão não suportada; nome duplicado/perigoso; dimensões/bytes inválidos; hash malformado; identificadores duplicados.
-- [ ] **Step 2: Run tests to verify RED.** Run: gradle testDebugUnitTest --tests '*ValidadorPacoteCapturaTest'. Expected: falha porque os tipos e validador ainda não existem.
+- [ ] **Step 2: Run tests to verify RED.** Run: gradle testDebugUnitTest --tests '*MetadadosFotoReferenciaTest' --tests '*CodecMetadadosFotoReferenciaTest' --tests '*ValidadorPacoteCapturaTest'. Expected: falhas porque os tipos, codec e validador ainda não existem.
 - [ ] **Step 3: Implement** MetadadosFotoReferencia, CodecMetadadosFotoReferencia e a persistência retrocompatível em Projeto3D/RepositorioProjetos; adicionar org.json:json:20260814 apenas em testImplementation para testar round-trip do codec no JVM; implementar manifesto e validador com validação pura, limites centralizados e mensagens determinísticas.
-- [ ] **Step 4: Run tests to verify GREEN.** Run: gradle testDebugUnitTest --tests '*ValidadorPacoteCapturaTest'. Expected: todos os casos do validador passam.
+- [ ] **Step 4: Run tests to verify GREEN.** Run: gradle testDebugUnitTest --tests '*MetadadosFotoReferenciaTest' --tests '*CodecMetadadosFotoReferenciaTest' --tests '*ValidadorPacoteCapturaTest'. Expected: todos os casos de metadados, compatibilidade JSON e validador passam.
 - [ ] **Step 5: Run Android suite.** Run: gradle testDebugUnitTest. Expected: testes existentes e novos passam.
 - [ ] **Step 6: Commit** feat(reconstrucao): define manifesto versionado de captura.
 
@@ -107,7 +107,7 @@
 **Interfaces:**
 - Consumes: ManifestoPacoteCaptura e ValidadorPacoteCaptura.
 - Produces: PacoteCaptura3D(arquivo: File, manifesto: ManifestoPacoteCaptura, tamanhoBytes: Long, sha256: String).
-- Produces: CriadorPacoteCaptura.criar(manifesto, arquivosOriginais, diretorioTemporario): PacoteCaptura3D.
+- Produces: FonteImagemCaptura.abrir(uri: String): InputStream?; EntradaImagemCaptura(uri: String, metadados: MetadadosFotoReferencia?).\n- Produces: CriadorPacoteCaptura.criar(projectId: String, fotos: List<EntradaImagemCaptura>, fonte: FonteImagemCaptura, diretorioTemporario: File): PacoteCaptura3D.
 - ZIP contém manifest.json e images/0001.ext ...; cópia por streaming, sem alterar/apagar originais. O manifesto é serializado em UTF-8.
 
 - [ ] **Step 1: Write failing tests** para nomes internos determinísticos; hash de cada imagem; hash/tamanho total do pacote; preservação dos originais; erro para arquivo ausente/ilegível; limpeza de ZIP parcial em falha; limite de 512 MiB; validação de extensão/conteúdo permitido.
@@ -196,7 +196,7 @@
 
 **Interfaces:**
 - Produces: enum class EstadoTarefaReconstrucao com estados AGUARDANDO_ENVIO, ENVIANDO, NA_FILA, PROCESSANDO, BAIXANDO, CONCLUIDA, FALHOU e CANCELADA.
-- Produces: interface ClienteReconstrucaoRemota com suspend fun criarTarefa(request: CriarTarefaRequest): CriarTarefaResponse; enviarBloco(jobId: String, token: String, indice: Int, arquivo: File, offset: Long, tamanho: Long, sha256: String): ResultadoBloco; concluirEnvio(jobId: String, token: String, packageSha256: String); consultarTarefa(jobId: String, token: String): EstadoRemoto; cancelarTarefa(jobId: String, token: String); baixarResultado(jobId: String, token: String, destino: File): ResultadoDownload; excluirTarefa(jobId: String, token: String).
+- Produces: interface ClienteReconstrucaoRemota com suspend fun criarTarefa(request: CriarTarefaRequest): CriarTarefaResponse; suspend fun enviarBloco(jobId: String, token: String, indice: Int, arquivo: File, offset: Long, tamanho: Long, sha256: String): ResultadoBloco; suspend fun concluirEnvio(jobId: String, token: String, packageSha256: String); suspend fun consultarTarefa(jobId: String, token: String): EstadoRemoto; suspend fun cancelarTarefa(jobId: String, token: String); suspend fun baixarResultado(jobId: String, token: String, destino: File): ResultadoDownload; suspend fun excluirTarefa(jobId: String, token: String).
 - RepositorioTarefasReconstrucao expõe salvar(tarefa), obter(jobId) e listarAtivas().
 - Cliente usa transporte injetável, HTTPS fora de loopback e streaming de arquivos; nunca lê o ZIP inteiro para ByteArray.
 - Persistência separada do RepositorioProjetos; não altera schema atual de Projeto3D.
@@ -231,7 +231,7 @@
 
 **Files:**
 - Modify: app/src/main/java/com/rplfeliciano/impressiona3d/MainActivity.kt — somente estado e callback da captura em TelaCriacao, preservando a tela atual; capturas CameraX salvam AnguloReferencia junto à URI. Fotos importadas sem ângulo permanecem com metadados nulos.
-- Create: app/src/main/java/com/rplfeliciano/impressiona3d/reconstrucao/FluxoReconstrucao3D.kt.
+- Create: app/src/main/java/com/rplfeliciano/impressiona3d/reconstrucao/FluxoReconstrucao3D.kt.\n- Create: app/src/main/java/com/rplfeliciano/impressiona3d/reconstrucao/ConfirmacaoEnvioReconstrucao.kt — resumo de fotos/tamanho e consentimento explícito.
 - Create: app/src/test/java/com/rplfeliciano/impressiona3d/reconstrucao/FluxoReconstrucao3DTest.kt.
 - Modify: server/app/main.py e server/app/jobs.py somente para fechar lacunas descobertas nos testes de contrato.
 
