@@ -2,14 +2,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import stat
 import zipfile
 from pathlib import Path, PurePosixPath
 
 from fastapi import HTTPException
 
-from .models import CHUNK_SIZE_BYTES, MAX_PHOTOS, MIN_PHOTOS
+from .models import MAX_PHOTOS, MIN_PHOTOS
 from .storage import Storage
 
 
