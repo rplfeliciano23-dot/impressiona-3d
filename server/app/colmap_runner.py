@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import time
@@ -48,6 +49,10 @@ class ColmapRunner:
 
     @staticmethod
     def _detect_cuda_gpu() -> bool:
+        # A presença da GPU não prova que o binário COLMAP foi compilado com CUDA.
+        # Exigimos uma confirmação explícita do ambiente após a validação da imagem.
+        if os.environ.get("IMPRESSIONA_COLMAP_CUDA", "").lower() not in {"1", "true", "yes"}:
+            return False
         nvidia_smi = shutil.which("nvidia-smi")
         if not nvidia_smi:
             return False
