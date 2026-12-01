@@ -9,7 +9,7 @@ data class PerguntaEspecificacao(val id:String,val titulo:String,val ajuda:Strin
 object MotorEspecificacao {
     fun perguntasPara(descricao:String):List<PerguntaEspecificacao> {
         val t=descricao.lowercase(Locale("pt","BR"))
-        val suporte=listOf("suporte","ferramenta","chave","alicate","martelo").any(t::contains)
+        val suporte=listOf("suporte","ferramenta","chave","alicate","martelo").any { t.contains(it) }
         val decorativo=listOf("vaso","escultura","enfeite","decoração","miniatura").any(t::contains)
         val mecanico=listOf("engrenagem","eixo","rolamento","mecânico","mecanico","encaixe").any(t::contains)
         val p=mutableListOf<PerguntaEspecificacao>()
@@ -39,9 +39,9 @@ object MotorEspecificacao {
         return p
     }
 
-    fun dimensoesMm(resposta:String):Triple<Float,Float,Float>{
+    fun dimensoesMm(resposta:String, unidadePadrao:String = "mm"):Triple<Float,Float,Float>{
         val n=Regex("""\d+(?:[.,]\d+)?""").findAll(resposta).mapNotNull{it.value.replace(',','.').toFloatOrNull()}.toList()
-        val f=when{resposta.contains("cm",true)->10f;resposta.contains(" m",true)->1000f;else->1f}
+        val temUnidade = Regex("""\\b(mm|cm|m)\\b""", RegexOption.IGNORE_CASE).containsMatchIn(resposta)\n        val f=when{Regex("""\\bcm\\b""",RegexOption.IGNORE_CASE).containsMatchIn(resposta)->10f;Regex("""\\bm\\b""",RegexOption.IGNORE_CASE).containsMatchIn(resposta)->1000f;temUnidade->1f;unidadePadrao=="cm"->10f;unidadePadrao=="m"->1000f;else->1f}
         return Triple((n.getOrNull(0)?.times(f)?:300f).coerceIn(10f,1000f),(n.getOrNull(1)?.times(f)?:80f).coerceIn(10f,1000f),(n.getOrNull(2)?.times(f)?:12f).coerceIn(2f,500f))
     }
 
