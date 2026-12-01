@@ -103,7 +103,7 @@ def test_rejects_missing_chunk_and_invalid_index(tmp_path):
     job, token = response.json()["jobId"], response.json()["uploadToken"]
     auth = {"Authorization": f"Bearer {token}"}
     assert client.put(f"/api/v1/jobs/{job}/chunks/1", content=b"x", headers=auth).status_code == 404
-    assert client.post(f"/api/v1/jobs/{job}/complete", json={"packageSha256": "0" * 64},
+    assert client.post(f"/api/v1/jobs/{job}/complete", json={"packageSha256": response.json()["packageSha256"]},
                        headers=auth).status_code == 409
 
 
