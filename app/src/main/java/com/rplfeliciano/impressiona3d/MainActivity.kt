@@ -5,6 +5,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.rplfeliciano.impressiona3d.camera.AnguloReferencia
 import com.rplfeliciano.impressiona3d.camera.CameraXCapturaGuiada
+import com.rplfeliciano.impressiona3d.camera.LIMITE_FOTOS_DIGITALIZACAO
 import com.rplfeliciano.impressiona3d.models.ConversorSilhuetaFoto
 import com.rplfeliciano.impressiona3d.models.ReconstrutorCascaVisual
 import com.rplfeliciano.impressiona3d.data.CofreConfiguracaoIA
@@ -284,7 +285,7 @@ fun TelaCriacao(
     ) { sucesso ->
         val uri = uriFotoCapturada
         if (sucesso && uri != null) {
-            if (fotosReferencia.size < 20) {
+            if (fotosReferencia.size < LIMITE_FOTOS_DIGITALIZACAO) {
                 if (uri.toString() !in fotosReferencia) {
                     fotosReferencia.add(uri.toString())
                 }
@@ -292,7 +293,7 @@ fun TelaCriacao(
                 erro = null
             } else {
                 contexto.contentResolver.delete(uri, null, null)
-                erro = "Limite de 20 fotos por projeto para manter o consumo de memória seguro."
+                erro = "Limite de $LIMITE_FOTOS_DIGITALIZACAO fotos por projeto atingido."
             }
         } else if (uri != null) {
             contexto.contentResolver.delete(uri, null, null)
@@ -301,8 +302,8 @@ fun TelaCriacao(
     }
 
     fun abrirCamera() {
-        if (fotosReferencia.size >= 20) {
-            erro = "Limite de 20 fotos por projeto para manter o consumo de memória seguro."
+        if (fotosReferencia.size >= LIMITE_FOTOS_DIGITALIZACAO) {
+            erro = "Limite de $LIMITE_FOTOS_DIGITALIZACAO fotos por projeto atingido."
             return
         }
         runCatching {
@@ -325,9 +326,9 @@ fun TelaCriacao(
         ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
         if (uris.isNotEmpty() && !importandoFotos) {
-            val vagas = (20 - fotosReferencia.size).coerceAtLeast(0)
+            val vagas = (LIMITE_FOTOS_DIGITALIZACAO - fotosReferencia.size).coerceAtLeast(0)
             if (vagas == 0) {
-                erro = "Limite de 20 fotos por projeto para manter o consumo de memória seguro."
+                erro = "Limite de $LIMITE_FOTOS_DIGITALIZACAO fotos por projeto atingido."
             } else {
                 importandoFotos = true
                 erro = "Preparando e otimizando as fotos..."
@@ -408,8 +409,8 @@ fun TelaCriacao(
             CameraXCapturaGuiada(
                 onFechar = { cameraIntegradaAberta = false },
                 onFotoCapturada = { uri, angulo ->
-                    if (fotosReferencia.size >= 20) {
-                        erro = "Limite de 20 fotos por projeto atingido."
+                    if (fotosReferencia.size >= LIMITE_FOTOS_DIGITALIZACAO) {
+                        erro = "Limite de $LIMITE_FOTOS_DIGITALIZACAO fotos por projeto atingido."
                     } else {
                         importandoFotos = true
                         erro = "Importando foto do ângulo ${angulo.titulo.lowercase()}..."
