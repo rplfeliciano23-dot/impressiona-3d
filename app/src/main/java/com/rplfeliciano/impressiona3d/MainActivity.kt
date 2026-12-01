@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.rplfeliciano.impressiona3d.editor.AssistenteImpressaoDialog
 import com.rplfeliciano.impressiona3d.editor.decodificarFotoParaRelevo
+import com.rplfeliciano.impressiona3d.editor.importarFotoReferencia
 import com.rplfeliciano.impressiona3d.editor.removerFundoDaFoto
 import com.rplfeliciano.impressiona3d.editor.ControladorEscultura
 import com.rplfeliciano.impressiona3d.editor.TipoPincelEscultura
@@ -256,6 +257,8 @@ fun TelaCriacao(
         }
     }
     var erro by remember { mutableStateOf<String?>(null) }
+    var importandoFotos by remember { mutableStateOf(false) }
+    val escopo = rememberCoroutineScope()
     var uriFotoCapturada by remember { mutableStateOf<Uri?>(null) }
     val tirarFoto = rememberLauncherForActivityResult(
         ActivityResultContracts.TakePicture()
@@ -302,21 +305,32 @@ fun TelaCriacao(
     val seletorFotos = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
-        val limiteFotos = 20
-        uris.forEach { uri ->
-            if (fotosReferencia.size >= limiteFotos) {
+        if (uris.isNotEmpty() && !importandoFotos) {
+            val vagas = (20 - fotosReferencia.size).coerceAtLeast(0)
+            if (vagas == 0) {
                 erro = "Limite de 20 fotos por projeto para manter o consumo de memória seguro."
-                return@forEach
+            } else {
+                importandoFotos = true
+                erro = "Preparando e otimizando as fotos..."
+                escopo.launch {
+                    val resultados = withContext(Dispatchers.IO) {
+                        uris.take(vagas).mapNotNull { origem ->
+                            runCatching { importarFotoReferencia(contexto, origem) }.getOrNull()
+                        }
+                    }
+                    resultados.forEach { uriLocal ->
+                        if (uriLocal !in fotosReferencia) fotosReferencia.add(uriLocal)
+                    }
+                    fotoReferenciaUri = fotosReferencia.firstOrNull()
+                    importandoFotos = false
+                    erro = if (resultados.isNotEmpty()) {
+                        "${resultados.size} foto(s) importada(s) e otimizadas."
+                    } else {
+                        "Não foi possível importar a foto. Tente uma imagem JPG ou PNG."
+                    }
+                }
             }
-            runCatching {
-                contexto.contentResolver.takePersistableUriPermission(
-                    uri,
-                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            }
-            if (uri.toString() !in fotosReferencia) fotosReferencia.add(uri.toString())
         }
-        fotoReferenciaUri = fotosReferencia.firstOrNull()
     }
 
     val pecas = remember(projetoInicial?.id) {
@@ -343,7 +357,6 @@ fun TelaCriacao(
 
     var gerandoRelevo by remember { mutableStateOf(false) }
     var processandoFundoUri by remember { mutableStateOf<String?>(null) }
-    val escopo = rememberCoroutineScope()
     var filtroPecas by remember { mutableStateOf("") }
     var alinhamentoAlvoId by remember(projetoInicial?.id) {
         mutableStateOf(pecas.firstOrNull { it.id != selecionadaId }?.id)
@@ -427,6 +440,19 @@ fun TelaCriacao(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("▣  Escolher fotos da galeria")
+                }
+                if (importandoFotos) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = Destaque
+                        )
+                        Text("Otimizando foto com segurança...", color = Destaque, fontSize = 12.sp)
+                    }
                 }
                 if (fotosReferencia.isNotEmpty()) {
                     Text(
