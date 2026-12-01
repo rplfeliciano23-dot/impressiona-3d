@@ -390,6 +390,9 @@ fun TelaCriacao(
     var menuLateral by remember { mutableStateOf(false) }
     var menuSuperior by remember { mutableStateOf(false) }
     var reconstruindoFotos by remember { mutableStateOf(false) }
+    var larguraReconstrucao by remember { mutableStateOf("80") }
+    var profundidadeReconstrucao by remember { mutableStateOf("80") }
+    var alturaReconstrucao by remember { mutableStateOf("80") }
     var processandoFundoUri by remember { mutableStateOf<String?>(null) }
     var filtroPecas by remember { mutableStateOf("") }
     var alinhamentoAlvoId by remember(projetoInicial?.id) {
@@ -681,6 +684,10 @@ fun TelaCriacao(
                                 }
                             }
                         }
+                        Text("Dimensões finais (mm)", color = Texto, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Campo("Largura X", larguraReconstrucao) { larguraReconstrucao = it }
+                        Campo("Profundidade Y", profundidadeReconstrucao) { profundidadeReconstrucao = it }
+                        Campo("Altura Z", alturaReconstrucao) { alturaReconstrucao = it }
                         Button(
                             onClick = {
                                 val frente = uriVistaFrontal
@@ -693,6 +700,15 @@ fun TelaCriacao(
                                 } else if (pecas.size >= 100) {
                                     erro = "O projeto atingiu o limite de 100 peças."
                                 } else if (!reconstruindoFotos) {
+                                    val larguraMm = larguraReconstrucao.replace(",", ".").toFloatOrNull()
+                                    val profundidadeMm = profundidadeReconstrucao.replace(",", ".").toFloatOrNull()
+                                    val alturaMm = alturaReconstrucao.replace(",", ".").toFloatOrNull()
+                                    if (larguraMm == null || profundidadeMm == null || alturaMm == null ||
+                                        larguraMm <= 0f || profundidadeMm <= 0f || alturaMm <= 0f) {
+                                        erro = "Informe largura, profundidade e altura válidas, maiores que zero."
+                                        return@Button
+                                    }
+                                    val nomeModelo = "Modelo reconstruído ${pecas.size + 1}"
                                     reconstruindoFotos = true
                                     erro = "Reconstruindo o volume a partir das três silhuetas..."
                                     escopo.launch {
@@ -715,10 +731,10 @@ fun TelaCriacao(
                                                     superior = silhuetaSuperior,
                                                     resolucao = 48
                                                 ).paraPeca3D(
-                                                    nome = "Modelo reconstruído ${pecas.size + 1}",
-                                                    larguraMm = 80f,
-                                                    profundidadeMm = 80f,
-                                                    alturaMm = 80f
+                                                    nome = nomeModelo,
+                                                    larguraMm = larguraMm,
+                                                    profundidadeMm = profundidadeMm,
+                                                    alturaMm = alturaMm
                                                 )
                                             }
                                         }
