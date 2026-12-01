@@ -57,7 +57,7 @@
 - Create: server/app/main.py — criação da aplicação FastAPI.
 - Create: server/app/models.py — esquemas de API e estados.
 - Create: server/app/storage.py — armazenamento isolado por tarefa e blocos.
-- Create: server/app/jobs.py — fila, transições, cancelamento e retenção.
+- Create: server/app/jobs.py — fila, transições, cancelamento e retenção com SQLite da biblioteca padrão.
 - Create: server/app/colmap_runner.py — invocação do COLMAP sem shell interpolado.
 - Create: server/app/worker.py — execução isolada e limites do processo.
 - Create: server/tests/test_configuration.py — validação de configuração segura.
@@ -136,7 +136,7 @@
 
 - [ ] **Step 1: Write failing pytest cases** para criação autorizada; token incorreto; bloco duplicado idempotente; hash incorreto; índice fora do intervalo; bloco faltante impede conclusão; excesso de tamanho; cancelamento; exclusão; acesso cruzado entre tarefas; nomes ZIP com traversal.
 - [ ] **Step 2: Run tests to verify RED.** Run: python -m pytest server/tests/test_api_upload.py server/tests/test_job_lifecycle.py -q. Expected: falha porque módulos/endpoints ainda não existem.
-- [ ] **Step 3: Implement** API FastAPI, armazenamento em diretório isolado, persistência de metadados e transições atômicas. Fixar dependências no pyproject.toml e uv.lock. Não executar comandos COLMAP nesta tarefa.
+- [ ] **Step 3: Implement** API FastAPI, armazenamento em diretório isolado, persistência SQLite de metadados e transições atômicas. Fixar dependências no pyproject.toml e uv.lock. Não executar comandos COLMAP nesta tarefa.
 - [ ] **Step 4: Run tests to verify GREEN.** Run: python -m pytest server/tests/test_api_upload.py server/tests/test_job_lifecycle.py -q. Expected: todos os testes de upload e ciclo de vida passam.
 - [ ] **Step 5: Run server suite.** Run: python -m pytest server/tests -q. Expected: suíte completa passa.
 - [ ] **Step 6: Commit** feat(server): adiciona API de upload retomavel.
@@ -157,7 +157,7 @@
 
 - [ ] **Step 1: Write failing tests** para comandos e argumentos esperados, ausência do executável, timeout, código de saída não zero, ausência de artefato, modo dense sem GPU, modo sparse CPU e sanitização de logs.
 - [ ] **Step 2: Run tests to verify RED.** Run: python -m pytest server/tests/test_colmap_runner.py -q. Expected: falha por ausência do executor.
-- [ ] **Step 3: Implement** adaptador de subprocesso injetável e worker que extrai pacote em sandbox, valida imagens, executa pipeline esparso e opcionalmente denso, registra progresso e limpa temporários.
+- [ ] **Step 3: Implement** adaptador de subprocesso injetável e worker que extrai pacote em sandbox, valida imagens, executa feature_extractor, exhaustive_matcher e mapper; converte o modelo esparso para PLY. Se houver GPU compatível, executa image_undistorter, patch_match_stereo e stereo_fusion. Registra progresso e limpa temporários.
 - [ ] **Step 4: Run tests to verify GREEN.** Run: python -m pytest server/tests/test_colmap_runner.py -q. Expected: todos os cenários com executável simulado passam.
 - [ ] **Step 5: Run server suite.** Run: python -m pytest server/tests -q. Expected: suíte completa passa.
 - [ ] **Step 6: Commit** feat(server): executa pipeline COLMAP isolado.
@@ -173,7 +173,7 @@
 - Test: server/tests/test_configuration.py
 
 **Interfaces:**
-- Produces: serviço HTTP local na porta configurável, volume persistente temporário e limites configuráveis de CPU, memória, tamanho e retenção.
+- Produces: serviços api e worker locais, porta configurável, volume compartilhado para SQLite e arquivos temporários, e limites configuráveis de CPU, memória, tamanho e retenção.
 - O Dockerfile fixa COLMAP 4.2.1 e registra origem/licenças; perfil CPU executa SfM esparso. Perfil GPU habilita densidade somente com runtime e hardware compatíveis.
 - O CI executa testes Python; build completo da imagem pode ser workflow manual para não atrasar o CI Android.
 
@@ -230,7 +230,7 @@
 ### Task 8: Integrar o fluxo, consentimento e recebimento dos resultados
 
 **Files:**
-- Modify: app/src/main/java/com/rplfeliciano/impressiona3d/MainActivity.kt — somente estado e callback da captura em TelaCriacao, preservando a tela atual; capturas CameraX salvam AnguloReferencia junto à URI. Fotos importadas sem ângulo permanecem com metadados nulos.
+- Modify: app/src/main/java/com/rplfeliciano/impressiona3d/MainActivity.kt — somente estado e callback da captura em TelaCriacao, preservando a tela atual; capturas CameraX salvam AnguloReferencia e timestamp junto à URI no campo opcional de metadados do Projeto3D. Fotos importadas sem ângulo permanecem com metadados nulos.
 - Create: app/src/main/java/com/rplfeliciano/impressiona3d/reconstrucao/FluxoReconstrucao3D.kt.\n- Create: app/src/main/java/com/rplfeliciano/impressiona3d/reconstrucao/ConfirmacaoEnvioReconstrucao.kt — resumo de fotos/tamanho e consentimento explícito.
 - Create: app/src/test/java/com/rplfeliciano/impressiona3d/reconstrucao/FluxoReconstrucao3DTest.kt.
 - Modify: server/app/main.py e server/app/jobs.py somente para fechar lacunas descobertas nos testes de contrato.
