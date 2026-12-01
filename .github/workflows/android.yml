@@ -7,6 +7,10 @@ on:
     branches:
       - main
 
+concurrency:
+  group: impressiona3d-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Gerar APK Android
