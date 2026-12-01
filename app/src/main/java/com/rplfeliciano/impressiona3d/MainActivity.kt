@@ -1733,6 +1733,11 @@ private fun TelaPrincipal() {
                         .apply()
                 },
                 onVoltar = { tela = "inicio" },
+                onVisualizarModelo = { modelo ->
+                    projetoAtual = modelo
+                    retornoVisualizacao = "biblioteca"
+                    tela = "visualizacao"
+                },
                 onUsarModelo = { modelo ->
                     projetoEdicao = modelo
                     tipoInicial = null
