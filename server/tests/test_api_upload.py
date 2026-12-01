@@ -12,22 +12,37 @@ from app.storage import Settings, Storage
 def make_client(tmp_path):
     settings = Settings(data_dir=tmp_path, max_package_bytes=32 * 1024 * 1024)
     storage = Storage(settings)
+    app.state.storage = storage
     return TestClient(app), storage
 
 
+def valid_package():
+    buffer = io.BytesIO()
+    photos = []
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for i in range(3):
+            name = f"images/{i}.jpg"
+            content = f"photo-{i}".encode()
+            archive.writestr(name, content)
+            photos.append({"name": name, "sha256": hashlib.sha256(content).hexdigest(),
+                           "width": 100, "height": 100})
+        archive.writestr("manifest.json", json.dumps({"schemaVersion": 1, "photos": photos}))
+    return buffer.getvalue(), {"schemaVersion": 1, "photos": photos}
+
+
 def valid_manifest():
-    return {"schemaVersion": 1, "photos": [
-        {"name": f"images/{i}.jpg", "sha256": "0" * 64, "width": 100, "height": 100}
-        for i in range(3)
-    ]}
+    return valid_package()[1]
 
 
 def create_job(client, payload=None, data=None):
-    data = data or b"x" * 1024
+    if data is None:
+        data, manifest = valid_package()
+    else:
+        manifest = valid_manifest()
     payload = payload or {
         "projectId": "project-1", "schemaVersion": 1, "packageName": "capture.zip",
         "packageSizeBytes": len(data), "packageSha256": hashlib.sha256(data).hexdigest(),
-        "chunkCount": 1, "manifest": valid_manifest()
+        "chunkCount": 1, "manifest": manifest
     }
     return client.post("/api/v1/jobs", json=payload), data, payload
 
