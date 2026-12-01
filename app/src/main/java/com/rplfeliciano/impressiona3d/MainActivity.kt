@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.rplfeliciano.impressiona3d.editor.AssistenteImpressaoDialog
 import com.rplfeliciano.impressiona3d.editor.decodificarFotoParaRelevo
+import com.rplfeliciano.impressiona3d.editor.removerFundoDaFoto
 import com.rplfeliciano.impressiona3d.editor.ControladorEscultura
 import com.rplfeliciano.impressiona3d.editor.TipoPincelEscultura
 import com.rplfeliciano.impressiona3d.models.FabricaMalhasEscultura
@@ -341,6 +342,7 @@ fun TelaCriacao(
     }
 
     var gerandoRelevo by remember { mutableStateOf(false) }
+    var processandoFundoUri by remember { mutableStateOf<String?>(null) }
     val escopo = rememberCoroutineScope()
     var filtroPecas by remember { mutableStateOf("") }
     var alinhamentoAlvoId by remember(projetoInicial?.id) {
@@ -437,19 +439,85 @@ fun TelaCriacao(
                         Row(
                             Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             MiniaturaFotoReferencia(
                                 uri = uri,
                                 descricao = "Foto de referência ${indice + 1}",
                                 modifier = Modifier.size(58.dp)
                             )
-                            Text(
-                                "Imagem ${indice + 1}",
-                                color = Secundario,
-                                fontSize = 12.sp,
-                                modifier = Modifier.weight(1f)
-                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    "Imagem ${indice + 1}",
+                                    color = Secundario,
+                                    fontSize = 12.sp
+                                )
+                                TextButton(
+                                    enabled = processandoFundoUri == null,
+                                    onClick = {
+                                        processandoFundoUri = uri
+                                        erro = null
+                                        escopo.launch {
+                                            val resultado = runCatching {
+                                                withContext(Dispatchers.IO) {
+                                                    val bitmapOriginal = decodificarFotoParaRelevo(
+                                                        contexto,
+                                                        Uri.parse(uri)
+                                                    )
+                                                    try {
+                                                        val bitmapSemFundo = removerFundoDaFoto(bitmapOriginal)
+                                                        try {
+                                                            val pasta = File(contexto.filesDir, "referencias").apply { mkdirs() }
+                                                            val arquivo = File.createTempFile("objeto_sem_fundo_", ".png", pasta)
+                                                            java.io.FileOutputStream(arquivo).use { saida ->
+                                                                if (!bitmapSemFundo.compress(
+                                                                        android.graphics.Bitmap.CompressFormat.PNG,
+                                                                        100,
+                                                                        saida
+                                                                    )
+                                                                ) {
+                                                                    error("Não foi possível salvar a imagem sem fundo.")
+                                                                }
+                                                            }
+                                                            FileProvider.getUriForFile(
+                                                                contexto,
+                                                                "${contexto.packageName}.fileprovider",
+                                                                arquivo
+                                                            ).toString()
+                                                        } finally {
+                                                            if (!bitmapSemFundo.isRecycled) bitmapSemFundo.recycle()
+                                                        }
+                                                    } finally {
+                                                        if (!bitmapOriginal.isRecycled) bitmapOriginal.recycle()
+                                                    }
+                                                }
+                                            }
+                                            resultado.onSuccess { uriProcessada ->
+                                                val indiceOriginal = fotosReferencia.indexOf(uri)
+                                                if (indiceOriginal >= 0) {
+                                                    fotosReferencia.add(indiceOriginal, uriProcessada)
+                                                } else {
+                                                    fotosReferencia.add(uriProcessada)
+                                                }
+                                                fotoReferenciaUri = uriProcessada
+                                                erro = "Fundo removido! A versão transparente foi adicionada às referências. A original foi preservada."
+                                            }.onFailure { falha ->
+                                                erro = "Não foi possível remover o fundo: ${falha.message ?: "tente novamente com uma foto mais nítida"}"
+                                            }
+                                            processandoFundoUri = null
+                                        }
+                                    }
+                                ) {
+                                    Text(
+                                        if (processandoFundoUri == uri) "Processando..." else "Remover fundo",
+                                        color = Destaque,
+                                        fontSize = 11.sp
+                                    )
+                                }
+                            }
                             TextButton(onClick = {
                                 fotosReferencia.remove(uri)
                                 fotoReferenciaUri = fotosReferencia.firstOrNull()
