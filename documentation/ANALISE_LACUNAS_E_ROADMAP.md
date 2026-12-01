@@ -58,6 +58,15 @@ Limitações confirmadas: não há fatiador integrado; não há cálculo confiá
 6. Registro de impressão: sucesso/falha, material usado, tempo real e notas para calibrar estimativas.
 7. Conexão com impressoras e monitoramento apenas quando houver protocolo/API suportado, com controles explícitos de pausa/cancelamento.
 
+## Biblioteca de modelagens adicionada
+
+- Criada biblioteca offline com 12 modelos paramétricos iniciais: suporte de celular, porta-canetas, caixa organizadora, vaso decorativo, base redonda, calço nivelador, organizador de cabos, pé para móvel, torre modular, bloco de fixação, pedestal decorativo e puxador.
+- Os modelos abrem no editor como projetos editáveis, com peças separadas e dimensões em milímetros.
+- Criada aba de biblioteca pessoal para mostrar projetos e esculturas salvos pelo usuário.
+- A inclusão automática de novas criações começa ativada por padrão e pode ser ligada/desligada na própria biblioteca.
+- O sinalizador de inclusão é persistido junto com cada projeto. Projetos existentes são tratados como incluídos por padrão para preservar a coleção já criada.
+- O catálogo inicial é local/offline e usa sólidos paramétricos existentes no app. Ainda não é um catálogo online de arquivos STL/3MF de terceiros, nem contém miniaturas renderizadas de cada modelo.
+
 ## Implementação iniciada nesta revisão
 
 - Criado `editor/CalculadoraCustos.kt`: cálculo de custo de filamento com desperdício, energia estimada a partir de potência média e duração, e custo total.
