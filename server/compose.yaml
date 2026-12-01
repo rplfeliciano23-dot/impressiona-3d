@@ -27,6 +27,9 @@ services:
       - ALL
     init: true
     restart: unless-stopped
+    cpus: 1.0
+    mem_limit: 1g
+    pids_limit: 128
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
       interval: 30s
@@ -60,6 +63,9 @@ services:
       - ALL
     init: true
     restart: unless-stopped
+    cpus: ${IMPRESSIONA_WORKER_CPUS:-4.0}
+    mem_limit: ${IMPRESSIONA_WORKER_MEMORY:-8g}
+    pids_limit: 256
 
   worker-cuda:
     image: impressiona3d/server:colmap-4.2.1-cuda
@@ -96,6 +102,9 @@ services:
       - ALL
     init: true
     restart: unless-stopped
+    cpus: ${IMPRESSIONA_CUDA_WORKER_CPUS:-8.0}
+    mem_limit: ${IMPRESSIONA_CUDA_WORKER_MEMORY:-16g}
+    pids_limit: 256
 
 volumes:
   impressiona-data:
