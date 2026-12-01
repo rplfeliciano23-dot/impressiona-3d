@@ -132,6 +132,21 @@ class Storage:
             claimed = db.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
             return dict(claimed) if claimed else None
 
+    def transition_job(self, job_id: str, expected_state: str, state: str,
+                       message: str, progress: int | None = None) -> bool:
+        with self._connect() as db:
+            if progress is None:
+                cursor = db.execute(
+                    "UPDATE jobs SET state=?, message=?, updated_at=? WHERE id=? AND state=?",
+                    (state, message, self.now(), job_id, expected_state),
+                )
+            else:
+                cursor = db.execute(
+                    "UPDATE jobs SET state=?, message=?, progress=?, updated_at=? WHERE id=? AND state=?",
+                    (state, message, progress, self.now(), job_id, expected_state),
+                )
+            return cursor.rowcount == 1
+
     def set_state(self, job_id: str, state: str, message: str, progress: int | None = None):
         with self._connect() as db:
             if progress is None:
