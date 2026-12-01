@@ -70,14 +70,18 @@ object OperacoesMalha3D {
         )
     }
 
-    /** Remove faces inválidas, repetidas ou com área praticamente nula. */
+    /** Remove faces inválidas, duplicadas (mesmo triângulo em qualquer ordem) ou degeneradas. */
     fun removerFacesDegeneradas(malha: Malha3D, tolerancia: Float = 1e-6f): Malha3D {
         require(tolerancia >= 0f && tolerancia.isFinite()) { "Tolerância inválida." }
+        val facesVistas = HashSet<List<Int>>()
         val facesValidas = malha.faces.filter { face ->
             val indices = listOf(face.a, face.b, face.c)
             if (indices.any { it !in malha.vertices.indices } || indices.toSet().size != 3) {
                 return@filter false
             }
+            val chave = indices.sorted()
+            if (!facesVistas.add(chave)) return@filter false
+
             val a = malha.vertices[face.a]
             val b = malha.vertices[face.b]
             val c = malha.vertices[face.c]

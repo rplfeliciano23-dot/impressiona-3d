@@ -42,6 +42,21 @@ class OperacoesMalha3DTest {
         assertEquals(Face3D(0, 1, 2), limpa.faces.single())
     }
 
+    @Test fun limpezaRemoveTriangulosDuplicadosMesmoComOrdemInvertida() {
+        val malha = Malha3D(
+            nome = "Duplicadas",
+            vertices = listOf(
+                Vertice3D(0f, 0f, 0f),
+                Vertice3D(1f, 0f, 0f),
+                Vertice3D(0f, 1f, 0f)
+            ),
+            faces = listOf(Face3D(0, 1, 2), Face3D(2, 1, 0), Face3D(1, 2, 0))
+        )
+        val limpa = OperacoesMalha3D.removerFacesDegeneradas(malha)
+        assertEquals(1, limpa.faces.size)
+        assertEquals(Face3D(0, 1, 2), limpa.faces.single())
+    }
+
     @Test fun malhaGeradaContinuaValidaDepoisDeDeslocar() {
         val cubo = FabricaMalhas3D.criarCubo()
         val movido = OperacoesMalha3D.deslocarMalha(cubo, 4f, -2f, 8f)
