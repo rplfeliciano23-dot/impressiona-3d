@@ -22,7 +22,7 @@ Reunir em um único aplicativo ferramentas para criar peças técnicas paramétr
 - Testes unitários para validação de malhas e análise dimensional/rotação.
 - Importação de múltiplas fotos de referência por projeto, com miniaturas, remoção individual e persistência das permissões de leitura.
 - Geração local de relevo 2.5D imprimível a partir da primeira foto selecionada, com malha superior, base e laterais.
-- Assistente inicial de impressão com perfis de volume padrão/grande ou dimensões personalizadas, seleção de material, bico, camada, preenchimento e objetivo da peça. Analisa a caixa delimitadora considerando a rotação nominal das peças, apresenta recomendações preliminares e salva as preferências localmente.\n- Núcleo de calculadora de custos: estima custo de filamento com desperdício, consumo elétrico e custo total a partir dos dados reais informados pelo usuário/fatiador (gramas, duração, potência média, preço do rolo e tarifa). Inclui testes unitários.
+- Assistente inicial de impressão com perfis de volume padrão/grande ou dimensões personalizadas, seleção de material, bico, camada, preenchimento e objetivo da peça. Analisa a caixa delimitadora considerando a rotação nominal das peças, apresenta recomendações preliminares e salva as preferências localmente.\n- Núcleo de calculadora de custos: estima custo de filamento com desperdício, consumo elétrico e custo total a partir dos dados reais informados pelo usuário/fatiador (gramas, duração, potência média, preço do rolo e tarifa). Inclui testes unitários. A calculadora agora possui interface integrada ao Assistente de Impressão, cálculo em tempo real e salvamento local dos campos.
 - Splash screen nativa, ícone próprio e navegação de retorno do Android.
 
 ## Foto de referência
