@@ -132,13 +132,13 @@ fun analisarProjetoParaImpressao(
     }
     val pecasComMalha = projeto.pecas.filter { it.malhaPersonalizada != null }
     if (pecasComMalha.isNotEmpty()) {
-        avisos.add("Peças esculpidas precisam de verificação topológica de malha fechada, normais e interseções no fatiador.")
-        val malhasComProblemas = pecasComMalha.count { it.malhaPersonalizada?.validar() != true }
-        if (malhasComProblemas > 0) {
-            avisos.add("$malhasComProblemas malha(s) apresentam problemas básicos de índices ou triângulos degenerados. Revise a escultura antes de fatiar.")
-        } else {
-            avisos.add("As malhas esculpidas passaram pelas verificações básicas de índices e área dos triângulos. Isso não comprova que estejam fechadas.")
+        avisos.add("DIAGNÓSTICO DE MALHA:")
+        pecasComMalha.forEach { peca ->
+            peca.malhaPersonalizada?.diagnosticarTopologia()?.forEach { diagnostico ->
+                avisos.add("${peca.nome}: $diagnostico")
+            }
         }
+        avisos.add("Mesmo uma malha aprovada nesta verificação básica deve ser conferida no fatiador antes da impressão.")
     }
     if (projeto.pecas.size > 1) {
         avisos.add("A análise considera a caixa delimitadora da montagem. Verifique folgas, contato entre peças e se deseja imprimir separado ou montado.")
