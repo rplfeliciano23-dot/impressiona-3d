@@ -252,6 +252,7 @@ fun TelaCriacao(
             else projetoInicial?.fotoReferenciaUri?.let { add(it) }
         }
     }
+    var erro by remember { mutableStateOf<String?>(null) }
     val seletorFotos = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
@@ -294,7 +295,6 @@ fun TelaCriacao(
         mutableStateOf(pecas.firstOrNull()?.id)
     }
 
-    var erro by remember { mutableStateOf<String?>(null) }
     var gerandoRelevo by remember { mutableStateOf(false) }
     val escopo = rememberCoroutineScope()
     var filtroPecas by remember { mutableStateOf("") }
