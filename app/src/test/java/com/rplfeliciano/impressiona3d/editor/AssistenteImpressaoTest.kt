@@ -1,7 +1,7 @@
 package com.rplfeliciano.impressiona3d.editor
 
-import com.rplfeliciano.impressiona3d.Peca3D
-import com.rplfeliciano.impressiona3d.Projeto3D
+import com.rplfeliciano.impressiona3d.models.Peca3D
+import com.rplfeliciano.impressiona3d.models.Projeto3D
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
