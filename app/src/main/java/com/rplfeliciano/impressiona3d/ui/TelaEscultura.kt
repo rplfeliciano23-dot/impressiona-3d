@@ -184,6 +184,7 @@ fun TelaEscultura(
                             modoEdicao = ModoEdicaoMalha.VERTICES
                             controlador.definirModoEdicao(modoEdicao)
                             modoGirar = false
+                            visualizador?.definirModoEscultura(true)
                         }) { Text("Vértices") }
                         OutlinedButton(onClick = {
                             modoEdicao = ModoEdicaoMalha.FACES
@@ -193,6 +194,7 @@ fun TelaEscultura(
                         OutlinedButton(onClick = {
                             modoEdicao = ModoEdicaoMalha.ESCULPIR
                             controlador.definirModoEdicao(modoEdicao)
+                            visualizador?.definirModoEscultura(true)
                         }) { Text("Esculpir") }
                         OutlinedButton(onClick = {
                             if (controlador.extrudarFacesSelecionadas(distanciaOperacao)) {
@@ -382,6 +384,7 @@ fun TelaEscultura(
                         modoEdicao = modo
                         controlador.definirModoEdicao(modo)
                         if (modo != ModoEdicaoMalha.ESCULPIR) modoGirar = false
+                        visualizador?.definirModoEscultura(true)
                     },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.outlinedButtonColors(
