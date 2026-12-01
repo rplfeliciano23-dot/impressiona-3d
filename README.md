@@ -78,8 +78,8 @@ O aplicativo inclui uma biblioteca offline com 26 modelos paramétricos iniciais
 
 Na Biblioteca 3D, a ação **Importar STL, OBJ ou 3MF** abre o seletor de arquivos do Android. O arquivo é processado fora da thread principal, convertido para uma malha personalizada, salvo como projeto pessoal e aberto na visualização 3D.
 
-- STL: ASCII e binário.
-- OBJ: vértices e faces, incluindo índices negativos e triangulação em leque de polígonos.
+- STL: ASCII e binário; como o formato não padroniza unidade física, o aplicativo interpreta as coordenadas como milímetros.
+- OBJ: vértices e faces, incluindo índices negativos e triangulação em leque de polígonos; as coordenadas também são interpretadas como milímetros.
 - 3MF: pacote ZIP com malha triangular direta em um único objeto e sem transformação; as unidades declaradas são convertidas para milímetros.
 - Limites iniciais: 50 MB por arquivo, 150 mil vértices e 50 mil triângulos.
 - A importação não substitui reparo de malha nem validação para impressão. Montagens, componentes e transformações de 3MF ainda não são aceitos e são recusados com mensagem; materiais, cores, texturas e hierarquia de objetos OBJ também não são preservados.
