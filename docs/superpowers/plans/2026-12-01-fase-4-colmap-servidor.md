@@ -43,7 +43,6 @@
 - Create: server/app/jobs.py
 - Create: server/tests/test_api_upload.py
 - Create: server/tests/test_job_lifecycle.py
-- Create: server/tests/test_configuration.py
 
 **Interfaces:**
 - POST /api/v1/jobs recebe projectId, schemaVersion, packageName, packageSizeBytes, packageSha256, chunkCount e manifesto; responde jobId, uploadToken, chunkSizeBytes=8388608 e receivedChunks.
@@ -54,8 +53,8 @@
 - SQLite armazena metadados e estado; arquivos são isolados em diretório gerado pelo servidor.
 - Token de upload é aleatório por tarefa; armazenar apenas hash seguro.
 
-- [ ] **Step 1: Write failing pytest cases** para criação, token incorreto, bloco repetido idempotente, hash incorreto, índice inválido, bloco faltante, limite de tamanho, cancelamento, exclusão, acesso cruzado, ZIP traversal e configuração insegura.
-- [ ] **Step 2: Run tests to verify RED.** Run: python -m pytest server/tests/test_api_upload.py server/tests/test_job_lifecycle.py server/tests/test_configuration.py -q. Expected: falha porque os módulos ainda não existem.
+- [ ] **Step 1: Write failing pytest cases** para criação, token incorreto, bloco repetido idempotente, hash incorreto, índice inválido, bloco faltante, limite de tamanho, cancelamento, exclusão, acesso cruzado e ZIP traversal.
+- [ ] **Step 2: Run tests to verify RED.** Run: python -m pytest server/tests/test_api_upload.py server/tests/test_job_lifecycle.py -q. Expected: falha porque os módulos ainda não existem.
 - [ ] **Step 3: Implement** FastAPI, modelos Pydantic, SQLite, armazenamento em blocos e transições atômicas; travar dependências com uv.lock.
 - [ ] **Step 4: Run tests to verify GREEN.** Run: python -m pytest server/tests/test_api_upload.py server/tests/test_job_lifecycle.py server/tests/test_configuration.py -q. Expected: todos os testes passam.
 - [ ] **Step 5: Run server suite.** Run: python -m pytest server/tests -q. Expected: suíte completa passa.
