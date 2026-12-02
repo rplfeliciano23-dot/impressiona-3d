@@ -20,7 +20,7 @@ Legenda: **Base existente** = documentada no README atual; **Parcial** = existe 
    - A rota principal encaminha projetos novos, projetos salvos, modelos básicos e modelos da biblioteca para o editor integrado.
    - A barra já oferece Selecionar, Mover, Girar, Escalar e acesso à escultura. Mover/girar/escalar atualizam os dados reais da peça e refletem no viewport.
    - O painel de objetos permite selecionar, ocultar/exibir, bloquear/desbloquear, duplicar e excluir.
-   - Adição direta de cubo e cilindro; importação STL/OBJ/3MF acrescenta as peças ao projeto aberto.
+   - Adição direta de cubo e cilindro e seleção pesquisável dos modelos do catálogo offline; importação STL/OBJ/3MF acrescenta as peças ao projeto aberto.
    - Ainda faltam manipulação direta por gizmos no viewport, biblioteca ampliada, painel contextual compacto/colapsável, undo/redo geral do projeto e escultura incorporada sobre o mesmo viewport.
    - Reutiliza o renderizador existente; não cria um segundo estado concorrente do projeto.
 
