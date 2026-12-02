@@ -58,6 +58,7 @@ fun EditorIntegrado(
     val historico = remember(projetoInicial, tipoInicial) { mutableStateListOf<List<Peca3D>>().apply { add(pecas.toList()) } }
     var indiceHistorico by remember(projetoInicial, tipoInicial) { mutableIntStateOf(0) }
     var modo by remember { mutableStateOf("Selecionar") }
+    var eixoGizmo by remember { mutableStateOf("X") }
     var mostrarAdicionar by remember { mutableStateOf(false) }
     var mensagem by remember { mutableStateOf<String?>(null) }
     var buscaBiblioteca by remember { mutableStateOf("") }
@@ -191,9 +192,73 @@ fun EditorIntegrado(
         ) {
             AndroidView(
                 factory = { contexto ->
-                    Visualizador3D(contexto).apply { definirProjeto(projetoAtual) }
+                    Visualizador3D(contexto).apply {
+                        definirProjeto(projetoAtual)
+                        configurarManipulacao(modo, eixoGizmo, selecionada?.bloqueada != false) { eixo, deslocamento ->
+                            val peca = pecas.firstOrNull { it.id == selecionadaId }
+                            if (peca != null && !peca.bloqueada) {
+                                val fator = when (modo) {
+                                    "Girar" -> 0.7f
+                                    "Escalar" -> 0.12f
+                                    else -> 0.10f
+                                }
+                                val delta = deslocamento * fator
+                                val atualizada = when (modo) {
+                                    "Mover" -> when (eixo) {
+                                        "X" -> peca.copy(x = (peca.x + delta).coerceIn(-250f, 250f))
+                                        "Y" -> peca.copy(y = (peca.y - delta).coerceIn(-250f, 250f))
+                                        else -> peca.copy(z = (peca.z + delta).coerceIn(-250f, 250f))
+                                    }
+                                    "Girar" -> when (eixo) {
+                                        "X" -> peca.copy(rotacaoX = peca.rotacaoX + delta)
+                                        "Y" -> peca.copy(rotacaoY = peca.rotacaoY + delta)
+                                        else -> peca.copy(rotacaoZ = peca.rotacaoZ + delta)
+                                    }
+                                    "Escalar" -> when (eixo) {
+                                        "X" -> peca.copy(largura = (peca.largura + delta).coerceIn(1f, 500f))
+                                        "Y" -> peca.copy(altura = (peca.altura + delta).coerceIn(1f, 500f))
+                                        else -> peca.copy(profundidade = (peca.profundidade + delta).coerceIn(1f, 500f))
+                                    }
+                                    else -> peca
+                                }
+                                if (atualizada != peca) atualizarPeca(atualizada)
+                            }
+                        }
+                    }
                 },
-                update = { it.definirProjeto(projetoAtual) },
+                update = {
+                    it.definirProjeto(projetoAtual)
+                    it.configurarManipulacao(modo, eixoGizmo, selecionada?.bloqueada != false) { eixo, deslocamento ->
+                        val peca = pecas.firstOrNull { item -> item.id == selecionadaId }
+                        if (peca != null && !peca.bloqueada) {
+                            val fator = when (modo) {
+                                "Girar" -> 0.7f
+                                "Escalar" -> 0.12f
+                                else -> 0.10f
+                            }
+                            val delta = deslocamento * fator
+                            val atualizada = when (modo) {
+                                "Mover" -> when (eixo) {
+                                    "X" -> peca.copy(x = (peca.x + delta).coerceIn(-250f, 250f))
+                                    "Y" -> peca.copy(y = (peca.y - delta).coerceIn(-250f, 250f))
+                                    else -> peca.copy(z = (peca.z + delta).coerceIn(-250f, 250f))
+                                }
+                                "Girar" -> when (eixo) {
+                                    "X" -> peca.copy(rotacaoX = peca.rotacaoX + delta)
+                                    "Y" -> peca.copy(rotacaoY = peca.rotacaoY + delta)
+                                    else -> peca.copy(rotacaoZ = peca.rotacaoZ + delta)
+                                }
+                                "Escalar" -> when (eixo) {
+                                    "X" -> peca.copy(largura = (peca.largura + delta).coerceIn(1f, 500f))
+                                    "Y" -> peca.copy(altura = (peca.altura + delta).coerceIn(1f, 500f))
+                                    else -> peca.copy(profundidade = (peca.profundidade + delta).coerceIn(1f, 500f))
+                                }
+                                else -> peca
+                            }
+                            if (atualizada != peca) atualizarPeca(atualizada)
+                        }
+                    }
+                },
                 modifier = Modifier.fillMaxSize()
             )
             Surface(
@@ -202,7 +267,7 @@ fun EditorIntegrado(
                 shape = RoundedCornerShape(9.dp)
             ) {
                 Text(
-                    "Arraste para girar • pinça para zoom",
+                    if (modo == "Selecionar") "Arraste para girar • pinça para zoom" else "Arraste no viewport: $modo • eixo $eixoGizmo",
                     Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
                     color = EditorSecundario,
                     fontSize = 10.sp
@@ -238,6 +303,32 @@ fun EditorIntegrado(
                 Text("Esculpir")
             }
             Button(onClick = { mostrarAdicionar = true }) { Text("＋ Adicionar") }
+        }
+        if (modo != "Selecionar") {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Eixo:", color = EditorSecundario, fontSize = 11.sp)
+                listOf("X", "Y", "Z").forEach { eixo ->
+                    FilterChip(
+                        selected = eixoGizmo == eixo,
+                        onClick = { eixoGizmo = eixo },
+                        enabled = selecionada != null && !selecionada.bloqueada,
+                        label = { Text(eixo) }
+                    )
+                }
+                Text(
+                    when (modo) {
+                        "Mover" -> "Arraste para mover"
+                        "Girar" -> "Arraste para girar"
+                        else -> "Arraste para escalar"
+                    },
+                    color = EditorSecundario,
+                    fontSize = 10.sp
+                )
+            }
         }
 
         Card(
