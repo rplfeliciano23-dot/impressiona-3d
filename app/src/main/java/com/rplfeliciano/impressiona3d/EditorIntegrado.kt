@@ -34,7 +34,8 @@ fun EditorIntegrado(
     onSalvar: (Projeto3D) -> Unit,
     onEditarEscultura: (Projeto3D, String) -> Unit,
     onImportarModelo: (Projeto3D) -> Unit,
-    onCriarPelaFoto: (Projeto3D) -> Unit
+    onCriarPelaFoto: (Projeto3D) -> Unit,
+    mensagemImportacao: String? = null
 ) {
     val idProjeto = remember(projetoInicial, tipoInicial) {
         projetoInicial?.id ?: UUID.randomUUID().toString()
@@ -51,7 +52,7 @@ fun EditorIntegrado(
         )
     }
     var selecionadaId by remember(projetoInicial, tipoInicial) {
-        mutableStateOf(pecas.firstOrNull()?.id)
+        mutableStateOf(pecas.lastOrNull()?.id)
     }
     var modo by remember { mutableStateOf("Selecionar") }
     var mostrarAdicionar by remember { mutableStateOf(false) }
@@ -324,6 +325,7 @@ fun EditorIntegrado(
             OutlinedButton(onClick = { onCriarPelaFoto(projetoAtual) }, modifier = Modifier.weight(1f)) { Text("Criar pela foto") }
         }
 
+        mensagemImportacao?.let { Text(it, color = EditorDestaque, fontSize = 11.sp) }
         mensagem?.let { Text(it, color = EditorDestaque, fontSize = 11.sp) }
         Text(
             "Esta é a primeira etapa do editor integrado. As ferramentas disponíveis alteram os dados reais das peças e atualizam a visualização. Recursos geométricos avançados serão conectados nas próximas etapas.",
