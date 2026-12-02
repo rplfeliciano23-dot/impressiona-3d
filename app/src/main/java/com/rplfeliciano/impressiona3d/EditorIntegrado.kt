@@ -226,10 +226,18 @@ fun EditorIntegrado(
                             Text(peca.nome, color = EditorTexto, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             Text("${peca.tipo} • ${peca.largura.toInt()} × ${peca.profundidade.toInt()} × ${peca.altura.toInt()} mm", color = EditorSecundario, fontSize = 9.sp)
                         }
-                        TextButton(onClick = { atualizarPeca(peca.copy(visivel = !peca.visivel)) }) {
+                        TextButton(onClick = {
+                            pecas = pecas.map { atual ->
+                                if (atual.id == peca.id) atual.copy(visivel = !atual.visivel) else atual
+                            }
+                        }) {
                             Text(if (peca.visivel) "Ocultar" else "Exibir", fontSize = 10.sp, color = EditorDestaque)
                         }
-                        TextButton(onClick = { atualizarPeca(peca.copy(bloqueada = !peca.bloqueada)) }) {
+                        TextButton(onClick = {
+                            pecas = pecas.map { atual ->
+                                if (atual.id == peca.id) atual.copy(bloqueada = !atual.bloqueada) else atual
+                            }
+                        }) {
                             Text(if (peca.bloqueada) "🔒" else "🔓", fontSize = 12.sp)
                         }
                     }
