@@ -2313,6 +2313,22 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
     private var toqueX = 0f
     private var toqueY = 0f
     private var distanciaAnterior = 0f
+    private var modoManipulacao = "Selecionar"
+    private var eixoManipulacao = "X"
+    private var objetoBloqueado = false
+    private var onManipular: ((String, Float) -> Unit)? = null
+
+    fun configurarManipulacao(
+        modo: String,
+        eixo: String,
+        bloqueado: Boolean,
+        aoManipular: (String, Float) -> Unit
+    ) {
+        modoManipulacao = modo
+        eixoManipulacao = eixo
+        objetoBloqueado = bloqueado
+        onManipular = aoManipular
+    }
 
     init {
         setEGLContextClientVersion(2)
@@ -2353,10 +2369,14 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
 
                     distanciaAnterior = nova
                 } else {
-                    renderizador.girar(
-                        event.x - toqueX,
-                        event.y - toqueY
-                    )
+                    val deltaX = event.x - toqueX
+                    val deltaY = event.y - toqueY
+                    if (modoManipulacao != "Selecionar" && !objetoBloqueado) {
+                        val deslocamento = if (eixoManipulacao == "Y") -deltaY else deltaX
+                        onManipular?.invoke(eixoManipulacao, deslocamento)
+                    } else if (modoManipulacao == "Selecionar") {
+                        renderizador.girar(deltaX, deltaY)
+                    }
 
                     toqueX = event.x
                     toqueY = event.y
