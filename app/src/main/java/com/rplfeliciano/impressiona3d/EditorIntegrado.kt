@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.rplfeliciano.impressiona3d.data.modelosProntosBiblioteca
 import com.rplfeliciano.impressiona3d.models.Peca3D
 import com.rplfeliciano.impressiona3d.models.Projeto3D
 import java.util.UUID
@@ -57,6 +58,8 @@ fun EditorIntegrado(
     var modo by remember { mutableStateOf("Selecionar") }
     var mostrarAdicionar by remember { mutableStateOf(false) }
     var mensagem by remember { mutableStateOf<String?>(null) }
+    var buscaBiblioteca by remember { mutableStateOf("") }
+    val modelosBiblioteca = remember { modelosProntosBiblioteca() }
 
     val projetoAtual = remember(idProjeto, nomeProjeto, pecas) {
         Projeto3D(
@@ -348,13 +351,54 @@ fun EditorIntegrado(
             onDismissRequest = { mostrarAdicionar = false },
             title = { Text("Adicionar objeto ao projeto") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Escolha uma forma para inserir diretamente na montagem.", fontSize = 12.sp)
+                Column(
+                    Modifier.heightIn(max = 470.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("Formas básicas", color = EditorDestaque, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("Escolha uma forma ou um modelo pronto para inserir no projeto atual.", fontSize = 12.sp)
                     listOf("Cubo", "Cilindro").forEach { tipo ->
                         OutlinedButton(onClick = { adicionarObjeto(tipo) }, modifier = Modifier.fillMaxWidth()) {
                             Text("＋ $tipo")
                         }
                     }
+                    Divider(color = EditorSecundario.copy(alpha = 0.25f))
+                    Text("Biblioteca de modelos", color = EditorDestaque, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(
+                        value = buscaBiblioteca,
+                        onValueChange = { buscaBiblioteca = it },
+                        label = { Text("Buscar modelo") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+                    modelosBiblioteca.filter {
+                        it.nome.contains(buscaBiblioteca, ignoreCase = true) ||
+                            it.categoria.contains(buscaBiblioteca, ignoreCase = true)
+                    }.forEach { modelo ->
+                        OutlinedButton(
+                            onClick = {
+                                val vagas = (100 - pecas.size).coerceAtLeast(0)
+                                val novas = modelo.projeto.pecas.take(vagas).map { peca ->
+                                    peca.copy(id = UUID.randomUUID().toString())
+                                }
+                                if (novas.isNotEmpty()) {
+                                    pecas = pecas + novas
+                                    selecionadaId = novas.last().id
+                                    mensagem = "${modelo.nome} adicionado ao projeto."
+                                } else {
+                                    mensagem = "Não há espaço para adicionar esse modelo. O limite é 100 objetos."
+                                }
+                                mostrarAdicionar = false
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start) {
+                                Text("${modelo.simbolo}  ${modelo.nome}", fontWeight = FontWeight.SemiBold)
+                                Text("${modelo.categoria} • ${modelo.projeto.pecas.size} peça(s)", fontSize = 10.sp, color = EditorSecundario)
+                            }
+                        }
+                    }
+                    Divider(color = EditorSecundario.copy(alpha = 0.25f))
                     OutlinedButton(
                         onClick = {
                             mostrarAdicionar = false
