@@ -79,7 +79,9 @@ fun carregarProjetos(contexto: Context): List<Projeto3D> {
                                 rotacaoZ = p.optDouble("rotacaoZ", 0.0).toFloat(),
                                 diametroFuroMm = p.optDouble("diametroFuroMm", 4.4).toFloat(),
                                 malhaPersonalizada = lerMalha(p.optJSONObject("malhaPersonalizada")),
-                                camadasEscultura = camadas
+                                camadasEscultura = camadas,
+                                visivel = p.optBoolean("visivel", true),
+                                bloqueada = p.optBoolean("bloqueada", false)
                             )
                         )
                     }
@@ -150,6 +152,8 @@ fun salvarProjetos(contexto: Context, projetos: List<Projeto3D>) {
                     .put("diametroFuroMm", p.diametroFuroMm)
                     .put("malhaPersonalizada", p.malhaPersonalizada?.let(::escreverMalha))
                     .put("camadasEscultura", camadasJson)
+                    .put("visivel", p.visivel)
+                    .put("bloqueada", p.bloqueada)
             )
         }
         array.put(
