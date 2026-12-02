@@ -1,0 +1,387 @@
+package com.rplfeliciano.impressiona3d
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.rplfeliciano.impressiona3d.models.Peca3D
+import com.rplfeliciano.impressiona3d.models.Projeto3D
+import java.util.UUID
+
+private val EditorFundo = Color(0xFF081710)
+private val EditorCartao = Color(0xFF14291F)
+private val EditorDestaque = Color(0xFF36E6A5)
+private val EditorTexto = Color(0xFFF0FFF4)
+private val EditorSecundario = Color(0xFFA7C3B1)
+
+@Composable
+fun EditorIntegrado(
+    projetoInicial: Projeto3D?,
+    tipoInicial: String?,
+    onVoltar: () -> Unit,
+    onSalvar: (Projeto3D) -> Unit,
+    onEditarEscultura: (Projeto3D, String) -> Unit,
+    onImportarModelo: () -> Unit,
+    onCriarPelaFoto: (Projeto3D) -> Unit
+) {
+    val idProjeto = remember(projetoInicial?.id, tipoInicial) {
+        projetoInicial?.id ?: UUID.randomUUID().toString()
+    }
+    var nomeProjeto by remember(projetoInicial?.id, tipoInicial) {
+        mutableStateOf(projetoInicial?.nome ?: "Meu projeto")
+    }
+    var pecas by remember(projetoInicial?.id, tipoInicial) {
+        mutableStateOf(
+            projetoInicial?.pecas?.toList()
+                ?: tipoInicial?.let {
+                    listOf(Peca3D(nome = it, tipo = it, largura = 20f, profundidade = 20f, altura = 20f))
+                }.orEmpty()
+        )
+    }
+    var selecionadaId by remember(projetoInicial?.id, tipoInicial) {
+        mutableStateOf(pecas.firstOrNull()?.id)
+    }
+    var modo by remember { mutableStateOf("Selecionar") }
+    var mostrarAdicionar by remember { mutableStateOf(false) }
+    var mensagem by remember { mutableStateOf<String?>(null) }
+
+    val projetoAtual = remember(idProjeto, nomeProjeto, pecas) {
+        Projeto3D(
+            id = idProjeto,
+            nome = nomeProjeto,
+            pecas = pecas,
+            fotoReferenciaUri = projetoInicial?.fotoReferenciaUri,
+            fotosReferenciaUris = projetoInicial?.fotosReferenciaUris.orEmpty(),
+            naBiblioteca = projetoInicial?.naBiblioteca ?: true,
+            especificacao = projetoInicial?.especificacao.orEmpty()
+        )
+    }
+    val selecionada = pecas.firstOrNull { it.id == selecionadaId }
+
+    fun atualizarPeca(atualizada: Peca3D) {
+        val indice = pecas.indexOfFirst { it.id == atualizada.id }
+        if (indice < 0) return
+        if (pecas[indice].bloqueada) {
+            mensagem = "Esta peça está bloqueada. Desbloqueie-a para editar."
+            return
+        }
+        pecas = pecas.toMutableList().also { it[indice] = atualizada }
+        mensagem = null
+    }
+
+    fun adicionarObjeto(tipo: String) {
+        if (pecas.size >= 100) {
+            mensagem = "O projeto atingiu o limite de 100 objetos."
+            return
+        }
+        val nova = Peca3D(
+            nome = tipo,
+            tipo = tipo,
+            largura = 20f,
+            profundidade = 20f,
+            altura = 20f,
+            x = (pecas.size % 4) * 24f
+        )
+        pecas = pecas + nova
+        selecionadaId = nova.id
+        modo = "Mover"
+        mensagem = "$tipo adicionado ao projeto."
+        mostrarAdicionar = false
+    }
+
+    Column(
+        Modifier.fillMaxSize().background(EditorFundo)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            TextButton(onClick = onVoltar) { Text("← Voltar", color = EditorDestaque) }
+            Text("EDITOR 3D", color = EditorDestaque, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+            TextButton(
+                onClick = {
+                    if (nomeProjeto.isBlank()) {
+                        mensagem = "Informe o nome do projeto."
+                    } else if (pecas.isEmpty()) {
+                        mensagem = "Adicione pelo menos um objeto."
+                    } else {
+                        onSalvar(projetoAtual)
+                    }
+                }
+            ) { Text("Salvar", color = EditorDestaque, fontWeight = FontWeight.Bold) }
+        }
+
+        OutlinedTextField(
+            value = nomeProjeto,
+            onValueChange = { nomeProjeto = it },
+            label = { Text("Nome do projeto") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = EditorTexto,
+                unfocusedTextColor = EditorTexto,
+                focusedBorderColor = EditorDestaque,
+                unfocusedBorderColor = EditorSecundario
+            )
+        )
+
+        // O viewport permanece montado enquanto os painéis e ferramentas mudam.
+        Box(
+            Modifier.fillMaxWidth().height(300.dp)
+                .background(Color(0xFF0C1724), RoundedCornerShape(20.dp))
+        ) {
+            AndroidView(
+                factory = { contexto ->
+                    Visualizador3D(contexto).apply { definirProjeto(projetoAtual) }
+                },
+                update = { it.definirProjeto(projetoAtual) },
+                modifier = Modifier.fillMaxSize()
+            )
+            Surface(
+                Modifier.align(Alignment.TopStart).padding(9.dp),
+                color = Color(0xCC10251B),
+                shape = RoundedCornerShape(9.dp)
+            ) {
+                Text(
+                    "Arraste para girar • pinça para zoom",
+                    Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                    color = EditorSecundario,
+                    fontSize = 10.sp
+                )
+            }
+            Surface(
+                Modifier.align(Alignment.BottomEnd).padding(9.dp),
+                color = Color(0xCC10251B),
+                shape = RoundedCornerShape(9.dp)
+            ) {
+                Text(
+                    "${pecas.count { it.visivel }} visível(is) / ${pecas.size} objeto(s)",
+                    Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
+                    color = EditorDestaque,
+                    fontSize = 10.sp
+                )
+            }
+        }
+
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            listOf("Selecionar", "Mover", "Girar", "Escalar").forEach { ferramenta ->
+                FilterChip(
+                    selected = modo == ferramenta,
+                    onClick = { modo = ferramenta },
+                    label = { Text(ferramenta) }
+                )
+            }
+            Button(onClick = { selecionada?.let { onEditarEscultura(projetoAtual, it.id) } }, enabled = selecionada != null && selecionada.bloqueada.not()) {
+                Text("Esculpir")
+            }
+            Button(onClick = { mostrarAdicionar = true }) { Text("＋ Adicionar") }
+        }
+
+        Card(
+            colors = CardDefaults.cardColors(containerColor = EditorCartao),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("OBJETOS DO PROJETO", color = EditorDestaque, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text("${pecas.size}/100", color = EditorSecundario, fontSize = 10.sp)
+                }
+                if (pecas.isEmpty()) {
+                    Text("Adicione um objeto para começar a modelar.", color = EditorSecundario, fontSize = 12.sp)
+                }
+                pecas.forEach { peca ->
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .background(
+                                if (peca.id == selecionadaId) Color(0xFF244A37) else Color(0xFF102219),
+                                RoundedCornerShape(11.dp)
+                            )
+                            .clickable { selecionadaId = peca.id }
+                            .padding(horizontal = 9.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(peca.nome, color = EditorTexto, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text("${peca.tipo} • ${peca.largura.toInt()} × ${peca.profundidade.toInt()} × ${peca.altura.toInt()} mm", color = EditorSecundario, fontSize = 9.sp)
+                        }
+                        TextButton(onClick = { atualizarPeca(peca.copy(visivel = !peca.visivel)) }) {
+                            Text(if (peca.visivel) "Ocultar" else "Exibir", fontSize = 10.sp, color = EditorDestaque)
+                        }
+                        TextButton(onClick = { atualizarPeca(peca.copy(bloqueada = !peca.bloqueada)) }) {
+                            Text(if (peca.bloqueada) "🔒" else "🔓", fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+        }
+
+        if (selecionada != null) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = EditorCartao),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("PROPRIEDADES • ${selecionada.nome}", color = EditorDestaque, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    if (selecionada.bloqueada) {
+                        Text("Peça bloqueada. Desbloqueie-a na lista para alterar suas propriedades.", color = EditorSecundario, fontSize = 11.sp)
+                    } else {
+                        when (modo) {
+                            "Mover" -> {
+                                Text("Posição (mm)", color = EditorTexto, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                LinhaCampos(
+                                    listOf("X" to selecionada.x, "Y" to selecionada.y, "Z" to selecionada.z)
+                                ) { eixo, valor ->
+                                    atualizarPeca(when (eixo) {
+                                        "X" -> selecionada.copy(x = valor)
+                                        "Y" -> selecionada.copy(y = valor)
+                                        else -> selecionada.copy(z = valor)
+                                    })
+                                }
+                            }
+                            "Girar" -> {
+                                Text("Rotação (graus)", color = EditorTexto, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                LinhaCampos(
+                                    listOf("X" to selecionada.rotacaoX, "Y" to selecionada.rotacaoY, "Z" to selecionada.rotacaoZ)
+                                ) { eixo, valor ->
+                                    atualizarPeca(when (eixo) {
+                                        "X" -> selecionada.copy(rotacaoX = valor)
+                                        "Y" -> selecionada.copy(rotacaoY = valor)
+                                        else -> selecionada.copy(rotacaoZ = valor)
+                                    })
+                                }
+                            }
+                            "Escalar" -> {
+                                Text("Dimensões (mm)", color = EditorTexto, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                LinhaCampos(
+                                    listOf("Largura" to selecionada.largura, "Profundidade" to selecionada.profundidade, "Altura" to selecionada.altura)
+                                ) { eixo, valor ->
+                                    if (valor > 0f && valor <= 500f) {
+                                        atualizarPeca(when (eixo) {
+                                            "Largura" -> selecionada.copy(largura = valor)
+                                            "Profundidade" -> selecionada.copy(profundidade = valor)
+                                            else -> selecionada.copy(altura = valor)
+                                        })
+                                    } else mensagem = "As dimensões devem ficar entre 0 e 500 mm."
+                                }
+                            }
+                            else -> Text("Selecione uma ferramenta para editar posição, rotação ou dimensões.", color = EditorSecundario, fontSize = 11.sp)
+                        }
+                        OutlinedTextField(
+                            value = selecionada.nome,
+                            onValueChange = { novoNome -> atualizarPeca(selecionada.copy(nome = novoNome)) },
+                            label = { Text("Nome da peça") },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
+                        )
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            OutlinedButton(
+                                onClick = {
+                                    if (pecas.size < 100) {
+                                        val copia = selecionada.copy(id = UUID.randomUUID().toString(), nome = "${selecionada.nome} (cópia)", x = selecionada.x + 10f)
+                                        pecas = pecas + copia
+                                        selecionadaId = copia.id
+                                    } else mensagem = "O projeto atingiu o limite de 100 objetos."
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) { Text("Duplicar") }
+                            OutlinedButton(
+                                onClick = {
+                                    pecas = pecas.filterNot { it.id == selecionada.id }
+                                    selecionadaId = pecas.firstOrNull()?.id
+                                },
+                                enabled = !selecionada.bloqueada,
+                                modifier = Modifier.weight(1f)
+                            ) { Text("Excluir") }
+                        }
+                    }
+                }
+            }
+        }
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onImportarModelo, modifier = Modifier.weight(1f)) { Text("Importar modelo") }
+            OutlinedButton(onClick = { onCriarPelaFoto(projetoAtual) }, modifier = Modifier.weight(1f)) { Text("Criar pela foto") }
+        }
+
+        mensagem?.let { Text(it, color = EditorDestaque, fontSize = 11.sp) }
+        Text(
+            "Esta é a primeira etapa do editor integrado. As ferramentas disponíveis alteram os dados reais das peças e atualizam a visualização. Recursos geométricos avançados serão conectados nas próximas etapas.",
+            color = EditorSecundario,
+            fontSize = 10.sp,
+            lineHeight = 14.sp
+        )
+    }
+
+    if (mostrarAdicionar) {
+        AlertDialog(
+            onDismissRequest = { mostrarAdicionar = false },
+            title = { Text("Adicionar objeto ao projeto") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Escolha uma forma para inserir diretamente na montagem.", fontSize = 12.sp)
+                    listOf("Cubo", "Cilindro").forEach { tipo ->
+                        OutlinedButton(onClick = { adicionarObjeto(tipo) }, modifier = Modifier.fillMaxWidth()) {
+                            Text("＋ $tipo")
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            mostrarAdicionar = false
+                            onImportarModelo()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Importar STL, OBJ ou 3MF") }
+                    OutlinedButton(
+                        onClick = {
+                            mostrarAdicionar = false
+                            onCriarPelaFoto(projetoAtual)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Criar objeto por fotografia") }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { mostrarAdicionar = false }) { Text("Fechar") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun LinhaCampos(
+    campos: List<Pair<String, Float>>,
+    onAlterar: (String, Float) -> Unit
+) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        campos.forEach { (rotulo, valor) ->
+            OutlinedTextField(
+                value = valor.toString(),
+                onValueChange = { texto -> texto.replace(',', '.').toFloatOrNull()?.let { onAlterar(rotulo, it) } },
+                label = { Text(rotulo, fontSize = 10.sp) },
+                modifier = Modifier.weight(1f),
+                singleLine = true
+            )
+        }
+    }
+}
