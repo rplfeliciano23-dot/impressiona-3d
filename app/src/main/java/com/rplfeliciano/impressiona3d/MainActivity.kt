@@ -2115,14 +2115,20 @@ private fun TelaPrincipal() {
 
                     salvar(projeto)
                     projetoAtual = projeto
-                    retornoVisualizacao = if (projetoBase != null) {
-                        "visualizacao"
+                    if (retornoEscultura == "editor") {
+                        projetoEdicao = projeto
+                        tipoInicial = null
+                        tela = "editor"
                     } else {
-                        "criacoes"
+                        retornoVisualizacao = if (projetoBase != null) {
+                            "visualizacao"
+                        } else {
+                            "criacoes"
+                        }
+                        tela = "visualizacao"
                     }
                     projetoEscultura = null
                     pecaEsculturaId = null
-                    tela = "visualizacao"
                 }
             )
 
