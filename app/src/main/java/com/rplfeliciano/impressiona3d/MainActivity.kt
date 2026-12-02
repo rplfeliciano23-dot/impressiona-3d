@@ -2144,7 +2144,8 @@ private fun TelaPrincipal() {
                     retornoEscultura = "editor"
                     tela = "escultura"
                 },
-                onImportarModelo = {
+                onImportarModelo = { projetoAtualDoEditor ->
+                    projetoEdicao = projetoAtualDoEditor
                     seletorModeloBiblioteca.launch(arrayOf("*/*"))
                 },
                 onCriarPelaFoto = { projeto ->
