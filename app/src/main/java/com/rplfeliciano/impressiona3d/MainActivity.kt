@@ -2159,7 +2159,8 @@ private fun TelaPrincipal() {
                     tipoInicial = null
                     retornoCriacao = "editor"
                     tela = "criacao"
-                }
+                },
+                mensagemImportacao = mensagemImportacaoBiblioteca
             )
 
             "criacao" -> TelaCriacao(
