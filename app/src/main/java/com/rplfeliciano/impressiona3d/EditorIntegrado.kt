@@ -55,6 +55,8 @@ fun EditorIntegrado(
     var selecionadaId by remember(projetoInicial, tipoInicial) {
         mutableStateOf(pecas.lastOrNull()?.id)
     }
+    val historico = remember(projetoInicial, tipoInicial) { mutableStateListOf<List<Peca3D>>().apply { add(pecas.toList()) } }
+    var indiceHistorico by remember(projetoInicial, tipoInicial) { mutableIntStateOf(0) }
     var modo by remember { mutableStateOf("Selecionar") }
     var mostrarAdicionar by remember { mutableStateOf(false) }
     var mensagem by remember { mutableStateOf<String?>(null) }
@@ -72,6 +74,29 @@ fun EditorIntegrado(
             especificacao = projetoInicial?.especificacao.orEmpty()
         )
     }
+    fun registrarPecas(novas: List<Peca3D>) {
+        if (novas == pecas) return
+        while (historico.lastIndex > indiceHistorico) historico.removeAt(historico.lastIndex)
+        historico.add(novas.toList())
+        if (historico.size > 100) historico.removeAt(0)
+        indiceHistorico = historico.lastIndex
+        pecas = novas
+    }
+
+    fun desfazer() {
+        if (indiceHistorico > 0) {
+            indiceHistorico--
+            pecas = historico[indiceHistorico]
+        }
+    }
+
+    fun refazer() {
+        if (indiceHistorico < historico.lastIndex) {
+            indiceHistorico++
+            pecas = historico[indiceHistorico]
+        }
+    }
+
     val selecionada = pecas.firstOrNull { it.id == selecionadaId }
 
     fun atualizarPeca(atualizada: Peca3D) {
@@ -81,7 +106,7 @@ fun EditorIntegrado(
             mensagem = "Esta peça está bloqueada. Desbloqueie-a para editar."
             return
         }
-        pecas = pecas.toMutableList().also { it[indice] = atualizada }
+        registrarPecas(pecas.toMutableList().also { it[indice] = atualizada })
         mensagem = null
     }
 
@@ -98,7 +123,7 @@ fun EditorIntegrado(
             altura = 20f,
             x = (pecas.size % 4) * 24f
         )
-        pecas = pecas + nova
+        registrarPecas(pecas + nova)
         selecionadaId = nova.id
         modo = "Mover"
         mensagem = "$tipo adicionado ao projeto."
@@ -118,6 +143,14 @@ fun EditorIntegrado(
         ) {
             TextButton(onClick = onVoltar) { Text("← Voltar", color = EditorDestaque) }
             Text("EDITOR 3D", color = EditorDestaque, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { desfazer() }, enabled = indiceHistorico > 0) {
+                    Text("↶", color = if (indiceHistorico > 0) EditorDestaque else EditorSecundario)
+                }
+                TextButton(onClick = { refazer() }, enabled = indiceHistorico < historico.lastIndex) {
+                    Text("↷", color = if (indiceHistorico < historico.lastIndex) EditorDestaque else EditorSecundario)
+                }
+            }
             TextButton(
                 onClick = {
                     if (nomeProjeto.isBlank()) {
@@ -130,6 +163,12 @@ fun EditorIntegrado(
                 }
             ) { Text("Salvar", color = EditorDestaque, fontWeight = FontWeight.Bold) }
         }
+
+        Text(
+            "Desfazer/refazer: ${indiceHistorico + 1}/${historico.size} etapas • histórico desta sessão",
+            color = EditorSecundario,
+            fontSize = 9.sp
+        )
 
         OutlinedTextField(
             value = nomeProjeto,
@@ -230,16 +269,16 @@ fun EditorIntegrado(
                             Text("${peca.tipo} • ${peca.largura.toInt()} × ${peca.profundidade.toInt()} × ${peca.altura.toInt()} mm", color = EditorSecundario, fontSize = 9.sp)
                         }
                         TextButton(onClick = {
-                            pecas = pecas.map { atual ->
+                            registrarPecas(pecas.map { atual ->
                                 if (atual.id == peca.id) atual.copy(visivel = !atual.visivel) else atual
-                            }
+                            })
                         }) {
                             Text(if (peca.visivel) "Ocultar" else "Exibir", fontSize = 10.sp, color = EditorDestaque)
                         }
                         TextButton(onClick = {
-                            pecas = pecas.map { atual ->
+                            registrarPecas(pecas.map { atual ->
                                 if (atual.id == peca.id) atual.copy(bloqueada = !atual.bloqueada) else atual
-                            }
+                            })
                         }) {
                             Text(if (peca.bloqueada) "🔒" else "🔓", fontSize = 12.sp)
                         }
@@ -311,7 +350,7 @@ fun EditorIntegrado(
                                 onClick = {
                                     if (pecas.size < 100) {
                                         val copia = selecionada.copy(id = UUID.randomUUID().toString(), nome = "${selecionada.nome} (cópia)", x = selecionada.x + 10f)
-                                        pecas = pecas + copia
+                                        registrarPecas(pecas + copia)
                                         selecionadaId = copia.id
                                     } else mensagem = "O projeto atingiu o limite de 100 objetos."
                                 },
@@ -319,7 +358,7 @@ fun EditorIntegrado(
                             ) { Text("Duplicar") }
                             OutlinedButton(
                                 onClick = {
-                                    pecas = pecas.filterNot { it.id == selecionada.id }
+                                    registrarPecas(pecas.filterNot { it.id == selecionada.id })
                                     selecionadaId = pecas.firstOrNull()?.id
                                 },
                                 enabled = !selecionada.bloqueada,
@@ -382,7 +421,7 @@ fun EditorIntegrado(
                                     peca.copy(id = UUID.randomUUID().toString())
                                 }
                                 if (novas.isNotEmpty()) {
-                                    pecas = pecas + novas
+                                    registrarPecas(pecas + novas)
                                     selecionadaId = novas.last().id
                                     mensagem = "${modelo.nome} adicionado ao projeto."
                                 } else {
