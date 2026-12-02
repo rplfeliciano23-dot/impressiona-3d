@@ -1966,8 +1966,10 @@ private fun TelaPrincipal() {
         when (tela) {
             "criacao" -> {
                 tela = retornoCriacao
-                projetoEdicao = null
-                tipoInicial = null
+                if (retornoCriacao != "editor") {
+                    projetoEdicao = null
+                    tipoInicial = null
+                }
             }
 
             "editor" -> {
