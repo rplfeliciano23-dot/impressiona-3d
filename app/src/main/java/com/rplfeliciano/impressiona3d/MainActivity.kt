@@ -1867,6 +1867,7 @@ private fun TelaPrincipal() {
     var projetoEdicao by remember { mutableStateOf<Projeto3D?>(null) }
     var projetoEscultura by remember { mutableStateOf<Projeto3D?>(null) }
     var pecaEsculturaId by remember { mutableStateOf<String?>(null) }
+    var retornoEscultura by remember { mutableStateOf("inicio") }
     var tipoInicial by remember { mutableStateOf<String?>(null) }
     val preferenciasBiblioteca = remember(contexto) {
         contexto.getSharedPreferences("impressiona3d_biblioteca", Context.MODE_PRIVATE)
@@ -1977,10 +1978,10 @@ private fun TelaPrincipal() {
 
             "visualizacao" -> tela = retornoVisualizacao
             "modelos", "criacoes", "biblioteca", "modelagemTexto", "configuracoes" -> tela = "inicio"
-            "escultura" -> tela = if (projetoEscultura != null) {
-                "visualizacao"
-            } else {
-                "inicio"
+            "escultura" -> {
+                tela = retornoEscultura
+                projetoEscultura = null
+                pecaEsculturaId = null
             }
             else -> tela = "inicio"
         }
@@ -2042,6 +2043,7 @@ private fun TelaPrincipal() {
                 onEscultura = {
                     projetoEscultura = null
                     pecaEsculturaId = null
+                    retornoEscultura = "inicio"
                     tela = "escultura"
                 },
                 onBiblioteca = {
@@ -2139,6 +2141,7 @@ private fun TelaPrincipal() {
                 onEditarEscultura = { projeto, pecaId ->
                     projetoEscultura = projeto
                     pecaEsculturaId = pecaId
+                    retornoEscultura = "editor"
                     tela = "escultura"
                 },
                 onImportarModelo = {
@@ -2183,6 +2186,7 @@ private fun TelaPrincipal() {
                     onEditarEscultura = { pecaId ->
                         projetoEscultura = p
                         pecaEsculturaId = pecaId
+                        retornoEscultura = "visualizacao"
                         tela = "escultura"
                     }
                 )
