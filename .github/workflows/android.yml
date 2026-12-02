@@ -8,6 +8,7 @@ on:
   pull_request:
     branches:
       - main
+      - feature/camadas-escultura
 
 concurrency:
   group: impressiona3d-${{ github.ref }}
