@@ -155,7 +155,10 @@ fun TelaEscultura(
 
     fun selecionarCamada(id: String) {
         salvarSnapshotCamada()
-        val camada = camadasEscultura.firstOrNull { it.id == id } ?: return
+        val indiceCamada = camadasEscultura.indexOfFirst { it.id == id }
+        if (indiceCamada < 0) return
+        if (!camadasEscultura[indiceCamada].visivel) camadasEscultura[indiceCamada] = camadasEscultura[indiceCamada].copy(visivel = true)
+        val camada = camadasEscultura[indiceCamada]
         camadaSelecionadaId = id
         controlador.substituirMalha(SculptMesh(camada.malha.vertices.toFloatArray(), camada.malha.indices.toIntArray()))
         visualizador?.atualizarMalha(controlador.obterCopiaMalha())
@@ -229,7 +232,7 @@ fun TelaEscultura(
         modoEdicao = ModoEdicaoMalha.ESCULPIR
         controlador.definirModoEdicao(ModoEdicaoMalha.ESCULPIR)
         controlador.selecionarPincel(tipo)
-        visualizador?.definirModoEscultura(true)
+        visualizador?.definirModoEscultura(!camadaAtivaBloqueada)
         modoGirar = false
     }
 
@@ -295,7 +298,7 @@ fun TelaEscultura(
                                 visualizador?.atualizarMalha(controlador.obterCopiaMalha())
                                 revisaoHistorico++
                             }
-                        }, enabled = controlador.facesSelecionadas.isNotEmpty()) { Text("Extrudar") }
+                        }, enabled = !camadaAtivaBloqueada && controlador.facesSelecionadas.isNotEmpty()) { Text("Extrudar") }
                         OutlinedButton(onClick = {
                             if (controlador.chanfrarFacesSelecionadas(distanciaOperacao)) {
                                 visualizador?.atualizarMalha(controlador.obterCopiaMalha())
@@ -380,7 +383,7 @@ fun TelaEscultura(
             OutlinedButton(
                 onClick = {
                     modoGirar = false
-                    visualizador?.definirModoEscultura(true)
+                    visualizador?.definirModoEscultura(!camadaAtivaBloqueada)
                 },
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.outlinedButtonColors(
@@ -493,7 +496,7 @@ fun TelaEscultura(
                         modoEdicao = modo
                         controlador.definirModoEdicao(modo)
                         if (modo != ModoEdicaoMalha.ESCULPIR) modoGirar = false
-                        visualizador?.definirModoEscultura(true)
+                        visualizador?.definirModoEscultura(!camadaAtivaBloqueada)
                     },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.outlinedButtonColors(
