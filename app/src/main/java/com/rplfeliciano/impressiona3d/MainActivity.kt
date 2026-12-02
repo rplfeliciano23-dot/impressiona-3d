@@ -2325,6 +2325,10 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        parent?.requestDisallowInterceptTouchEvent(
+            event.actionMasked != MotionEvent.ACTION_UP &&
+                event.actionMasked != MotionEvent.ACTION_CANCEL
+        )
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 toqueX = event.x
