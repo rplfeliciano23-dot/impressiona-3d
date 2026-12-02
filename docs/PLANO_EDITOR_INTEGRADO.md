@@ -1,5 +1,8 @@
 # Editor 3D integrado
 
+## Escopo funcional completo
+O conjunto das 12 funcionalidades indispensáveis, com estado conhecido, etapas e critérios gerais de conclusão, está consolidado em [REQUISITOS_FUNCIONAIS_COMPLETOS.md](REQUISITOS_FUNCIONAIS_COMPLETOS.md). Este plano do editor integrado deve ser executado em conformidade com esse documento.
+
 ## Objetivo
 Unificar visualização, seleção e edição no mesmo espaço de trabalho. O usuário não deve precisar sair da visualização do projeto para escolher uma peça e abrir outra tela de edição.
 
