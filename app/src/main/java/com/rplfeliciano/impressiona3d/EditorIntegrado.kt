@@ -36,13 +36,13 @@ fun EditorIntegrado(
     onImportarModelo: () -> Unit,
     onCriarPelaFoto: (Projeto3D) -> Unit
 ) {
-    val idProjeto = remember(projetoInicial?.id, tipoInicial) {
+    val idProjeto = remember(projetoInicial, tipoInicial) {
         projetoInicial?.id ?: UUID.randomUUID().toString()
     }
-    var nomeProjeto by remember(projetoInicial?.id, tipoInicial) {
+    var nomeProjeto by remember(projetoInicial, tipoInicial) {
         mutableStateOf(projetoInicial?.nome ?: "Meu projeto")
     }
-    var pecas by remember(projetoInicial?.id, tipoInicial) {
+    var pecas by remember(projetoInicial, tipoInicial) {
         mutableStateOf(
             projetoInicial?.pecas?.toList()
                 ?: tipoInicial?.let {
@@ -50,7 +50,7 @@ fun EditorIntegrado(
                 }.orEmpty()
         )
     }
-    var selecionadaId by remember(projetoInicial?.id, tipoInicial) {
+    var selecionadaId by remember(projetoInicial, tipoInicial) {
         mutableStateOf(pecas.firstOrNull()?.id)
     }
     var modo by remember { mutableStateOf("Selecionar") }
