@@ -15,12 +15,14 @@ Este documento consolida as funcionalidades indispensáveis aprovadas para o apl
 
 Legenda: **Base existente** = documentada no README atual; **Parcial** = existe uma primeira versão, com limitações; **Planejada** = requisito definido, implementação ainda necessária ou não confirmada.
 
-1. **Editor 3D integrado — Parcial/Planejado**
-   - Viewport OpenGL persistente, câmera por toque, seleção direta e ferramentas contextuais recolhíveis.
-   - Selecionar uma peça no viewport e editar sem navegar para outra tela.
-   - Painéis de objetos/camadas e propriedades, com atualização imediata da visualização.
-   - Adicionar/importar no projeto aberto, mantendo a nova peça selecionada.
-   - Reutilizar o renderizador existente; não criar um segundo estado concorrente do projeto.
+1. **Editor 3D integrado — Parcial (primeira tela conectada na branch feature/editor-integrado)**
+   - A tela `EditorIntegrado.kt` já mantém o viewport OpenGL existente visível enquanto a pessoa usa a barra de ferramentas e os painéis.
+   - A rota principal encaminha projetos novos, projetos salvos, modelos básicos e modelos da biblioteca para o editor integrado.
+   - A barra já oferece Selecionar, Mover, Girar, Escalar e acesso à escultura. Mover/girar/escalar atualizam os dados reais da peça e refletem no viewport.
+   - O painel de objetos permite selecionar, ocultar/exibir, bloquear/desbloquear, duplicar e excluir.
+   - Adição direta de cubo e cilindro; importação STL/OBJ/3MF acrescenta as peças ao projeto aberto.
+   - Ainda faltam manipulação direta por gizmos no viewport, biblioteca ampliada, painel contextual compacto/colapsável, undo/redo geral do projeto e escultura incorporada sobre o mesmo viewport.
+   - Reutiliza o renderizador existente; não cria um segundo estado concorrente do projeto.
 
 2. **Biblioteca de objetos e formas — Base existente/Expansão planejada**
    - Biblioteca offline inicial documentada com 26 modelos paramétricos.
