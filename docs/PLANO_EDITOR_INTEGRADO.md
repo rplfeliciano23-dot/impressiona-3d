@@ -22,6 +22,7 @@ Unificar visualização, seleção e edição no mesmo espaço de trabalho. O us
 - Camadas de escultura existentes permanecem vinculadas à peça correspondente e serão acessadas no contexto do editor, sem perder a malha-base.
 - Salvar serializa o projeto completo, incluindo objetos, transformações, visibilidade, bloqueio e camadas.
 - Importação usa o importador já existente e acrescenta as peças ao projeto aberto, respeitando o limite atual de 100 objetos.
+- O histórico atual do editor guarda até 100 estados de peças na sessão aberta; desfazer/refazer cobre alterações da lista e das propriedades, mas ainda não é persistido nem global entre telas.
 
 ## Sequência de entrega
 1. Criar a rota e o contêiner Compose do editor integrado, sem remover as telas antigas.
@@ -29,7 +30,7 @@ Unificar visualização, seleção e edição no mesmo espaço de trabalho. O us
 3. Mover seleção, lista de objetos e propriedades para painéis do mesmo editor.
 4. Ligar a barra contextual às operações já suportadas; marcar claramente o que ainda não possui implementação geométrica.
 5. Integrar o seletor de objetos e importação no projeto ativo.
-6. Conectar histórico, camadas, persistência e exportação.
+6. Conectar histórico global, camadas, persistência e exportação.
 7. Rodar testes unitários e assembleDebug; revisar o APK em aparelho antes de considerar pronto.
 
 ## Critérios de aceite
@@ -40,7 +41,9 @@ Unificar visualização, seleção e edição no mesmo espaço de trabalho. O us
 - Ocultar, bloquear, duplicar e excluir funcionam no mesmo espaço de trabalho.
 - Alterações persistem após salvar, fechar e reabrir.
 - Nenhum controle é apresentado como funcional quando ainda não está conectado ao motor 3D.
+
 ## Integração de criação por foto
 O editor integrado também deve oferecer **Adicionar objeto > Criar pela foto**, com escolha entre galeria e câmera. O fluxo de uma única foto será o padrão rápido; captura multiângulo e ARCore Depth ficam como opções avançadas. Requisitos, limites físicos e critérios de aceite estão em `docs/REQUISITO_RECONSTRUCAO_UMA_FOTO.md`. A peça reconstruída deve entrar diretamente no projeto atual e abrir selecionada no viewport.
+
 ## Validação contínua
 O workflow Android aceita PRs direcionadas à `main` e à branch `feature/camadas-escultura`, para permitir validar esta evolução enquanto a base das camadas ainda está em revisão. A validação exigida continua sendo `gradle testDebugUnitTest assembleDebug`.
