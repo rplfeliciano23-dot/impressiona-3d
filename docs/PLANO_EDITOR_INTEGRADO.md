@@ -42,3 +42,5 @@ Unificar visualização, seleção e edição no mesmo espaço de trabalho. O us
 - Nenhum controle é apresentado como funcional quando ainda não está conectado ao motor 3D.
 ## Integração de criação por foto
 O editor integrado também deve oferecer **Adicionar objeto > Criar pela foto**, com escolha entre galeria e câmera. O fluxo de uma única foto será o padrão rápido; captura multiângulo e ARCore Depth ficam como opções avançadas. Requisitos, limites físicos e critérios de aceite estão em `docs/REQUISITO_RECONSTRUCAO_UMA_FOTO.md`. A peça reconstruída deve entrar diretamente no projeto atual e abrir selecionada no viewport.
+## Validação contínua
+O workflow Android aceita PRs direcionadas à `main` e à branch `feature/camadas-escultura`, para permitir validar esta evolução enquanto a base das camadas ainda está em revisão. A validação exigida continua sendo `gradle testDebugUnitTest assembleDebug`.
