@@ -3,6 +3,21 @@ package com.rplfeliciano.impressiona3d.models
 import java.util.UUID
 
 /**
+ * Camada independente de escultura. Cada camada guarda sua própria malha,
+ * visibilidade e bloqueio. O formato é compatível com projetos antigos:
+ * peças sem camadas continuam usando malhaPersonalizada.
+ */
+data class CamadaEsculturaDados(
+    val id: String = UUID.randomUUID().toString(),
+    val nome: String,
+    val visivel: Boolean = true,
+    val bloqueada: Boolean = false,
+    val malha: DadosMalha3D
+) {
+    fun validar(): Boolean = nome.isNotBlank() && malha.validar()
+}
+
+/**
  * Peça de um projeto, com dimensões físicas em milímetros e transformação
  * em relação ao centro da montagem.
  */
@@ -20,7 +35,9 @@ data class Peca3D(
     val rotacaoY: Float = 0f,
     val rotacaoZ: Float = 0f,
     val malhaPersonalizada: DadosMalha3D? = null,
-    val diametroFuroMm: Float = 4.4f
+    val diametroFuroMm: Float = 4.4f,
+    /** Camadas independentes da escultura; vazio em peças legadas. */
+    val camadasEscultura: List<CamadaEsculturaDados> = emptyList()
 )
 
 /**
