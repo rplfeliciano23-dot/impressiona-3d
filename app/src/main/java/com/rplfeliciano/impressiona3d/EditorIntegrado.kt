@@ -33,7 +33,7 @@ fun EditorIntegrado(
     onVoltar: () -> Unit,
     onSalvar: (Projeto3D) -> Unit,
     onEditarEscultura: (Projeto3D, String) -> Unit,
-    onImportarModelo: () -> Unit,
+    onImportarModelo: (Projeto3D) -> Unit,
     onCriarPelaFoto: (Projeto3D) -> Unit
 ) {
     val idProjeto = remember(projetoInicial, tipoInicial) {
@@ -320,7 +320,7 @@ fun EditorIntegrado(
         }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onImportarModelo, modifier = Modifier.weight(1f)) { Text("Importar modelo") }
+            OutlinedButton(onClick = { onImportarModelo(projetoAtual) }, modifier = Modifier.weight(1f)) { Text("Importar modelo") }
             OutlinedButton(onClick = { onCriarPelaFoto(projetoAtual) }, modifier = Modifier.weight(1f)) { Text("Criar pela foto") }
         }
 
@@ -348,7 +348,7 @@ fun EditorIntegrado(
                     OutlinedButton(
                         onClick = {
                             mostrarAdicionar = false
-                            onImportarModelo()
+                            onImportarModelo(projetoAtual)
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) { Text("Importar STL, OBJ ou 3MF") }
