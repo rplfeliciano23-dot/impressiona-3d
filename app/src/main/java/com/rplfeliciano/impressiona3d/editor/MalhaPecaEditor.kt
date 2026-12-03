@@ -51,10 +51,14 @@ object MalhaPecaEditor {
             val z1 = sin(a1)
             val x2 = cos(a2)
             val z2 = sin(a2)
-            triangulo(Vertice3D(x1, -1f, z1), Vertice3D(x2, -1f, z2), Vertice3D(x2, 1f, z2))
-            triangulo(Vertice3D(x1, -1f, z1), Vertice3D(x2, 1f, z2), Vertice3D(x1, 1f, z1))
-            triangulo(Vertice3D(0f, 1f, 0f), Vertice3D(x1, 1f, z1), Vertice3D(x2, 1f, z2))
-            triangulo(Vertice3D(0f, -1f, 0f), Vertice3D(x2, -1f, z2), Vertice3D(x1, -1f, z1))
+            val base1 = Vertice3D(x1, -1f, z1)
+            val base2 = Vertice3D(x2, -1f, z2)
+            val topo1 = Vertice3D(x1, 1f, z1)
+            val topo2 = Vertice3D(x2, 1f, z2)
+            triangulo(base1, topo1, topo2)
+            triangulo(base1, topo2, base2)
+            triangulo(Vertice3D(0f, 1f, 0f), topo2, topo1)
+            triangulo(Vertice3D(0f, -1f, 0f), base1, base2)
         }
         return Malha3D(nome = nome, vertices = vertices, faces = faces)
     }
