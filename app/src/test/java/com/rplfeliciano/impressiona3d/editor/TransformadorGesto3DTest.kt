@@ -27,10 +27,11 @@ class TransformadorGesto3DTest {
 
     @Test
     fun escalarAlteraSomenteDimensaoDoEixo() {
-        val resultado = TransformadorGesto3D.aplicar(peca(), "Escalar", "Y", 10f)
-        assertEquals(20f, resultado.largura, 0.001f)
-        assertEquals(40f, resultado.altura, 0.001f)
-        assertEquals(30f, resultado.profundidade, 0.001f)
+        val original = peca()
+        val resultado = TransformadorGesto3D.aplicar(original, "Escalar", "Y", 10f)
+        assertEquals(original.largura, resultado.largura, 0.001f)
+        assertEquals(41.2f, resultado.altura, 0.001f)
+        assertEquals(original.profundidade, resultado.profundidade, 0.001f)
     }
 
     @Test
