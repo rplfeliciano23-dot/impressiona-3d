@@ -26,7 +26,7 @@ class Exportador3DTest {
         assertTrue(obj.startsWith("# Impressiona 3D"))
         assertTrue(obj.contains("o Base"))
         assertTrue(obj.contains("o Suporte"))
-        assertEquals(72, obj.lineSequence().count { it.startsWith("v ") })
+        assertEquals(16, obj.lineSequence().count { it.startsWith("v ") })
         assertEquals(24, obj.lineSequence().count { it.startsWith("f ") })
     }
 
@@ -67,7 +67,16 @@ class Exportador3DTest {
         assertTrue(modelo.contains("unit=\"millimeter\""))
         assertTrue(modelo.contains("<vertices>"))
         assertTrue(modelo.contains("<triangles>"))
+        assertEquals(8, Regex("<vertex ").findAll(modelo).count())
         assertEquals(12, Regex("<triangle ").findAll(modelo).count())
+        val indicesTriangulos = Regex("<triangle v1=")
+            .findAll(modelo)
+            .mapNotNull { match ->
+                val linha = modelo.substring(match.range.first).substringBefore("/>")
+                Regex("v[123]=\\"(\\d+)\\"").findAll(linha).map { it.groupValues[1].toInt() }.toList()
+            }.flatten().toList()
+        assertEquals(8, indicesTriangulos.distinct().size)
+        assertTrue("As faces precisam compartilhar índices de vértices.", indicesTriangulos.size > indicesTriangulos.distinct().size)
     }
 
     @Test
