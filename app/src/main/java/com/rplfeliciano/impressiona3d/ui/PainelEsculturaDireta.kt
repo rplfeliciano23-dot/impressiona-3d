@@ -1,6 +1,5 @@
 package com.rplfeliciano.impressiona3d.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -51,11 +50,15 @@ fun PainelEsculturaDireta(
 ) {
     val controlador = remember(peca.id) {
         var malhaBase = MalhaPecaEditor.obterMalha(peca)
-        // Formas paramétricas simples precisam de densidade antes de receber pincel.
         if (peca.malhaPersonalizada == null) {
             repeat(2) { malhaBase = MalhaPecaEditor.subdividirTodas(malhaBase) }
         }
-        ControladorEscultura(ConversorMalhaEscultura.paraEscultura(malhaBase))
+        ControladorEscultura(
+            ConversorMalhaEscultura.paraEscultura(
+                malhaBase,
+                mascara = peca.malhaPersonalizada?.mascara?.takeIf { it.isNotEmpty() }
+            )
+        )
     }
     var visualizador by remember(peca.id) { mutableStateOf<VisualizadorEscultura3D?>(null) }
     var pincel by remember(peca.id) { mutableStateOf(TipoPincelEscultura.INFLAR) }
@@ -96,16 +99,11 @@ fun PainelEsculturaDireta(
             )
             AndroidView(
                 factory = { contexto ->
-                    VisualizadorEscultura3D(contexto, controlador) { revisao++ }.also {
-                        visualizador = it
-                    }
+                    VisualizadorEscultura3D(contexto, controlador) { revisao++ }.also { visualizador = it }
                 },
                 modifier = Modifier.fillMaxWidth().height(300.dp)
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedButton(
                     onClick = { if (controlador.podeDesfazer) visualizador?.desfazer() },
                     enabled = podeDesfazer,
@@ -132,16 +130,10 @@ fun PainelEsculturaDireta(
                 TipoPincelEscultura.REVELAR to "Revelar"
             )
             pinceis.chunked(2).forEach { linha ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     linha.forEach { (tipo, nome) ->
                         val selecionado = pincel == tipo
-                        OutlinedButton(
-                            onClick = { selecionarPincel(tipo) },
-                            modifier = Modifier.weight(1f)
-                        ) {
+                        OutlinedButton(onClick = { selecionarPincel(tipo) }, modifier = Modifier.weight(1f)) {
                             Text(
                                 if (selecionado) "✓ $nome" else nome,
                                 color = if (selecionado) EsculturaDestaque else EsculturaTexto,
@@ -157,13 +149,10 @@ fun PainelEsculturaDireta(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text("Simetria no eixo X", color = EsculturaTexto, fontSize = 12.sp)
-                Switch(
-                    checked = simetria,
-                    onCheckedChange = {
-                        simetria = it
-                        controlador.definirSimetriaX(it)
-                    }
-                )
+                Switch(checked = simetria, onCheckedChange = {
+                    simetria = it
+                    controlador.definirSimetriaX(it)
+                })
             }
             Text("Raio do pincel: ${String.format(java.util.Locale.getDefault(), "%.2f", raio)}", color = EsculturaTexto, fontSize = 11.sp)
             Slider(value = raio, onValueChange = {
@@ -181,10 +170,7 @@ fun PainelEsculturaDireta(
                 controlador.definirSuavidade(it)
             }, valueRange = 0f..1f)
             Text("MODO DE INTERAÇÃO", color = EsculturaDestaque, fontSize = 10.sp)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 listOf(
                     ModoEdicaoMalha.ESCULPIR to "Esculpir",
                     ModoEdicaoMalha.VERTICES to "Vértices",
@@ -197,19 +183,13 @@ fun PainelEsculturaDireta(
                             visualizador?.atualizarMalha(controlador.obterCopiaMalha())
                         },
                         modifier = Modifier.weight(1f)
-                    ) {
-                        Text(rotulo, color = EsculturaTexto, fontSize = 10.sp)
-                    }
+                    ) { Text(rotulo, color = EsculturaTexto, fontSize = 10.sp) }
                 }
             }
             Text("Toque na malha no modo Vértices ou Faces para selecionar. Depois use Proteger seleção.", color = EsculturaSecundario, fontSize = 10.sp)
             val mascaraAtual = controlador.malha.masks ?: FloatArray(controlador.malha.vertexCount)
             val verticesProtegidos = mascaraAtual.count { it >= 0.5f }
-            Text(
-                "Proteção ativa: ${verticesProtegidos}/${controlador.malha.vertexCount} vértices",
-                color = EsculturaDestaque,
-                fontSize = 11.sp
-            )
+            Text("Proteção ativa: ${verticesProtegidos}/${controlador.malha.vertexCount} vértices", color = EsculturaDestaque, fontSize = 11.sp)
             Text(
                 "Seleção atual: ${controlador.verticesSelecionados.size} vértices · ${controlador.facesSelecionadas.size} faces",
                 color = EsculturaSecundario,
@@ -238,10 +218,7 @@ fun PainelEsculturaDireta(
                 "Limpar" to { controlador.limparMascara() }
             )
             operacoesMascara.chunked(2).forEach { linha ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     linha.forEach { (rotulo, operacao) ->
                         OutlinedButton(
                             onClick = {
@@ -252,9 +229,7 @@ fun PainelEsculturaDireta(
                                 }
                             },
                             modifier = Modifier.weight(1f)
-                        ) {
-                            Text(rotulo, color = EsculturaTexto, fontSize = 10.sp)
-                        }
+                        ) { Text(rotulo, color = EsculturaTexto, fontSize = 10.sp) }
                     }
                 }
             }
@@ -267,9 +242,11 @@ fun PainelEsculturaDireta(
                 onClick = {
                     controlador.finalizarOperacao()
                     val malha = controlador.obterCopiaMalha()
+                    val mascara = malha.masks?.toList().orEmpty()
                     val dados = DadosMalha3D(
                         vertices = malha.vertices.toList(),
-                        indices = malha.indices.toList()
+                        indices = malha.indices.toList(),
+                        mascara = mascara
                     )
                     if (dados.validar()) {
                         val indiceCamada = peca.camadasEscultura.indexOfFirst { it.visivel && !it.bloqueada }
@@ -284,11 +261,9 @@ fun PainelEsculturaDireta(
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Salvar escultura na peça")
-            }
+            ) { Text("Salvar escultura na peça") }
             Text(
-                "Alterações só são gravadas no projeto ao tocar em Salvar escultura na peça.",
+                "Geometria e máscaras de proteção são gravadas no projeto ao salvar. Projetos antigos sem máscara continuam compatíveis.",
                 color = EsculturaSecundario,
                 fontSize = 10.sp
             )
