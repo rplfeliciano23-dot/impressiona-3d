@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.rplfeliciano.impressiona3d.editor.ControladorEscultura
+import com.rplfeliciano.impressiona3d.editor.ConversorMalhaEscultura
+import com.rplfeliciano.impressiona3d.editor.MalhaPecaEditor
 import com.rplfeliciano.impressiona3d.editor.ModoEdicaoMalha
 import com.rplfeliciano.impressiona3d.editor.TipoPincelEscultura
 import com.rplfeliciano.impressiona3d.models.CamadaEsculturaDados
@@ -69,21 +71,42 @@ fun TelaEscultura(
         it.id == pecaInicialId
     }
 
-    val controlador = remember(projetoInicial?.id, pecaInicial?.id) {
-        val malhaSalva = pecaInicial?.camadasEscultura?.firstOrNull { it.visivel }?.malha
-            ?.takeIf { it.validar() }
+    val controlador = remember(
+        projetoInicial?.id,
+        pecaInicial?.id,
+        pecaInicial?.malhaPersonalizada,
+        pecaInicial?.camadasEscultura,
+        pecaInicial?.largura,
+        pecaInicial?.altura,
+        pecaInicial?.profundidade
+    ) {
+        val camadaSalva = pecaInicial?.camadasEscultura
+            ?.firstOrNull { it.visivel && !it.bloqueada && it.validar() }
+        val malhaSalva = camadaSalva?.malha
             ?: pecaInicial?.malhaPersonalizada?.takeIf { it.validar() }
 
-        val malhaInicial = if (malhaSalva != null) {
-            SculptMesh(
-                vertices = malhaSalva.vertices.toFloatArray(),
-                indices = malhaSalva.indices.toIntArray()
+        val malhaInicial = if (pecaInicial != null) {
+            // Quando a escultura é aberta a partir de uma peça, a geometria
+            // selecionada é a base. Uma peça nova sem malha personalizada
+            // nunca deve ser substituída pela esfera de escultura livre.
+            val origem = if (malhaSalva != null) {
+                pecaInicial.copy(malhaPersonalizada = malhaSalva)
+            } else {
+                pecaInicial
+            }
+            var malhaBase = MalhaPecaEditor.obterMalha(origem)
+            if (malhaSalva == null) {
+                // Acrescenta resolução para que os pincéis consigam deformar
+                // as faces do cubo/cilindro sem mudar sua forma inicial.
+                repeat(3) { malhaBase = MalhaPecaEditor.subdividirTodas(malhaBase) }
+            }
+            ConversorMalhaEscultura.paraEscultura(
+                malhaBase,
+                mascara = malhaSalva?.mascara?.takeIf { it.isNotEmpty() }
             )
         } else {
-            FabricaMalhasEscultura.criarEsferaDetalhada(
-                nivel = 2,
-                radius = 1f
-            )
+            // A esfera fica reservada para a escultura livre iniciada na tela inicial.
+            FabricaMalhasEscultura.criarEsferaDetalhada(nivel = 2, radius = 1f)
         }
 
         ControladorEscultura(malhaInicial)
