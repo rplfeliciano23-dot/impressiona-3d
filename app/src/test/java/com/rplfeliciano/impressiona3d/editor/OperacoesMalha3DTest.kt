@@ -62,4 +62,44 @@ class OperacoesMalha3DTest {
         val movido = OperacoesMalha3D.deslocarMalha(cubo, 4f, -2f, 8f)
         assertTrue(OperacoesMalha3D.validarMalha(movido).isEmpty())
     }
+
+    @Test fun extrusaoDeFaceCriaTampaESparedesLaterais() {
+        val triangulo = Malha3D(
+            nome = "Face",
+            vertices = listOf(
+                Vertice3D(0f, 0f, 0f),
+                Vertice3D(1f, 0f, 0f),
+                Vertice3D(0f, 1f, 0f)
+            ),
+            faces = listOf(Face3D(0, 1, 2))
+        )
+        val extrudida = OperacoesMalha3D.extrudarFace(triangulo, 0, 0f, 0f, 2f)
+        assertEquals(6, extrudida.vertices.size)
+        assertEquals(8, extrudida.faces.size)
+        assertTrue(OperacoesMalha3D.validarMalha(extrudida).isEmpty())
+    }
+
+    @Test fun removerFaceDeixaAberturaSemAlterarVertices() {
+        val cubo = FabricaMalhas3D.criarCubo()
+        val resultado = OperacoesMalha3D.removerFace(cubo, 0)
+        assertEquals(cubo.vertices.size, resultado.vertices.size)
+        assertEquals(cubo.faces.size - 1, resultado.faces.size)
+    }
+
+    @Test fun soldagemUneVerticesProximosEEliminaFaceDuplicada() {
+        val malha = Malha3D(
+            nome = "Soldagem",
+            vertices = listOf(
+                Vertice3D(0f, 0f, 0f),
+                Vertice3D(1f, 0f, 0f),
+                Vertice3D(0f, 1f, 0f),
+                Vertice3D(0f, 1.0001f, 0f)
+            ),
+            faces = listOf(Face3D(0, 1, 2), Face3D(0, 1, 3))
+        )
+        val soldada = OperacoesMalha3D.fundirVerticesProximos(malha, 0.001f)
+        assertEquals(3, soldada.vertices.size)
+        assertEquals(1, soldada.faces.size)
+    }
+
 }
