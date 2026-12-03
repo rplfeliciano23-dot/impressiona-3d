@@ -46,7 +46,6 @@ private val EsculturaDestaque = Color(0xFF43D8F2)
 private val EsculturaTexto = Color(0xFFF2F6FC)
 private val EsculturaSecundario = Color(0xFFA8B6C8)
 
-@Composable
 private fun criarPecaComMalhaEsculpida(
     peca: Peca3D,
     controlador: ControladorEscultura
@@ -270,6 +269,7 @@ fun PainelEsculturaDireta(
                     onClick = {
                         if (controlador.crescerSelecao()) {
                             visualizador?.atualizarMalha(controlador.obterCopiaMalha())
+                            houveAlteracao.set(true)
                             revisao++
                         }
                     },
@@ -321,6 +321,7 @@ fun PainelEsculturaDireta(
                                 controlador.finalizarOperacao()
                                 if (operacao()) {
                                     visualizador?.atualizarMalha(controlador.obterCopiaMalha())
+                                    houveAlteracao.set(true)
                                     revisao++
                                 }
                             },
