@@ -93,7 +93,8 @@ object SeletorMalha3D {
             val b = malha.vertices[aresta.fim]
             val (distancia, t) = distanciaRaioSegmento(raio, a, b)
             if (t >= 0f && t <= maximo && distancia <= tolerancia &&
-                (melhor == null || distancia < melhor!!.distancia)
+                (melhor == null || distancia < melhor!!.distancia ||
+                    (abs(distancia - melhor!!.distancia) <= 1e-6f && t < melhor!!.profundidade))
             ) {
                 val chave = min(aresta.inicio, aresta.fim) to max(aresta.inicio, aresta.fim)
                 melhor = ResultadoSelecaoMalha(ModoSelecaoMalha.ARESTA, aresta = chave, distancia = distancia, profundidade = t)
