@@ -56,6 +56,7 @@ import com.rplfeliciano.impressiona3d.editor.RaioSelecao3D
 import com.rplfeliciano.impressiona3d.editor.ResultadoSelecaoMalha
 import com.rplfeliciano.impressiona3d.models.FabricaMalhas3D
 import com.rplfeliciano.impressiona3d.models.Vertice3D
+import com.rplfeliciano.impressiona3d.models.Face3D
 import com.rplfeliciano.impressiona3d.editor.decodificarFotoParaRelevo
 import com.rplfeliciano.impressiona3d.editor.importarFotoReferencia
 import com.rplfeliciano.impressiona3d.editor.removerFundoDaFoto
@@ -2545,7 +2546,36 @@ private class Renderizador3D : GLSurfaceView.Renderer {
 
     private val geometriaCubo by lazy { criarCubo() }
     private val geometriaCilindro by lazy { criarCilindro() }
+    private val malhaCilindroSelecao by lazy { criarMalhaCilindroSelecao() }
     private val geometriasPersonalizadas = HashMap<String, FloatArray>()
+
+    private fun criarMalhaCilindroSelecao(): com.rplfeliciano.impressiona3d.models.Malha3D {
+        val vertices = mutableListOf<Vertice3D>()
+        val faces = mutableListOf<Face3D>()
+        val segmentos = 48
+        fun triangulo(a: Vertice3D, b: Vertice3D, c: Vertice3D) {
+            val inicio = vertices.size
+            vertices += a
+            vertices += b
+            vertices += c
+            faces += Face3D(inicio, inicio + 1, inicio + 2)
+        }
+        for (i in 0 until segmentos) {
+            val a1 = (2.0 * Math.PI * i / segmentos).toFloat()
+            val a2 = (2.0 * Math.PI * (i + 1) / segmentos).toFloat()
+            val x1 = 0.5f * cos(a1)
+            val z1 = 0.5f * sin(a1)
+            val x2 = 0.5f * cos(a2)
+            val z2 = 0.5f * sin(a2)
+            triangulo(Vertice3D(x1, -0.5f, z1), Vertice3D(x2, -0.5f, z2), Vertice3D(x2, 0.5f, z2))
+            triangulo(Vertice3D(x1, -0.5f, z1), Vertice3D(x2, 0.5f, z2), Vertice3D(x1, 0.5f, z1))
+            triangulo(Vertice3D(0f, 0.5f, 0f), Vertice3D(x1, 0.5f, z1), Vertice3D(x2, 0.5f, z2))
+            triangulo(Vertice3D(0f, -0.5f, 0f), Vertice3D(x2, -0.5f, z2), Vertice3D(x1, -0.5f, z1))
+        }
+        return com.rplfeliciano.impressiona3d.models.Malha3D(
+            nome = "Cilindro", vertices = vertices, faces = faces
+        )
+    }
 
     fun selecionarElementoNaTela(
         x: Float, y: Float, largura: Int, altura: Int, modo: ModoSelecaoMalha
@@ -2566,9 +2596,13 @@ private class Renderizador3D : GLSurfaceView.Renderer {
         var melhor: Pair<String, ResultadoSelecaoMalha>? = null
         var menorDistancia = Float.POSITIVE_INFINITY
         pecasVisiveis.forEach { peca ->
-            val malha = peca.malhaPersonalizada?.let { MalhaPecaEditor.obterMalha(peca).let { m ->
-                m.copy(vertices = m.vertices.map { Vertice3D(it.x * 0.5f, it.y * 0.5f, it.z * 0.5f) })
-            } } ?: FabricaMalhas3D.criarCubo(nome = peca.nome, largura = 1f, altura = 1f, profundidade = 1f)
+            val malha = when {
+                peca.malhaPersonalizada != null -> MalhaPecaEditor.obterMalha(peca).let { m ->
+                    m.copy(vertices = m.vertices.map { Vertice3D(it.x * 0.5f, it.y * 0.5f, it.z * 0.5f) })
+                }
+                peca.tipo == "Cilindro" -> malhaCilindroSelecao
+                else -> FabricaMalhas3D.criarCubo(nome = peca.nome, largura = 1f, altura = 1f, profundidade = 1f)
+            }
             Matrix.setIdentityM(matrizModelo, 0)
             Matrix.translateM(matrizModelo, 0, peca.x / extensao * 2f, peca.y / extensao * 2f, peca.z / extensao * 2f)
             Matrix.rotateM(matrizModelo, 0, peca.rotacaoX, 1f, 0f, 0f)
@@ -2961,7 +2995,7 @@ private class Renderizador3D : GLSurfaceView.Renderer {
             if (peca.id == idPecaFaceSelecionada && indiceFaceSelecionada >= 0) {
                 // A ordem de triângulos da malha-base do cubo é diferente
                 // da ordem usada pelo buffer OpenGL do cubo primitivo.
-                val trianguloRender = if (peca.malhaPersonalizada == null) {
+                val trianguloRender = if (peca.malhaPersonalizada == null && peca.tipo != "Cilindro") {
                     intArrayOf(2, 3, 0, 1, 6, 7, 4, 5, 8, 9, 10, 11)
                         .getOrNull(indiceFaceSelecionada) ?: -1
                 } else indiceFaceSelecionada
