@@ -52,10 +52,16 @@ jobs:
 
       - name: Executar testes JNI no emulador Android
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # Em runners Linux sem KVM, o emulator exige TCG explicitamente.
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           arch: x86_64
           target: google_apis
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
           script: gradle connectedDebugAndroidTest
 
       - name: Publicar APK
