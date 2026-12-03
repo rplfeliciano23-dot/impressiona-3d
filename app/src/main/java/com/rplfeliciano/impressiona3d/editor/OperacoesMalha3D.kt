@@ -154,10 +154,11 @@ object OperacoesMalha3D {
             Face3D(face.b, face.c, c), Face3D(face.b, c, b),
             Face3D(face.c, face.a, a), Face3D(face.c, a, c)
         )
+        val facesSemBase = malha.faces.filterIndexed { indice, _ -> indice != indiceFace }
         return malha.copy(
             nome = malha.nome,
             vertices = novos,
-            faces = malha.faces + Face3D(a, b, c) + paredes
+            faces = facesSemBase + Face3D(a, b, c) + paredes
         )
     }
 
