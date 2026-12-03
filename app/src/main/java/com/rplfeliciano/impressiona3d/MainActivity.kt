@@ -2340,6 +2340,10 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
         renderizador.definirProjeto(projeto)
     }
 
+    fun configurarGizmo(idSelecionado: String?, modo: String, eixo: String) {
+        renderizador.configurarGizmo(idSelecionado, modo, eixo)
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         parent?.requestDisallowInterceptTouchEvent(
             event.actionMasked != MotionEvent.ACTION_UP &&
@@ -2444,6 +2448,15 @@ private class Renderizador3D : GLSurfaceView.Renderer {
     @Volatile
     private var zoom = 3.2f
 
+    @Volatile
+    private var idPecaSelecionada: String? = null
+
+    @Volatile
+    private var modoGizmo = "Selecionar"
+
+    @Volatile
+    private var eixoGizmo = "X"
+
     private var programa = 0
 
     private val matrizProjecao = FloatArray(16)
@@ -2459,6 +2472,12 @@ private class Renderizador3D : GLSurfaceView.Renderer {
 
     fun definirProjeto(novo: Projeto3D) {
         projeto = novo
+    }
+
+    fun configurarGizmo(idSelecionado: String?, modo: String, eixo: String) {
+        idPecaSelecionada = idSelecionado
+        modoGizmo = modo
+        eixoGizmo = eixo
     }
 
     fun girar(dx: Float, dy: Float) {
@@ -2632,7 +2651,139 @@ private class Renderizador3D : GLSurfaceView.Renderer {
 
             GLES20.glDisableVertexAttribArray(posicao)
             GLES20.glDisableVertexAttribArray(normal)
+
+            if (peca.id == idPecaSelecionada && modoGizmo != "Selecionar") {
+                desenharGizmo(
+                    peca,
+                    extensao,
+                    posicao,
+                    normal,
+                    localMvp,
+                    localCor
+                )
+            }
         }
+    }
+
+    /**
+     * Desenha o manipulador no espaço local da peça, preservando sua posição
+     * e rotação, mas sem herdar a escala da malha.
+     */
+    private fun desenharGizmo(
+        peca: Peca3D,
+        extensao: Float,
+        atributoPosicao: Int,
+        atributoNormal: Int,
+        uniformeMvp: Int,
+        uniformeCor: Int
+    ) {
+        Matrix.setIdentityM(matrizModelo, 0)
+        Matrix.translateM(
+            matrizModelo, 0,
+            peca.x / extensao * 2f,
+            peca.y / extensao * 2f,
+            peca.z / extensao * 2f
+        )
+        Matrix.rotateM(matrizModelo, 0, peca.rotacaoX, 1f, 0f, 0f)
+        Matrix.rotateM(matrizModelo, 0, peca.rotacaoY, 0f, 1f, 0f)
+        Matrix.rotateM(matrizModelo, 0, peca.rotacaoZ, 0f, 0f, 1f)
+        Matrix.scaleM(matrizModelo, 0, 0.82f, 0.82f, 0.82f)
+
+        Matrix.multiplyMM(
+            matrizMvp, 0,
+            matrizCameraRotacionada, 0,
+            matrizModelo, 0
+        )
+        Matrix.multiplyMM(
+            matrizMvp, 0,
+            matrizProjecao, 0,
+            matrizMvp, 0
+        )
+
+        GLES20.glDisable(GLES20.GL_DEPTH_TEST)
+        GLES20.glLineWidth(4f)
+        GLES20.glEnableVertexAttribArray(atributoPosicao)
+        GLES20.glEnableVertexAttribArray(atributoNormal)
+
+        fun enviarVertices(vertices: FloatArray, cor: FloatArray, modoDesenho: Int) {
+            val buffer = ByteBuffer.allocateDirect(vertices.size * 4)
+                .order(ByteOrder.nativeOrder())
+                .asFloatBuffer()
+                .apply {
+                    put(vertices)
+                    position(0)
+                }
+            GLES20.glUniformMatrix4fv(uniformeMvp, 1, false, matrizMvp, 0)
+            GLES20.glUniform4f(uniformeCor, cor[0], cor[1], cor[2], cor[3])
+            buffer.position(0)
+            GLES20.glVertexAttribPointer(
+                atributoPosicao, 3, GLES20.GL_FLOAT, false, 24, buffer
+            )
+            buffer.position(3)
+            GLES20.glVertexAttribPointer(
+                atributoNormal, 3, GLES20.GL_FLOAT, false, 24, buffer
+            )
+            GLES20.glDrawArrays(modoDesenho, 0, vertices.size / 6)
+        }
+
+        val eixos = listOf(
+            Triple("X", floatArrayOf(1f, 0.22f, 0.20f, 1f), 0),
+            Triple("Y", floatArrayOf(0.20f, 1f, 0.38f, 1f), 1),
+            Triple("Z", floatArrayOf(0.25f, 0.55f, 1f, 1f), 2)
+        )
+
+        eixos.forEach { (nome, corBase, indice) ->
+            val cor = if (nome == eixoGizmo) floatArrayOf(1f, 0.92f, 0.30f, 1f) else corBase
+            val pontos = ArrayList<Float>()
+
+            if (modoGizmo == "Girar") {
+                val segmentos = 64
+                for (i in 0 until segmentos) {
+                    val angulo = (2.0 * Math.PI * i / segmentos).toFloat()
+                    val proximo = (2.0 * Math.PI * (i + 1) / segmentos).toFloat()
+                    fun ponto(a: Float) {
+                        when (indice) {
+                            0 -> { pontos.add(0f); pontos.add(0.72f * cos(a)); pontos.add(0.72f * sin(a)) }
+                            1 -> { pontos.add(0.72f * cos(a)); pontos.add(0f); pontos.add(0.72f * sin(a)) }
+                            else -> { pontos.add(0.72f * cos(a)); pontos.add(0.72f * sin(a)); pontos.add(0f) }
+                        }
+                        pontos.add(0f); pontos.add(0f); pontos.add(1f)
+                    }
+                    ponto(angulo)
+                    ponto(proximo)
+                }
+                enviarVertices(pontos.toFloatArray(), cor, GLES20.GL_LINES)
+            } else {
+                val fim = 0.95f
+                val largura = 0.11f
+                fun ponto(x: Float, y: Float, z: Float) {
+                    pontos.add(x); pontos.add(y); pontos.add(z)
+                    pontos.add(0f); pontos.add(0f); pontos.add(1f)
+                }
+                when (indice) {
+                    0 -> {
+                        ponto(0f, 0f, 0f); ponto(fim, 0f, 0f)
+                        ponto(fim, 0f, 0f); ponto(fim - largura, largura, 0f)
+                        ponto(fim, 0f, 0f); ponto(fim - largura, -largura, 0f)
+                    }
+                    1 -> {
+                        ponto(0f, 0f, 0f); ponto(0f, fim, 0f)
+                        ponto(0f, fim, 0f); ponto(largura, fim - largura, 0f)
+                        ponto(0f, fim, 0f); ponto(-largura, fim - largura, 0f)
+                    }
+                    else -> {
+                        ponto(0f, 0f, 0f); ponto(0f, 0f, fim)
+                        ponto(0f, 0f, fim); ponto(largura, 0f, fim - largura)
+                        ponto(0f, 0f, fim); ponto(-largura, 0f, fim - largura)
+                    }
+                }
+                enviarVertices(pontos.toFloatArray(), cor, GLES20.GL_LINES)
+            }
+        }
+
+        GLES20.glDisableVertexAttribArray(atributoPosicao)
+        GLES20.glDisableVertexAttribArray(atributoNormal)
+        GLES20.glEnable(GLES20.GL_DEPTH_TEST)
     }
 
     private fun criarGeometriaPersonalizada(peca: Peca3D): FloatArray {
