@@ -14,11 +14,13 @@ object TransformadorGesto3D {
         deslocamento: Float
     ): Peca3D {
         val fator = when (modo) {
-            "Girar" -> 0.7f
+            "Girar" -> 1f
             "Escalar" -> 0.12f
             else -> 0.10f
         }
-        val delta = deslocamento * fator
+        val deltaBase = deslocamento * fator
+        // O anel Y usa o plano XZ, cuja parametrização tem orientação inversa.
+        val delta = if (modo == "Girar" && eixo == "Y") -deltaBase else deltaBase
 
         return when (modo) {
             "Mover" -> when (eixo) {
