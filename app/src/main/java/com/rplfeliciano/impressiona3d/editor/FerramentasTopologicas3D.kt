@@ -98,6 +98,80 @@ object FerramentasTopologicas3D {
         return componentes
     }
 
+
+    fun selecionarLoopAresta(malha: Malha3D, arestaInicial: Pair<Int, Int>): Selecao {
+        val arestas = arestasDaMalha(malha).map { it.chave() }.toSet()
+        val inicio = minOf(arestaInicial.first, arestaInicial.second) to maxOf(arestaInicial.first, arestaInicial.second)
+        require(inicio in arestas) { "A aresta inicial não pertence à malha." }
+        val incidentes = Array(malha.vertices.size) { mutableListOf<Pair<Int, Int>>() }
+        arestas.forEach { (a, b) -> incidentes[a].add(a to b); incidentes[b].add(a to b) }
+        val selecionadas = linkedSetOf<Pair<Int, Int>>()
+        val fila = ArrayDeque<Pair<Int, Int>>()
+        fila.add(inicio)
+        while (fila.isNotEmpty()) {
+            val atual = fila.removeFirst()
+            if (!selecionadas.add(atual)) continue
+            for (vertice in listOf(atual.first, atual.second)) {
+                val outro = if (vertice == atual.first) atual.second else atual.first
+                val d0 = vetorUnitario(malha.vertices[vertice], malha.vertices[outro])
+                val proximo = incidentes[vertice].filter { it != atual && it !in selecionadas }
+                    .mapNotNull { candidato ->
+                        val destino = if (candidato.first == vertice) candidato.second else candidato.first
+                        val d = vetorUnitario(malha.vertices[vertice], malha.vertices[destino])
+                        val alinhamento = d0.first*d.first + d0.second*d.second + d0.third*d.third
+                        candidato to alinhamento
+                    }.filter { it.second < -0.05f }.minByOrNull { it.second }?.first
+                if (proximo != null) fila.add(proximo)
+            }
+        }
+        val vertices = selecionadas.flatMap { listOf(it.first, it.second) }.toSet()
+        return Selecao(vertices, selecionadas, emptySet())
+    }
+
+    fun selecionarAnelAresta(malha: Malha3D, arestaInicial: Pair<Int, Int>): Selecao {
+        val arestasValidas = arestasDaMalha(malha).map { it.chave() }.toSet()
+        val inicio = minOf(arestaInicial.first, arestaInicial.second) to maxOf(arestaInicial.first, arestaInicial.second)
+        require(inicio in arestasValidas) { "A aresta inicial não pertence à malha." }
+        val facesPorAresta = mutableMapOf<Pair<Int, Int>, MutableList<Int>>()
+        malha.faces.forEachIndexed { indice, face ->
+            if (listOf(face.a, face.b, face.c).all { it in malha.vertices.indices }) {
+                listOf(face.a to face.b, face.b to face.c, face.c to face.a).forEach { (a, b) ->
+                    val chave = minOf(a, b) to maxOf(a, b)
+                    facesPorAresta.getOrPut(chave) { mutableListOf() }.add(indice)
+                }
+            }
+        }
+        val selecionadas = linkedSetOf<Pair<Int, Int>>()
+        val fila = ArrayDeque<Pair<Int, Int>>()
+        fila.add(inicio)
+        while (fila.isNotEmpty()) {
+            val atual = fila.removeFirst()
+            if (!selecionadas.add(atual)) continue
+            val d0 = vetorUnitario(malha.vertices[atual.first], malha.vertices[atual.second])
+            facesPorAresta[atual].orEmpty().forEach { indiceFace ->
+                val f = malha.faces[indiceFace]
+                val candidatas = listOf(f.a to f.b, f.b to f.c, f.c to f.a)
+                    .map { minOf(it.first, it.second) to maxOf(it.first, it.second) }
+                    .filter { it != atual && it in arestasValidas && it !in selecionadas }
+                val proxima = candidatas.map { edge ->
+                    val d = vetorUnitario(malha.vertices[edge.first], malha.vertices[edge.second])
+                    edge to kotlin.math.abs(d0.first*d.first + d0.second*d.second + d0.third*d.third)
+                }.maxByOrNull { it.second }
+                if (proxima != null && proxima.second > 0.15f) fila.add(proxima.first)
+            }
+        }
+        val vertices = selecionadas.flatMap { listOf(it.first, it.second) }.toSet()
+        val faces = selecionadas.flatMap { facesPorAresta[it].orEmpty() }.toSet()
+        return Selecao(vertices, selecionadas, faces)
+    }
+
+    private fun vetorUnitario(a: Vertice3D, b: Vertice3D): Triple<Float, Float, Float> {
+        val x=b.x-a.x; val y=b.y-a.y; val z=b.z-a.z
+        val n=sqrt(x*x+y*y+z*z)
+        if (n <= 1e-8f || !n.isFinite()) return Triple(0f,0f,0f)
+        return Triple(x/n,y/n,z/n)
+    }
+
     fun selecionarShell(malha: Malha3D, faceInicial: Int): Selecao {
         require(faceInicial in malha.faces.indices) { "Face não encontrada." }
         val adjacencias = Array(malha.faces.size) { mutableSetOf<Int>() }

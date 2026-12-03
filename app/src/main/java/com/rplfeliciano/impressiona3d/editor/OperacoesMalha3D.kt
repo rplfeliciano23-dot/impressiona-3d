@@ -203,6 +203,50 @@ object OperacoesMalha3D {
      * Divide uma aresta em seu ponto médio e subdivide todos os triângulos
      * incidentes, preservando a orientação de cada face.
      */
+
+    fun dividirArestas(malha: Malha3D, arestasSelecionadas: Set<Pair<Int, Int>>): Malha3D {
+        require(arestasSelecionadas.isNotEmpty()) { "Selecione ao menos uma aresta." }
+        val existentes = malha.faces.flatMap { f ->
+            listOf(f.a to f.b, f.b to f.c, f.c to f.a).map { minOf(it.first,it.second) to maxOf(it.first,it.second) }
+        }.toSet()
+        val selecionadas = arestasSelecionadas.map { minOf(it.first,it.second) to maxOf(it.first,it.second) }.toSet()
+        require(selecionadas.all { it in existentes }) { "Uma ou mais arestas não pertencem à malha." }
+        val vertices = malha.vertices.toMutableList()
+        val meios = mutableMapOf<Pair<Int,Int>,Int>()
+        selecionadas.forEach { (a,b) ->
+            require(a in malha.vertices.indices && b in malha.vertices.indices && a != b) { "Aresta inválida." }
+            val va=malha.vertices[a]; val vb=malha.vertices[b]
+            require(listOf(va.x,va.y,va.z,vb.x,vb.y,vb.z).all { it.isFinite() }) { "Aresta com coordenadas inválidas." }
+            meios[a to b]=vertices.size
+            vertices += Vertice3D((va.x+vb.x)/2f,(va.y+vb.y)/2f,(va.z+vb.z)/2f)
+        }
+        fun mid(a:Int,b:Int)=meios[minOf(a,b) to maxOf(a,b)]
+        val faces=mutableListOf<Face3D>()
+        malha.faces.forEach { f ->
+            val ab=mid(f.a,f.b); val bc=mid(f.b,f.c); val ca=mid(f.c,f.a)
+            when(listOf(ab,bc,ca).count { it!=null }) {
+                0 -> faces += f
+                1 -> when {
+                    ab!=null -> { faces += Face3D(f.a,ab,f.c); faces += Face3D(ab,f.b,f.c) }
+                    bc!=null -> { faces += Face3D(f.b,bc,f.a); faces += Face3D(bc,f.c,f.a) }
+                    else -> { faces += Face3D(f.c,ca!!,f.b); faces += Face3D(ca,f.a,f.b) }
+                }
+                2 -> when {
+                    ab!=null && bc!=null -> { faces += Face3D(f.b,bc,ab); faces += Face3D(f.a,ab,f.c); faces += Face3D(ab,bc,f.c) }
+                    bc!=null && ca!=null -> { faces += Face3D(f.c,ca,bc); faces += Face3D(f.b,bc,f.a); faces += Face3D(bc,ca,f.a) }
+                    else -> { faces += Face3D(f.a,ab!!,ca!!); faces += Face3D(f.b,f.c,ab); faces += Face3D(f.c,ca,ab) }
+                }
+                else -> {
+                    faces += Face3D(f.a,ab!!,ca!!)
+                    faces += Face3D(ab,f.b,bc!!)
+                    faces += Face3D(ca,bc,f.c)
+                    faces += Face3D(ab,bc,ca)
+                }
+            }
+        }
+        return malha.copy(vertices=vertices,faces=faces)
+    }
+
     fun dividirAresta(malha: Malha3D, aresta: Pair<Int, Int>): Malha3D {
         val (a, b) = aresta
         require(a in malha.vertices.indices && b in malha.vertices.indices && a != b) {

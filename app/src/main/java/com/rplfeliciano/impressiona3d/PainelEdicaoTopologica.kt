@@ -46,6 +46,8 @@ fun PainelEdicaoTopologica(
     modoSelecao: ModoSelecaoMalha = ModoSelecaoMalha.FACE,
     elementoSelecionado: ResultadoSelecaoMalha? = null,
     aoAlterarModoSelecao: (ModoSelecaoMalha) -> Unit = {},
+    selecaoMultipla: FerramentasTopologicas3D.Selecao? = null,
+    aoAlterarSelecaoMultipla: (FerramentasTopologicas3D.Selecao) -> Unit = {},
     aoAplicar: (Peca3D, String) -> Unit
 ) {
     val malha = remember(peca.malhaPersonalizada, peca.nome) {
@@ -669,6 +671,47 @@ fun PainelEdicaoTopologica(
                     color = TopologiaSecundario,
                     fontSize = 10.sp
                 )
+
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedButton(
+                        onClick = {
+                            val aresta = elementoSelecionado?.aresta
+                            if (aresta == null) erro = "Selecione uma aresta para iniciar o loop."
+                            else runCatching {
+                                aoAlterarSelecaoMultipla(FerramentasTopologicas3D.selecionarLoopAresta(malha, aresta))
+                                erro = null
+                            }.onFailure { erro = it.message ?: "Não foi possível selecionar o loop." }
+                        },
+                        enabled = elementoSelecionado?.aresta != null,
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Selecionar loop") }
+                    OutlinedButton(
+                        onClick = {
+                            val aresta = elementoSelecionado?.aresta
+                            if (aresta == null) erro = "Selecione uma aresta para iniciar o anel."
+                            else runCatching {
+                                aoAlterarSelecaoMultipla(FerramentasTopologicas3D.selecionarAnelAresta(malha, aresta))
+                                erro = null
+                            }.onFailure { erro = it.message ?: "Não foi possível selecionar o anel." }
+                        },
+                        enabled = elementoSelecionado?.aresta != null,
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Selecionar anel") }
+                }
+                selecaoMultipla?.takeIf { it.arestas.isNotEmpty() }?.let { conjunto ->
+                    Text("${conjunto.arestas.size} aresta(s) e ${conjunto.vertices.size} vértice(s) selecionados", color = TopologiaDestaque, fontSize = 10.sp)
+                    OutlinedButton(
+                        onClick = {
+                            runCatching {
+                                val atualizada = OperacoesMalha3D.dividirArestas(malha, conjunto.arestas)
+                                aoAplicar(MalhaPecaEditor.salvarNaPeca(peca, atualizada), "Corte aplicado em ${conjunto.arestas.size} aresta(s).")
+                                aoAlterarSelecaoMultipla(FerramentasTopologicas3D.Selecao())
+                                erro = null
+                            }.onFailure { erro = it.message ?: "Não foi possível dividir o conjunto de arestas." }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Dividir loop/anel selecionado") }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     OutlinedTextField(
                         value = deslocamentoVerticeX,

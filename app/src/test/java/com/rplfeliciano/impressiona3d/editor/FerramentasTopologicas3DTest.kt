@@ -167,4 +167,26 @@ class FerramentasTopologicas3DTest {
     }
 
 
+
+    @Test
+    fun selecionarLoopIncluiArestaInicialEIndicesValidos() {
+        val cubo = FabricaMalhas3D.criarCubo()
+        val inicial = FerramentasTopologicas3D.arestasDaMalha(cubo).first().chave()
+        val selecao = FerramentasTopologicas3D.selecionarLoopAresta(cubo, inicial)
+        assertTrue(inicial in selecao.arestas)
+        assertTrue(selecao.arestas.all { it in FerramentasTopologicas3D.arestasDaMalha(cubo).map { a -> a.chave() } })
+        assertEquals(selecao.arestas.flatMap { listOf(it.first,it.second) }.toSet(), selecao.vertices)
+    }
+
+    @Test
+    fun selecionarAnelIncluiArestaInicialEFacesValidas() {
+        val cubo = FabricaMalhas3D.criarCubo()
+        val inicial = FerramentasTopologicas3D.arestasDaMalha(cubo).first().chave()
+        val selecao = FerramentasTopologicas3D.selecionarAnelAresta(cubo, inicial)
+        assertTrue(inicial in selecao.arestas)
+        assertTrue(selecao.arestas.all { it in FerramentasTopologicas3D.arestasDaMalha(cubo).map { a -> a.chave() } })
+        assertTrue(selecao.faces.all { it in cubo.faces.indices })
+    }
+
+
 }

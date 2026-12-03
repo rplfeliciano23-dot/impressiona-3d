@@ -76,6 +76,7 @@ fun EditorIntegrado(
     var faceSelecionadaViewport by remember(selecionadaId) { mutableIntStateOf(-1) }
     var modoSelecaoMalha by remember { mutableStateOf(ModoSelecaoMalha.FACE) }
     var elementoSelecionadoViewport by remember(selecionadaId) { mutableStateOf<ResultadoSelecaoMalha?>(null) }
+    var selecaoMultiplaMalha by remember(selecionadaId) { mutableStateOf<FerramentasTopologicas3D.Selecao?>(null) }
     var buscaBiblioteca by remember { mutableStateOf("") }
     var mostrarMenuBooleana by remember { mutableStateOf(false) }
     var idPecaBooleana by remember(pecas, selecionadaId) { mutableStateOf(pecas.firstOrNull { it.id != selecionadaId && it.visivel && !it.bloqueada }?.id) }
@@ -773,11 +774,14 @@ fun EditorIntegrado(
                 faceSelecionadaViewport = faceSelecionadaViewport,
                 modoSelecao = modoSelecaoMalha,
                 elementoSelecionado = elementoSelecionadoViewport,
-                aoAlterarModoSelecao = { modoSelecaoMalha = it; elementoSelecionadoViewport = null; faceSelecionadaViewport = -1 },
+                selecaoMultipla = selecaoMultiplaMalha,
+                aoAlterarSelecaoMultipla = { selecaoMultiplaMalha = it; mensagem = "Conjunto selecionado: ${it.arestas.size} aresta(s), ${it.vertices.size} vértice(s)." },
+                aoAlterarModoSelecao = { modoSelecaoMalha = it; elementoSelecionadoViewport = null; selecaoMultiplaMalha = null; faceSelecionadaViewport = -1 },
                 aoAplicar = { atualizada, texto ->
                     atualizarPeca(atualizada)
                     // Operações topológicas podem mudar os índices. Limpa a seleção antiga.
                     elementoSelecionadoViewport = null
+                    selecaoMultiplaMalha = null
                     faceSelecionadaViewport = -1
                     mensagem = texto
                 }

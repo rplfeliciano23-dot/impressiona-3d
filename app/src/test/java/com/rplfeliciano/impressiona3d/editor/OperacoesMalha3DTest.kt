@@ -303,4 +303,18 @@ class OperacoesMalha3DTest {
     }
 
 
+
+    @Test
+    fun dividirArestasSelecionadasSubdivideFacesSemIndicesInvalidos() {
+        val cubo = FabricaMalhas3D.criarCubo()
+        val arestas = FerramentasTopologicas3D.arestasDaMalha(cubo).take(3).map { it.chave() }.toSet()
+        val resultado = OperacoesMalha3D.dividirArestas(cubo, arestas)
+        assertEquals(cubo.vertices.size + arestas.size, resultado.vertices.size)
+        assertTrue(resultado.faces.all { f ->
+            listOf(f.a,f.b,f.c).all { it in resultado.vertices.indices } && setOf(f.a,f.b,f.c).size==3
+        })
+        assertEquals(cubo.vertices.size, cubo.vertices.distinct().size)
+    }
+
+
 }
