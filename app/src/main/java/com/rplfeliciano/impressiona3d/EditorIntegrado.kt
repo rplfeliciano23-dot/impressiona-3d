@@ -156,6 +156,8 @@ fun EditorIntegrado(
                 registrarPecas(resultado.pecas)
                 selecionadaId = novaPeca?.id
                 mensagem = "Operação ${operacao.name.lowercase()} concluída. As duas peças foram substituídas pelo sólido resultante."
+            } catch (falha: LinkageError) {
+                mensagem = "O motor geométrico nativo não está disponível nesta instalação. Reinstale uma versão compilada com a biblioteca nativa. Detalhe: ${falha.message ?: falha.javaClass.simpleName}"
             } catch (falha: Exception) {
                 mensagem = falha.message ?: "Não foi possível concluir a operação booleana."
             } finally {
