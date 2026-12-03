@@ -176,6 +176,28 @@ class OperacoesMalha3DTest {
         assertTrue("A extrusão de um sólido fechado não pode deixar arestas abertas.", incidencias.values.all { it == 2 })
     }
 
+    @Test fun extrusaoEmSuperficieCompartilhadaNaoCriaArestaComTresFaces() {
+        val malha = Malha3D(
+            nome = "Superfície aberta",
+            vertices = listOf(
+                Vertice3D(0f, 0f, 0f),
+                Vertice3D(1f, 0f, 0f),
+                Vertice3D(0f, 1f, 0f),
+                Vertice3D(1f, 1f, 0f)
+            ),
+            faces = listOf(Face3D(0, 1, 2), Face3D(1, 3, 2))
+        )
+        val resultado = OperacoesMalha3D.extrudarFace(malha, 0, 0f, 0f, 1f)
+        val incidencias = resultado.faces.flatMap { face ->
+            listOf(
+                minOf(face.a, face.b) to maxOf(face.a, face.b),
+                minOf(face.b, face.c) to maxOf(face.b, face.c),
+                minOf(face.c, face.a) to maxOf(face.c, face.a)
+            )
+        }.groupingBy { it }.eachCount()
+        assertTrue(incidencias.values.all { it <= 2 })
+    }
+
     @Test fun removerFaceDeixaAberturaSemAlterarVertices() {
         val cubo = FabricaMalhas3D.criarCubo()
         val resultado = OperacoesMalha3D.removerFace(cubo, 0)
