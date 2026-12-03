@@ -36,9 +36,14 @@ class OperacoesSelecaoMalhaTest {
         assertEquals(setOf(0, 1), resultado)
     }
 
-    @Test fun reduzirFacesRemoveFacesDeContorno() {
-        val resultado = OperacoesSelecaoMalha.reduzirFaces(malhaDoisTriangulos(), setOf(0, 1))
+    @Test fun reduzirFacesRemoveFaceQueTemVizinhoNaoSelecionado() {
+        val resultado = OperacoesSelecaoMalha.reduzirFaces(malhaDoisTriangulos(), setOf(0))
         assertEquals(emptySet<Int>(), resultado)
+    }
+
+    @Test fun reduzirFacesPreservaSelecaoQueCobreTodaMalha() {
+        val resultado = OperacoesSelecaoMalha.reduzirFaces(malhaDoisTriangulos(), setOf(0, 1))
+        assertEquals(setOf(0, 1), resultado)
     }
 
     @Test fun inverterFacesSelecionaComplemento() {
