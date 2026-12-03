@@ -4,6 +4,8 @@ import com.rplfeliciano.impressiona3d.models.Peca3D
 import com.rplfeliciano.impressiona3d.models.Projeto3D
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import java.io.ByteArrayInputStream
+import java.util.zip.ZipInputStream
 import org.junit.Test
 
 class Exportador3DTest {
@@ -41,6 +43,30 @@ class Exportador3DTest {
         assertTrue(stl.contains("vertex"))
         assertTrue(stl.trimEnd().endsWith("endsolid Pe_a_teste"))
         assertEquals(12, stl.lineSequence().count { it.trimStart().startsWith("facet normal") })
+    }
+
+    @Test
+    fun tresMfDeveGerarPacoteComModeloEmMilimetros() {
+        val projeto = Projeto3D(
+            nome = "Peça 3MF",
+            pecas = listOf(Peca3D(nome = "Cubo", tipo = "Cubo", largura = 10f, profundidade = 10f, altura = 10f))
+        )
+        val pacote = exportar3mf(projeto)
+        val entradas = mutableMapOf<String, String>()
+        ZipInputStream(ByteArrayInputStream(pacote)).use { zip ->
+            while (true) {
+                val entrada = zip.nextEntry ?: break
+                entradas[entrada.name] = zip.readBytes().toString(Charsets.UTF_8)
+                zip.closeEntry()
+            }
+        }
+        assertTrue(entradas.containsKey("[Content_Types].xml"))
+        assertTrue(entradas.containsKey("_rels/.rels"))
+        val modelo = entradas["3D/3dmodel.model"] ?: error("Modelo 3MF ausente.")
+        assertTrue(modelo.contains("unit=\"millimeter\""))
+        assertTrue(modelo.contains("<vertices>"))
+        assertTrue(modelo.contains("<triangles>"))
+        assertEquals(12, Regex("<triangle ").findAll(modelo).count())
     }
 
     @Test
