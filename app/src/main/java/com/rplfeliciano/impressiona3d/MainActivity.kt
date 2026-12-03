@@ -2353,6 +2353,10 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
             MotionEvent.ACTION_DOWN -> {
                 toqueX = event.x
                 toqueY = event.y
+                if (modoManipulacao != "Selecionar" && !objetoBloqueado) {
+                    val eixoDetectado = renderizador.detectarEixoGizmo(event.x, event.y, width, height)
+                    if (eixoDetectado != null) eixoManipulacao = eixoDetectado
+                }
                 return true
             }
 
@@ -2478,6 +2482,92 @@ private class Renderizador3D : GLSurfaceView.Renderer {
         idPecaSelecionada = idSelecionado
         modoGizmo = modo
         eixoGizmo = eixo
+    }
+
+    /**
+     * Seleciona o eixo pelo toque direto nos manipuladores projetados.
+     * Retorna null quando o toque não atingiu uma alça.
+     */
+    fun detectarEixoGizmo(telaX: Float, telaY: Float, larguraTela: Int, alturaTela: Int): String? {
+        val peca = projeto.pecas.firstOrNull { it.id == idPecaSelecionada && it.visivel } ?: return null
+        if (larguraTela <= 0 || alturaTela <= 0) return null
+        val extensao = projeto.pecas.maxOfOrNull {
+            maxOf(it.largura + kotlin.math.abs(it.x) * 2f,
+                it.profundidade + kotlin.math.abs(it.z) * 2f,
+                it.altura + kotlin.math.abs(it.y) * 2f)
+        }?.coerceAtLeast(20f) ?: 20f
+
+        val camera = FloatArray(16)
+        val rotacaoGlobal = FloatArray(16)
+        val cameraRotacionada = FloatArray(16)
+        val modelo = FloatArray(16)
+        val mvp = FloatArray(16)
+        Matrix.setLookAtM(camera, 0, 0f, 0f, zoom, 0f, 0f, 0f, 0f, 1f, 0f)
+        Matrix.setIdentityM(rotacaoGlobal, 0)
+        Matrix.rotateM(rotacaoGlobal, 0, rotacaoX, 1f, 0f, 0f)
+        Matrix.rotateM(rotacaoGlobal, 0, rotacaoY, 0f, 1f, 0f)
+        Matrix.multiplyMM(cameraRotacionada, 0, camera, 0, rotacaoGlobal, 0)
+        Matrix.setIdentityM(modelo, 0)
+        Matrix.translateM(modelo, 0, peca.x / extensao * 2f, peca.y / extensao * 2f, peca.z / extensao * 2f)
+        Matrix.rotateM(modelo, 0, peca.rotacaoX, 1f, 0f, 0f)
+        Matrix.rotateM(modelo, 0, peca.rotacaoY, 0f, 1f, 0f)
+        Matrix.rotateM(modelo, 0, peca.rotacaoZ, 0f, 0f, 1f)
+        Matrix.scaleM(modelo, 0, 0.82f, 0.82f, 0.82f)
+        Matrix.multiplyMM(mvp, 0, cameraRotacionada, 0, modelo, 0)
+        Matrix.multiplyMM(mvp, 0, matrizProjecao, 0, mvp, 0)
+
+        fun projetar(x: Float, y: Float, z: Float): Pair<Float, Float>? {
+            val clip = FloatArray(4)
+            Matrix.multiplyMV(clip, 0, mvp, 0, floatArrayOf(x, y, z, 1f), 0)
+            if (clip[3] <= 0.0001f) return null
+            return Pair((clip[0] / clip[3] + 1f) * larguraTela / 2f,
+                (1f - clip[1] / clip[3]) * alturaTela / 2f)
+        }
+        fun distanciaSegmento(a: Pair<Float, Float>, b: Pair<Float, Float>): Float {
+            val dx = b.first - a.first
+            val dy = b.second - a.second
+            val l2 = dx * dx + dy * dy
+            val t = if (l2 < 0.0001f) 0f else
+                (((telaX - a.first) * dx + (telaY - a.second) * dy) / l2).coerceIn(0f, 1f)
+            val px = a.first + t * dx
+            val py = a.second + t * dy
+            return sqrt((telaX - px) * (telaX - px) + (telaY - py) * (telaY - py))
+        }
+
+        var eixoEscolhido: String? = null
+        var menorDistancia = 30f
+        if (modoGizmo == "Girar") {
+            val planos = listOf(Triple("X", 1, 2), Triple("Y", 0, 2), Triple("Z", 0, 1))
+            planos.forEach { (nome, a, b) ->
+                var anterior: Pair<Float, Float>? = null
+                for (i in 0..64) {
+                    val angulo = (2.0 * Math.PI * i / 64.0).toFloat()
+                    val coords = FloatArray(3)
+                    coords[a] = 0.72f * cos(angulo)
+                    coords[b] = 0.72f * sin(angulo)
+                    val atual = projetar(coords[0], coords[1], coords[2])
+                    if (anterior != null && atual != null) {
+                        val d = distanciaSegmento(anterior, atual)
+                        if (d < menorDistancia) { menorDistancia = d; eixoEscolhido = nome }
+                    }
+                    anterior = atual
+                }
+            }
+        } else {
+            val eixos = listOf(Triple("X", 0.95f, 0), Triple("Y", 0.95f, 1), Triple("Z", 0.95f, 2))
+            eixos.forEach { (nome, fim, indice) ->
+                val inicio = projetar(0f, 0f, 0f)
+                val coordenadas = FloatArray(3)
+                coordenadas[indice] = fim
+                val final = projetar(coordenadas[0], coordenadas[1], coordenadas[2])
+                if (inicio != null && final != null) {
+                    val d = distanciaSegmento(inicio, final)
+                    if (d < menorDistancia) { menorDistancia = d; eixoEscolhido = nome }
+                }
+            }
+        }
+        if (eixoEscolhido != null) eixoGizmo = eixoEscolhido!!
+        return eixoEscolhido
     }
 
     fun girar(dx: Float, dy: Float) {
