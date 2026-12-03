@@ -4,6 +4,8 @@ import com.rplfeliciano.impressiona3d.models.Face3D
 import com.rplfeliciano.impressiona3d.models.FabricaMalhas3D
 import com.rplfeliciano.impressiona3d.models.Malha3D
 import com.rplfeliciano.impressiona3d.models.Vertice3D
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
@@ -47,4 +49,30 @@ class AnaliseAvancadaMalhaTest {
         assertTrue(resultado.any { it.startsWith("Volume não calculado:") })
         assertTrue(resultado.any { it.contains("arestas abertas") || it.contains("aresta aberta") })
     }
+
+    @Test
+    fun corrigeNormaisInvertidasSomenteEmMalhaFechada() {
+        val original = FabricaMalhas3D.criarCubo()
+        val invertida = MalhaPecaEditor.inverterNormais(original)
+
+        val corrigida = MalhaPecaEditor.corrigirOrientacaoGlobal(invertida)
+
+        assertEquals(original.faces, corrigida?.faces)
+    }
+
+    @Test
+    fun recusaCorrigirAutomaticamenteSuperficieAberta() {
+        val triangulo = Malha3D(
+            nome = "Superfície aberta",
+            vertices = listOf(
+                Vertice3D(0f, 0f, 0f),
+                Vertice3D(1f, 0f, 0f),
+                Vertice3D(0f, 1f, 0f)
+            ),
+            faces = listOf(Face3D(0, 1, 2))
+        )
+
+        assertNull(MalhaPecaEditor.corrigirOrientacaoGlobal(triangulo))
+    }
+
 }
