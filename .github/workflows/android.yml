@@ -52,9 +52,6 @@ jobs:
 
       - name: Executar testes JNI no emulador Android
         uses: reactivecircus/android-emulator-runner@v2
-        env:
-          # Em runners Linux sem KVM, o emulator exige TCG explicitamente.
-          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           arch: x86_64
@@ -62,19 +59,8 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
-          script: |
-            set +e
-            gradle connectedDebugAndroidTest
-            TEST_EXIT_CODE=$?
-            if [ "$TEST_EXIT_CODE" -ne 0 ]; then
-              echo "===== ANDROID EMULATOR LOGCAT (ERRORS) ====="
-              adb logcat -d -v time '*:E' || true
-              echo "===== ANDROID EMULATOR CRASH BUFFER ====="
-              adb logcat -b crash -d -v time || true
-              echo "===== DEVICE STATE ====="
-              adb shell getprop || true
-            fi
-            exit "$TEST_EXIT_CODE"
+          # Não forçar TCG: runners hospedados podem oferecer KVM.
+          script: gradle connectedDebugAndroidTest --stacktrace
 
       - name: Publicar APK
         uses: actions/upload-artifact@v4
