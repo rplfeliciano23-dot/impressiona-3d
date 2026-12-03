@@ -8,7 +8,9 @@ package com.rplfeliciano.impressiona3d.models
  */
 data class DadosMalha3D(
     val vertices: List<Float>,
-    val indices: List<Int>
+    val indices: List<Int>,
+    /** Intensidade de proteção por vértice (0..1). Vazio em projetos antigos. */
+    val mascara: List<Float> = emptyList()
 ) {
     /**
      * Retorna problemas estruturais e geométricos básicos da malha.
@@ -26,6 +28,12 @@ data class DadosMalha3D(
         }
 
         val quantidadeVertices = vertices.size / 3
+        if (mascara.isNotEmpty() && mascara.size != quantidadeVertices) {
+            problemas.add("A máscara deve possuir exatamente um valor por vértice.")
+        }
+        if (mascara.any { !it.isFinite() || it !in 0f..1f }) {
+            problemas.add("A máscara contém valores inválidos; use valores entre 0 e 1.")
+        }
         indices.forEachIndexed { indice, valor ->
             if (valor !in 0 until quantidadeVertices) {
                 problemas.add("O índice $indice referencia um vértice inexistente.")
@@ -42,7 +50,6 @@ data class DadosMalha3D(
                 degenerados++
                 continue
             }
-
             val ax = vertices[ia * 3]
             val ay = vertices[ia * 3 + 1]
             val az = vertices[ia * 3 + 2]
@@ -52,7 +59,6 @@ data class DadosMalha3D(
             val cx = vertices[ic * 3]
             val cy = vertices[ic * 3 + 1]
             val cz = vertices[ic * 3 + 2]
-
             val ux = bx - ax
             val uy = by - ay
             val uz = bz - az
@@ -63,13 +69,9 @@ data class DadosMalha3D(
             val ny = uz * vx - ux * vz
             val nz = ux * vy - uy * vx
             val areaDuplaAoQuadrado = nx * nx + ny * ny + nz * nz
-            if (!areaDuplaAoQuadrado.isFinite() || areaDuplaAoQuadrado <= 1e-12f) {
-                degenerados++
-            }
+            if (!areaDuplaAoQuadrado.isFinite() || areaDuplaAoQuadrado <= 1e-12f) degenerados++
         }
-        if (degenerados > 0) {
-            problemas.add("$degenerados triângulo(s) possuem área nula ou vértices repetidos.")
-        }
+        if (degenerados > 0) problemas.add("$degenerados triângulo(s) possuem área nula ou vértices repetidos.")
         return problemas.distinct()
     }
 
@@ -82,10 +84,8 @@ data class DadosMalha3D(
     fun diagnosticarTopologia(): List<String> {
         val problemasBasicos = diagnosticar()
         if (problemasBasicos.isNotEmpty()) return problemasBasicos
-
         data class Aresta(var ocorrencias: Int = 0, var orientacao: Int = 0)
         val arestas = HashMap<Long, Aresta>()
-
         fun registrarAresta(inicio: Int, fim: Int) {
             val menor = minOf(inicio, fim)
             val maior = maxOf(inicio, fim)
@@ -94,7 +94,6 @@ data class DadosMalha3D(
             aresta.ocorrencias++
             aresta.orientacao += if (inicio < fim) 1 else -1
         }
-
         for (i in indices.indices step 3) {
             val a = indices[i]
             val b = indices[i + 1]
@@ -103,12 +102,9 @@ data class DadosMalha3D(
             registrarAresta(b, c)
             registrarAresta(c, a)
         }
-
         val abertas = arestas.values.count { it.ocorrencias == 1 }
         val naoManifold = arestas.values.count { it.ocorrencias > 2 }
-        val orientacaoInconsistente = arestas.values.count {
-            it.ocorrencias == 2 && it.orientacao != 0
-        }
+        val orientacaoInconsistente = arestas.values.count { it.ocorrencias == 2 && it.orientacao != 0 }
         return buildList {
             if (abertas > 0) add(if (abertas == 1) "1 aresta aberta: a superfície pode não estar fechada." else "$abertas arestas abertas: a superfície pode não estar fechada.")
             if (naoManifold > 0) add(if (naoManifold == 1) "1 aresta compartilhada por mais de dois triângulos." else "$naoManifold arestas compartilhadas por mais de dois triângulos.")
