@@ -2400,76 +2400,6 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
         renderizador.definirProjeto(projeto)
     }
 
-    // Os comandos de câmera são enviados à thread OpenGL para evitar
-    // alterações concorrentes no estado usado durante o desenho.
-    fun configurarExibicao(grade: Boolean, eixos: Boolean, wireframe: Boolean) {
-        mostrarGrade = grade
-        mostrarEixos = eixos
-        mostrarWireframe = wireframe
-    }
-
-    fun definirProjecaoOrtografica(ativar: Boolean) {
-        projecaoOrtografica = ativar
-        atualizarMatrizProjecao()
-    }
-
-    private fun atualizarMatrizProjecao() {
-        val w = larguraViewport.coerceAtLeast(1)
-        val h = alturaViewport.coerceAtLeast(1)
-        val aspecto = w.toFloat() / h.toFloat()
-        if (projecaoOrtografica) {
-            val meiaAltura = (zoom * 0.78f).coerceIn(0.8f, 12f)
-            Matrix.orthoM(matrizProjecao, 0, -meiaAltura * aspecto, meiaAltura * aspecto, -meiaAltura, meiaAltura, 0.1f, 200f)
-        } else {
-            Matrix.perspectiveM(matrizProjecao, 0, 42f, aspecto, 0.1f, 200f)
-        }
-    }
-
-    private fun desenharLinhasViewport(
-        linhas: FloatArray,
-        cor: FloatArray,
-        atributoPosicao: Int,
-        atributoNormal: Int,
-        uniformeMvp: Int
-    ) {
-        if (linhas.isEmpty()) return
-        val buffer = ByteBuffer.allocateDirect(linhas.size * 4)
-            .order(ByteOrder.nativeOrder()).asFloatBuffer()
-            .apply { put(linhas); position(0) }
-        GLES20.glUniformMatrix4fv(uniformeMvp, 1, false, matrizMvp, 0)
-        val corUniforme = GLES20.glGetUniformLocation(programa, "uColor")
-        GLES20.glUniform4f(corUniforme, cor[0], cor[1], cor[2], cor[3])
-        GLES20.glEnableVertexAttribArray(atributoPosicao)
-        GLES20.glEnableVertexAttribArray(atributoNormal)
-        buffer.position(0)
-        GLES20.glVertexAttribPointer(atributoPosicao, 3, GLES20.GL_FLOAT, false, 24, buffer)
-        buffer.position(3)
-        GLES20.glVertexAttribPointer(atributoNormal, 3, GLES20.GL_FLOAT, false, 24, buffer)
-        GLES20.glLineWidth(1f)
-        GLES20.glDrawArrays(GLES20.GL_LINES, 0, linhas.size / 6)
-        GLES20.glDisableVertexAttribArray(atributoPosicao)
-        GLES20.glDisableVertexAttribArray(atributoNormal)
-    }
-
-    private fun desenharGradeEixos(
-        atributoPosicao: Int,
-        atributoNormal: Int,
-        uniformeMvp: Int
-    ) {
-        Matrix.setIdentityM(matrizModelo, 0)
-        Matrix.multiplyMM(matrizMvp, 0, matrizCameraRotacionada, 0, matrizModelo, 0)
-        Matrix.multiplyMM(matrizMvp, 0, matrizProjecao, 0, matrizMvp, 0)
-
-        if (mostrarGrade) {
-            desenharLinhasViewport(geometriaGradeViewport, floatArrayOf(0.25f, 0.39f, 0.34f, 0.48f), atributoPosicao, atributoNormal, uniformeMvp)
-        }
-        if (mostrarEixos) {
-            desenharLinhasViewport(geometriaEixoX, floatArrayOf(1f, 0.25f, 0.22f, 1f), atributoPosicao, atributoNormal, uniformeMvp)
-            desenharLinhasViewport(geometriaEixoY, floatArrayOf(0.25f, 0.9f, 0.4f, 1f), atributoPosicao, atributoNormal, uniformeMvp)
-            desenharLinhasViewport(geometriaEixoZ, floatArrayOf(0.25f, 0.55f, 1f, 1f), atributoPosicao, atributoNormal, uniformeMvp)
-        }
-    }
-
     fun definirVisaoCamera(orientacao: String) {
         queueEvent { renderizador.definirVisaoCamera(orientacao) }
     }
@@ -3076,6 +3006,74 @@ private class Renderizador3D : GLSurfaceView.Renderer {
         if (!fator.isFinite() || fator <= 0f) return
         zoom = (zoom * fator).coerceIn(1.5f, 12f)
         if (projecaoOrtografica) atualizarMatrizProjecao()
+    }
+
+    fun configurarExibicao(grade: Boolean, eixos: Boolean, wireframe: Boolean) {
+        mostrarGrade = grade
+        mostrarEixos = eixos
+        mostrarWireframe = wireframe
+    }
+
+    fun definirProjecaoOrtografica(ativar: Boolean) {
+        projecaoOrtografica = ativar
+        atualizarMatrizProjecao()
+    }
+
+    private fun atualizarMatrizProjecao() {
+        val w = larguraViewport.coerceAtLeast(1)
+        val h = alturaViewport.coerceAtLeast(1)
+        val aspecto = w.toFloat() / h.toFloat()
+        if (projecaoOrtografica) {
+            val meiaAltura = (zoom * 0.78f).coerceIn(0.8f, 12f)
+            Matrix.orthoM(matrizProjecao, 0, -meiaAltura * aspecto, meiaAltura * aspecto, -meiaAltura, meiaAltura, 0.1f, 200f)
+        } else {
+            Matrix.perspectiveM(matrizProjecao, 0, 42f, aspecto, 0.1f, 200f)
+        }
+    }
+
+    private fun desenharLinhasViewport(
+        linhas: FloatArray,
+        cor: FloatArray,
+        atributoPosicao: Int,
+        atributoNormal: Int,
+        uniformeMvp: Int
+    ) {
+        if (linhas.isEmpty()) return
+        val buffer = ByteBuffer.allocateDirect(linhas.size * 4)
+            .order(ByteOrder.nativeOrder()).asFloatBuffer()
+            .apply { put(linhas); position(0) }
+        GLES20.glUniformMatrix4fv(uniformeMvp, 1, false, matrizMvp, 0)
+        val corUniforme = GLES20.glGetUniformLocation(programa, "uColor")
+        GLES20.glUniform4f(corUniforme, cor[0], cor[1], cor[2], cor[3])
+        GLES20.glEnableVertexAttribArray(atributoPosicao)
+        GLES20.glEnableVertexAttribArray(atributoNormal)
+        buffer.position(0)
+        GLES20.glVertexAttribPointer(atributoPosicao, 3, GLES20.GL_FLOAT, false, 24, buffer)
+        buffer.position(3)
+        GLES20.glVertexAttribPointer(atributoNormal, 3, GLES20.GL_FLOAT, false, 24, buffer)
+        GLES20.glLineWidth(1f)
+        GLES20.glDrawArrays(GLES20.GL_LINES, 0, linhas.size / 6)
+        GLES20.glDisableVertexAttribArray(atributoPosicao)
+        GLES20.glDisableVertexAttribArray(atributoNormal)
+    }
+
+    private fun desenharGradeEixos(
+        atributoPosicao: Int,
+        atributoNormal: Int,
+        uniformeMvp: Int
+    ) {
+        Matrix.setIdentityM(matrizModelo, 0)
+        Matrix.multiplyMM(matrizMvp, 0, matrizCameraRotacionada, 0, matrizModelo, 0)
+        Matrix.multiplyMM(matrizMvp, 0, matrizProjecao, 0, matrizMvp, 0)
+
+        if (mostrarGrade) {
+            desenharLinhasViewport(geometriaGradeViewport, floatArrayOf(0.25f, 0.39f, 0.34f, 0.48f), atributoPosicao, atributoNormal, uniformeMvp)
+        }
+        if (mostrarEixos) {
+            desenharLinhasViewport(geometriaEixoX, floatArrayOf(1f, 0.25f, 0.22f, 1f), atributoPosicao, atributoNormal, uniformeMvp)
+            desenharLinhasViewport(geometriaEixoY, floatArrayOf(0.25f, 0.9f, 0.4f, 1f), atributoPosicao, atributoNormal, uniformeMvp)
+            desenharLinhasViewport(geometriaEixoZ, floatArrayOf(0.25f, 0.55f, 1f, 1f), atributoPosicao, atributoNormal, uniformeMvp)
+        }
     }
 
     fun definirVisaoCamera(orientacao: String) {
