@@ -14,7 +14,6 @@ import kotlin.math.abs
 /** Testes instrumentados que carregam e exercitam a biblioteca Manifold JNI real. */
 @RunWith(AndroidJUnit4::class)
 class OperacoesBooleanasManifoldInstrumentedTest {
-
     @Test
     fun diferencaEIntersecaoDeCubosSobrepostosProduzemVolumesCorretos() {
         val a = FabricaMalhas3D.criarCubo("A", 10f, 10f, 10f)
@@ -62,7 +61,7 @@ class OperacoesBooleanasManifoldInstrumentedTest {
     fun contatoCoplanarSemSobreposicaoVolumetricaTemIntersecaoVazia() {
         val a = FabricaMalhas3D.criarCubo("A", 10f, 10f, 10f)
         val b = deslocar(FabricaMalhas3D.criarCubo("B", 10f, 10f, 10f), 10f, 0f, 0f)
-        val resultado = OperacoesBooleanas3D.executar(a, b, OperacaoBooleana3D.INTERSECCAO)
+        val resultado = OperacoesBooleanas3D.executar(a, b, OperacaoBooleana3D.INTERSECAO)
         assertTrue(resultado.vertices.isEmpty())
         assertTrue(resultado.faces.isEmpty())
     }
