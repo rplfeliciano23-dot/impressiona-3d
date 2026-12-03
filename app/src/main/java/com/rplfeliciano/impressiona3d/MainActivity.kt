@@ -2400,6 +2400,17 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
         renderizador.definirProjeto(projeto)
     }
 
+    // Os comandos de câmera são enviados à thread OpenGL para evitar
+    // alterações concorrentes no estado usado durante o desenho.
+    fun definirVisaoCamera(orientacao: String) {
+        queueEvent { renderizador.definirVisaoCamera(orientacao) }
+    }
+
+    fun ajustarZoomCamera(fator: Float) {
+        if (!fator.isFinite() || fator <= 0f) return
+        queueEvent { renderizador.ajustarZoom(fator) }
+    }
+
     fun configurarGizmo(idSelecionado: String?, modo: String, eixo: String) {
         renderizador.configurarGizmo(idSelecionado, modo, eixo)
     }
@@ -2952,7 +2963,26 @@ private class Renderizador3D : GLSurfaceView.Renderer {
     }
 
     fun ajustarZoom(fator: Float) {
+        if (!fator.isFinite() || fator <= 0f) return
         zoom = (zoom * fator).coerceIn(1.5f, 12f)
+    }
+
+    fun definirVisaoCamera(orientacao: String) {
+        val angulos = when (orientacao.trim().lowercase(Locale.ROOT)) {
+            "frente" -> 0f to 0f
+            "trás", "tras" -> 0f to 180f
+            "direita" -> 0f to 90f
+            "esquerda" -> 0f to -90f
+            "topo" -> -89f to 0f
+            "base" -> 89f to 0f
+            "isométrica", "isometrica", "perspectiva" -> -20f to 25f
+            else -> return
+        }
+        rotacaoX = angulos.first
+        rotacaoY = angulos.second
+        panCameraX = 0f
+        panCameraY = 0f
+        zoom = 3.2f
     }
 
     fun deslocarCamera(deltaX: Float, deltaY: Float, alturaViewport: Int) {
