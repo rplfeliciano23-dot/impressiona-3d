@@ -235,6 +235,25 @@ fun analisarProjetoParaImpressao(
     if (pecasVisiveis.size > 1) {
         avisos.add("A análise considera a caixa delimitadora da montagem. Verifique folgas, contato entre peças e se deseja imprimir separado ou montado.")
     }
+    if (pecasVisiveis.size > 1) {
+        val sobreposicoes = mutableListOf<Pair<Int, Int>>()
+        for (i in caixas.indices) {
+            for (j in i + 1 until caixas.size) {
+                val a = caixas[i]
+                val b = caixas[j]
+                val sobrepoeX = minOf(a.maximoX, b.maximoX) - maxOf(a.minimoX, b.minimoX)
+                val sobrepoeY = minOf(a.maximoY, b.maximoY) - maxOf(a.minimoY, b.minimoY)
+                val sobrepoeZ = minOf(a.maximoZ, b.maximoZ) - maxOf(a.minimoZ, b.minimoZ)
+                if (sobrepoeX > 0.01f && sobrepoeY > 0.01f && sobrepoeZ > 0.01f) {
+                    sobreposicoes += (i + 1) to (j + 1)
+                }
+            }
+        }
+        if (sobreposicoes.isNotEmpty()) {
+            avisos.add("SOBREPOSIÇÃO DE CAIXAS: " + sobreposicoes.joinToString { "peças ${it.first} e ${it.second}" } +
+                ". Isso é uma triagem por caixas delimitadoras, não uma prova de colisão entre as superfícies.")
+        }
+    }
     if (!bicoMm.isFinite() || bicoMm <= 0f) {
         avisos.add("O diâmetro do bico precisa ser positivo e válido.")
     }

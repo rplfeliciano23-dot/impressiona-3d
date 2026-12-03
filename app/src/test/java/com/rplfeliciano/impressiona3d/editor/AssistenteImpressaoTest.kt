@@ -122,6 +122,37 @@ class AssistenteImpressaoTest {
     }
 
     @Test
+    @Test
+    fun alertaQuandoCaixasDelimitadorasDePecasSeSobrepoem() {
+        val projeto = Projeto3D(
+            nome = "Peças sobrepostas",
+            pecas = listOf(
+                Peca3D(nome = "A", tipo = "Cubo", largura = 20f, profundidade = 20f, altura = 20f, x = 0f),
+                Peca3D(nome = "B", tipo = "Cubo", largura = 20f, profundidade = 20f, altura = 20f, x = 10f)
+            )
+        )
+        val resultado = analisarProjetoParaImpressao(
+            projeto, PerfilImpressao.padrao, "PLA", 0.4f, 0.2f, 20, "Geral"
+        )
+        assertTrue(resultado.avisos.any { it.contains("SOBREPOSIÇÃO DE CAIXAS") })
+        assertTrue(resultado.avisos.any { it.contains("não uma prova de colisão") })
+    }
+
+    @Test
+    fun naoAlertaSobreposicaoQuandoPecasEstaoSeparadas() {
+        val projeto = Projeto3D(
+            nome = "Peças separadas",
+            pecas = listOf(
+                Peca3D(nome = "A", tipo = "Cubo", largura = 10f, profundidade = 10f, altura = 10f, x = 0f),
+                Peca3D(nome = "B", tipo = "Cubo", largura = 10f, profundidade = 10f, altura = 10f, x = 20f)
+            )
+        )
+        val resultado = analisarProjetoParaImpressao(
+            projeto, PerfilImpressao.padrao, "PLA", 0.4f, 0.2f, 20, "Geral"
+        )
+        assertFalse(resultado.avisos.any { it.contains("SOBREPOSIÇÃO DE CAIXAS") })
+    }
+
     fun dimensoesDaMalhaPersonalizadaConsideramVerticesReaisENormalizacao() {
         val malha = DadosMalha3D(
             vertices = listOf(
