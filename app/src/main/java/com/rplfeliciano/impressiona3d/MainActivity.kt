@@ -2681,7 +2681,19 @@ private class Renderizador3D : GLSurfaceView.Renderer {
         projeto = novo
         val idSelecionado = idPecaElementoSelecionado
         if (idSelecionado != null) {
-            malhaElementoSelecionado = novo.pecas.firstOrNull { it.id == idSelecionado }?.let(::malhaParaSelecao)
+            val novaMalha = novo.pecas.firstOrNull { it.id == idSelecionado }?.let(::malhaParaSelecao)
+            val malhaAnterior = malhaElementoSelecionado
+            val topologiaMudou = malhaAnterior != null && novaMalha != null &&
+                (malhaAnterior.vertices != novaMalha.vertices || malhaAnterior.faces != novaMalha.faces)
+            if (topologiaMudou || novaMalha == null) {
+                idPecaElementoSelecionado = null
+                elementoSelecionado = null
+                idPecaFaceSelecionada = null
+                indiceFaceSelecionada = -1
+                malhaElementoSelecionado = null
+            } else {
+                malhaElementoSelecionado = novaMalha
+            }
         }
     }
 
