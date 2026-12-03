@@ -36,5 +36,7 @@ data class Projeto3D(
     /** Indica se o projeto também aparece na biblioteca pessoal do usuário. */
     val naBiblioteca: Boolean = true,
     /** Respostas e requisitos capturados pelo assistente de especificação. */
-    val especificacao: Map<String, String> = emptyMap()
+    val especificacao: Map<String, String> = emptyMap(),
+    /** Metadados opcionais por foto; vazio mantém compatibilidade com projetos legados. */
+    val metadadosFotosReferencia: List<MetadadosFotoReferencia> = emptyList()
 )

@@ -95,7 +95,10 @@ fun carregarProjetos(contexto: Context): List<Projeto3D> {
                                     }
                                 }
                             }.orEmpty(),
-                            naBiblioteca = item.optBoolean("naBiblioteca", true)
+                            naBiblioteca = item.optBoolean("naBiblioteca", true),
+                            metadadosFotosReferencia = CodecMetadadosFotoReferencia.desserializar(
+                                item.optJSONArray("metadadosFotosReferencia")
+                            )
                         )
                     )
                 }
@@ -144,6 +147,7 @@ fun salvarProjetos(
                 .put("fotoReferenciaUri", projeto.fotoReferenciaUri)
                 .put("fotosReferenciaUris", JSONArray(projeto.fotosReferenciaUris))
                 .put("naBiblioteca", projeto.naBiblioteca)
+                .put("metadadosFotosReferencia", CodecMetadadosFotoReferencia.serializar(projeto.metadadosFotosReferencia))
                 .put("pecas", pecasJson)
         )
     }
