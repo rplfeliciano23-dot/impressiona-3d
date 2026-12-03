@@ -14,6 +14,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +40,7 @@ private val TopologiaCartao = Color(0xFF14291F)
 @Composable
 fun PainelEdicaoTopologica(
     peca: Peca3D,
+    faceSelecionadaViewport: Int = -1,
     aoAplicar: (Peca3D, String) -> Unit
 ) {
     val malha = remember(peca.malhaPersonalizada, peca.nome) {
@@ -48,6 +50,9 @@ fun PainelEdicaoTopologica(
     var menuFaces by remember { mutableStateOf(false) }
     var deslocamentoZ by remember(peca.id) { mutableStateOf("0.25") }
     var erro by remember(peca.id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(faceSelecionadaViewport, malha.faces.size) {
+        if (faceSelecionadaViewport in malha.faces.indices) indiceFace = faceSelecionadaViewport
+    }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -59,7 +64,7 @@ fun PainelEdicaoTopologica(
         ) {
             Text("FERRAMENTAS DE FACE", color = TopologiaDestaque, fontSize = 10.sp)
             Text(
-                "Escolha uma face da malha e aplique uma operação geométrica. As alterações entram no histórico do editor.",
+                "Toque em uma face no modelo para selecioná-la ou escolha pelo índice. As alterações entram no histórico do editor.",
                 color = TopologiaSecundario,
                 fontSize = 10.sp
             )
@@ -125,7 +130,7 @@ fun PainelEdicaoTopologica(
             ) { Text("Limpar faces inválidas e duplicadas") }
             erro?.let { Text(it, color = Color(0xFFFFB4AB), fontSize = 10.sp) }
             Text(
-                "Nota: a extrusão cria paredes laterais e a face superior. A escolha é feita pelo índice nesta etapa, ainda não por toque direto na superfície.",
+                "A face selecionada pelo toque é sincronizada com este painel. A extrusão cria paredes laterais e uma nova face superior.",
                 color = TopologiaSecundario,
                 fontSize = 9.sp
             )
