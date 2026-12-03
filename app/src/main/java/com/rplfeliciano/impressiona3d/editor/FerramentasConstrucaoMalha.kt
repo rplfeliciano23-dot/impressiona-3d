@@ -116,6 +116,66 @@ object FerramentasConstrucaoMalha {
         return criarFacePorVertices(malha, contorno)
     }
 
+    /**
+     * Corrige a consistência local da orientação das faces em cada componente.
+     * Não presume qual lado é o exterior; apenas garante que faces vizinhas
+     * percorram cada aresta compartilhada em sentidos opostos.
+     */
+    fun reorientarFaces(malha: Malha3D): Malha3D {
+        data class UsoAresta(val face: Int, val sentido: Int)
+        val usos = linkedMapOf<Pair<Int, Int>, MutableList<UsoAresta>>()
+        malha.faces.forEachIndexed { indice, face ->
+            require(listOf(face.a, face.b, face.c).all { it in malha.vertices.indices }) {
+                "A face $indice referencia vértices inexistentes."
+            }
+            require(setOf(face.a, face.b, face.c).size == 3) {
+                "A face $indice possui vértices repetidos."
+            }
+            listOf(face.a to face.b, face.b to face.c, face.c to face.a).forEach { (a, b) ->
+                val chave = minOf(a, b) to maxOf(a, b)
+                val sentido = if (a < b) 1 else -1
+                usos.getOrPut(chave) { mutableListOf() }.add(UsoAresta(indice, sentido))
+            }
+        }
+        require(usos.values.all { it.size <= 2 }) {
+            "A malha contém arestas compartilhadas por mais de duas faces; não é possível orientar essa topologia com segurança."
+        }
+        val adjacencias = Array(malha.faces.size) { mutableListOf<Pair<Int, Boolean>>() }
+        usos.values.filter { it.size == 2 }.forEach { par ->
+            val a = par[0]; val b = par[1]
+            // Mesmo sentido original exige inverter exatamente uma das faces.
+            val precisamOrientacoesDiferentes = a.sentido == b.sentido
+            adjacencias[a.face].add(b.face to precisamOrientacoesDiferentes)
+            adjacencias[b.face].add(a.face to precisamOrientacoesDiferentes)
+        }
+        val invertidas = arrayOfNulls<Boolean>(malha.faces.size)
+        for (inicio in malha.faces.indices) {
+            if (invertidas[inicio] != null) continue
+            invertidas[inicio] = false
+            val fila = ArrayDeque<Int>()
+            fila.add(inicio)
+            while (fila.isNotEmpty()) {
+                val atual = fila.removeFirst()
+                val valorAtual = invertidas[atual] ?: false
+                adjacencias[atual].forEach { (vizinha, inverterDiferente) ->
+                    val esperado = valorAtual xor inverterDiferente
+                    val existente = invertidas[vizinha]
+                    if (existente == null) {
+                        invertidas[vizinha] = esperado
+                        fila.add(vizinha)
+                    } else {
+                        require(existente == esperado) {
+                            "A malha possui orientação contraditória ou não orientável."
+                        }
+                    }
+                }
+            }
+        }
+        return malha.copy(faces = malha.faces.mapIndexed { indice, face ->
+            if (invertidas[indice] == true) Face3D(face.a, face.c, face.b) else face
+        })
+    }
+
     private fun normalNewell(pontos: List<com.rplfeliciano.impressiona3d.models.Vertice3D>): Triple<Double, Double, Double> {
         var x = 0.0; var y = 0.0; var z = 0.0
         pontos.indices.forEach { i ->

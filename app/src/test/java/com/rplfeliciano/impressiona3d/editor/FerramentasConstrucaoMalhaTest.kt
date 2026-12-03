@@ -60,6 +60,32 @@ class FerramentasConstrucaoMalhaTest {
         assertTrue(erro is IllegalArgumentException)
     }
 
+    @Test fun reorientaFacesVizinhasComSentidosConsistentes() {
+        val cubo = FabricaMalhas3D.criarCubo()
+        val corrompida = cubo.copy(faces = cubo.faces.mapIndexed { i, f ->
+            if (i == 0) Face3D(f.a, f.c, f.b) else f
+        })
+        val corrigida = FerramentasConstrucaoMalha.reorientarFaces(corrompida)
+        val usos = mutableMapOf<Pair<Int, Int>, MutableList<Int>>()
+        corrigida.faces.forEach { f ->
+            listOf(f.a to f.b, f.b to f.c, f.c to f.a).forEach { (a,b) ->
+                val key = minOf(a,b) to maxOf(a,b)
+                usos.getOrPut(key) { mutableListOf() }.add(if (a < b) 1 else -1)
+            }
+        }
+        assertTrue(usos.values.all { it.size == 2 && it.sum() == 0 })
+    }
+
+    @Test fun recusaOrientacaoDeArestaNaoManifold() {
+        val malha = Malha3D(
+            nome = "Aresta não manifold",
+            vertices = listOf(Vertice3D(0f,0f,0f), Vertice3D(1f,0f,0f), Vertice3D(0f,1f,0f), Vertice3D(0f,-1f,0f), Vertice3D(0f,0f,1f)),
+            faces = listOf(Face3D(0,1,2), Face3D(1,0,3), Face3D(0,1,4))
+        )
+        val erro = runCatching { FerramentasConstrucaoMalha.reorientarFaces(malha) }.exceptionOrNull()
+        assertTrue(erro is IllegalArgumentException)
+    }
+
     @Test fun naoAlteraMalhaOriginal() {
         val original = quadradoAberto()
         FerramentasConstrucaoMalha.criarFacePorVertices(original, listOf(0,1,2,3))
