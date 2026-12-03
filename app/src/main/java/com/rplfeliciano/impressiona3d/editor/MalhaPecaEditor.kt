@@ -163,7 +163,7 @@ object MalhaPecaEditor {
             if (facesDuplicadas > 0) {
                 add(if (facesDuplicadas == 1) "1 face duplicada foi encontrada." else "$facesDuplicadas faces duplicadas foram encontradas.")
             }
-            addAll(dados.diagnosticarTopologia())
+            addAll(AnaliseAvancadaMalha.analisar(malha))
             if (isEmpty()) {
                 add("Nenhum problema básico foi identificado. Faça também a validação final no fatiador.")
             }
