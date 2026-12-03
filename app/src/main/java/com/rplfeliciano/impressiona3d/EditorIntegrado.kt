@@ -23,6 +23,7 @@ import com.rplfeliciano.impressiona3d.editor.ModoSelecaoMalha
 import com.rplfeliciano.impressiona3d.editor.ResultadoSelecaoMalha
 import com.rplfeliciano.impressiona3d.models.Peca3D
 import com.rplfeliciano.impressiona3d.models.Projeto3D
+import com.rplfeliciano.impressiona3d.ui.PainelEsculturaDireta
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -790,6 +791,13 @@ fun EditorIntegrado(
                     }
                 }
             }
+            PainelEsculturaDireta(
+                peca = selecionada,
+                onSalvar = { atualizada ->
+                    atualizarPeca(atualizada)
+                    mensagem = "Escultura aplicada e salva na peça selecionada."
+                }
+            )
         }
 
         if (selecionada != null && !selecionada.bloqueada) {
