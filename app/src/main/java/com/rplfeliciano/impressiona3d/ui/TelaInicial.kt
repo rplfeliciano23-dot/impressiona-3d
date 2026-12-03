@@ -32,28 +32,14 @@ private val CartaoHome = Color(0xFF151F2D)
 private val BordaHome = Color(0xFF2B3A4D)
 
 @Composable
-fun TelaInicial(
-    onNovoProjeto: () -> Unit,
-    onModelos: () -> Unit,
-    onCriacoes: () -> Unit,
-    onModelagemPorTexto: () -> Unit,
-    onEscultura: () -> Unit,
-    onBiblioteca: () -> Unit
-) {
+fun TelaInicial(onNovoProjeto: () -> Unit, onModelos: () -> Unit, onCriacoes: () -> Unit, onModelagemPorTexto: () -> Unit, onEscultura: () -> Unit, onBiblioteca: () -> Unit) {
     val movimento = rememberInfiniteTransition(label = "marca-impressiona")
     val giro = movimento.animateFloat(-8f, 8f, infiniteRepeatable(tween(2800, easing = LinearEasing), RepeatMode.Reverse), label = "giro-marca")
     val pulso = movimento.animateFloat(.96f, 1.04f, infiniteRepeatable(tween(1800), RepeatMode.Reverse), label = "pulso-marca")
-
-    Column(
-        Modifier.fillMaxSize().background(FundoHome).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(21.dp)
-    ) {
+    Column(Modifier.fillMaxSize().background(FundoHome).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(21.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(48.dp).graphicsLayer { rotationY = giro.value; scaleX = pulso.value; scaleY = pulso.value }
-                    .background(Brush.linearGradient(listOf(DestaqueHome, Color(0xFF267CBA), LaranjaHome)), RoundedCornerShape(15.dp)), contentAlignment = Alignment.Center) {
-                    Text("3D", color = FundoHome, fontSize = 19.sp, fontWeight = FontWeight.Black)
-                }
+                Box(Modifier.size(48.dp).graphicsLayer { rotationY = giro.value; scaleX = pulso.value; scaleY = pulso.value }.background(Brush.linearGradient(listOf(DestaqueHome, Color(0xFF267CBA), LaranjaHome)), RoundedCornerShape(15.dp)), contentAlignment = Alignment.Center) { Text("3D", color = FundoHome, fontSize = 19.sp, fontWeight = FontWeight.Black) }
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("IMPRESSIONA", color = TextoHome, fontSize = 15.sp, fontWeight = FontWeight.Black, letterSpacing = 1.2.sp)
                     Text("ESTÚDIO DE CRIAÇÃO 3D", color = DestaqueHome, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.35.sp)
@@ -79,9 +65,7 @@ fun TelaInicial(
                 }
                 Text("Tire sua ideia\ndo papel.", color = TextoHome, fontSize = 25.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold)
                 Text("Crie um espaço de trabalho, combine peças e explore possibilidades sem limites.", color = Color(0xFFC0CBD8), fontSize = 12.sp, lineHeight = 17.sp)
-                Button(onClick = onNovoProjeto, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(15.dp), colors = ButtonDefaults.buttonColors(containerColor = DestaqueHome)) {
-                    Text("＋  Criar projeto", color = FundoHome, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
-                }
+                Button(onClick = onNovoProjeto, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(15.dp), colors = ButtonDefaults.buttonColors(containerColor = DestaqueHome)) { Text("＋  Criar projeto", color = FundoHome, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp) }
             }
         }
         Text("FERRAMENTAS DO ESTÚDIO", color = TextoHome, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
@@ -96,7 +80,6 @@ fun TelaInicial(
         Text("IMPRESSIONA 3D  •  PROJETE. MODELE. FABRIQUE.", Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 8.dp), color = SecundarioHome.copy(alpha = .65f), fontSize = 8.sp, letterSpacing = 1.15.sp)
     }
 }
-
 @Composable
 private fun FerramentaPremium(simbolo: String, titulo: String, descricao: String, etiqueta: String, corIcone: Color, onClick: () -> Unit) {
     Card(Modifier.fillMaxWidth().clickable(onClick = onClick), shape = RoundedCornerShape(21.dp), colors = CardDefaults.cardColors(containerColor = CartaoHome), border = androidx.compose.foundation.BorderStroke(1.dp, BordaHome)) {
@@ -111,7 +94,6 @@ private fun FerramentaPremium(simbolo: String, titulo: String, descricao: String
         }
     }
 }
-
 @Composable
 private fun FerramentaCompacta(simbolo: String, titulo: String, descricao: String, modifier: Modifier, corIcone: Color, onClick: () -> Unit) {
     Column(modifier.background(CartaoHome, RoundedCornerShape(20.dp)).clickable(onClick = onClick).padding(15.dp).heightIn(min = 126.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -120,7 +102,6 @@ private fun FerramentaCompacta(simbolo: String, titulo: String, descricao: Strin
         Text(descricao, color = SecundarioHome, fontSize = 10.sp, lineHeight = 14.sp)
     }
 }
-
 @Composable
 private fun LinhaAcesso(simbolo: String, titulo: String, descricao: String, cor: Color, onClick: () -> Unit) {
     Card(Modifier.fillMaxWidth().clickable(onClick = onClick), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = CartaoHome), border = androidx.compose.foundation.BorderStroke(1.dp, BordaHome)) {
