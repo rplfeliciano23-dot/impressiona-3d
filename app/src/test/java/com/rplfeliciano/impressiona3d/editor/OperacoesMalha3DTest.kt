@@ -272,4 +272,19 @@ class OperacoesMalha3DTest {
     }
 
 
+
+    @Test
+    fun colapsarFaceUneTresVerticesNoCentroideERemoveFacesDegeneradas() {
+        val original = FabricaMalhas3D.criarCubo()
+        val resultado = OperacoesMalha3D.colapsarFace(original, 0)
+        assertEquals(original.vertices.size - 2, resultado.vertices.size)
+        assertTrue(resultado.faces.all { f ->
+            listOf(f.a, f.b, f.c).all { it in resultado.vertices.indices } &&
+                setOf(f.a, f.b, f.c).size == 3
+        })
+        assertTrue(OperacoesMalha3D.validarMalha(resultado).isEmpty())
+        assertEquals(8, original.vertices.size)
+    }
+
+
 }

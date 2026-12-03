@@ -265,6 +265,22 @@ fun PainelEdicaoTopologica(
                     enabled = malha.faces.isNotEmpty(),
                     modifier = Modifier.weight(1f)
                 ) { Text("Subdividir face") }
+
+                OutlinedButton(
+                    onClick = {
+                        runCatching {
+                            val indice = elementoSelecionado?.indiceFace ?: indiceFace
+                            val atualizada = OperacoesMalha3D.colapsarFace(malha, indice)
+                            aoAplicar(
+                                MalhaPecaEditor.salvarNaPeca(peca, atualizada),
+                                "Face colapsada no centroide; faces degeneradas removidas."
+                            )
+                            erro = null
+                        }.onFailure { erro = it.message ?: "Não foi possível colapsar a face." }
+                    },
+                    enabled = malha.faces.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Colapsar face no centroide") }
                 OutlinedButton(
                     onClick = {
                         runCatching {

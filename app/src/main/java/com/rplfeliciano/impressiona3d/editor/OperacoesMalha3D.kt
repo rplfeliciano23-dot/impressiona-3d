@@ -450,6 +450,46 @@ object OperacoesMalha3D {
         return removerFacesDegeneradas(malha.copy(vertices = vertices, faces = facesCompactadas))
     }
 
+
+    /**
+     * Colapsa uma face triangular em seu centroide, soldando seus três
+     * vértices e removendo faces vizinhas que se tornarem degeneradas.
+     */
+    fun colapsarFace(malha: Malha3D, indiceFace: Int): Malha3D {
+        require(indiceFace in malha.faces.indices) { "Face não encontrada." }
+        val face = malha.faces[indiceFace]
+        val ids = listOf(face.a, face.b, face.c)
+        require(ids.all { it in malha.vertices.indices } && ids.toSet().size == 3) {
+            "A face possui vértices inválidos ou repetidos."
+        }
+        val pontos = ids.map { malha.vertices[it] }
+        require(pontos.all { listOf(it.x, it.y, it.z).all(Float::isFinite) }) {
+            "A face contém coordenadas inválidas."
+        }
+        val indiceMantido = ids.minOrNull()!!
+        val removidos = ids.filter { it != indiceMantido }.toSet()
+        val centroide = Vertice3D(
+            pontos.sumOf { it.x.toDouble() }.toFloat() / 3f,
+            pontos.sumOf { it.y.toDouble() }.toFloat() / 3f,
+            pontos.sumOf { it.z.toDouble() }.toFloat() / 3f
+        )
+        val novosVertices = malha.vertices.mapIndexedNotNull { indice, vertice ->
+            when {
+                indice == indiceMantido -> centroide
+                indice in removidos -> null
+                else -> vertice
+            }
+        }
+        fun remapear(indice: Int): Int {
+            val unido = if (indice in removidos) indiceMantido else indice
+            return unido - removidos.count { it < unido }
+        }
+        val novasFaces = malha.faces.map { f ->
+            Face3D(remapear(f.a), remapear(f.b), remapear(f.c))
+        }
+        return removerFacesDegeneradas(malha.copy(vertices = novosVertices, faces = novasFaces))
+    }
+
     fun validarMalha(malha: Malha3D): List<String> {
         val erros = mutableListOf<String>()
         if (malha.vertices.isEmpty()) erros.add("A malha não possui vértices.")
