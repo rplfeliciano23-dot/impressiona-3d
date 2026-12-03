@@ -101,28 +101,22 @@ object FerramentasTopologicas3D {
         })
     }
 
-    /** Subdivide um triângulo em quatro usando pontos médios compartilhados localmente. */
+    /**
+     * Subdivide a face selecionada em quatro triângulos e divide também
+     * as faces vizinhas que compartilham suas arestas. Isso evita T-junctions
+     * e mantém a conectividade da superfície.
+     */
     fun subdividirFace(malha: Malha3D, indiceFace: Int): Malha3D {
         require(indiceFace in malha.faces.indices) { "Face não encontrada." }
-        val f = malha.faces[indiceFace]
-        require(listOf(f.a, f.b, f.c).all { it in malha.vertices.indices }) { "A face possui índices inválidos." }
-        val vertices = malha.vertices.toMutableList()
-        fun meio(i: Int, j: Int): Int {
-            val a = vertices[i]; val b = vertices[j]
-            vertices.add(Vertice3D((a.x+b.x)/2f, (a.y+b.y)/2f, (a.z+b.z)/2f))
-            return vertices.lastIndex
+        val face = malha.faces[indiceFace]
+        require(listOf(face.a, face.b, face.c).all { it in malha.vertices.indices }) {
+            "A face possui índices inválidos."
         }
-        val ab = meio(f.a, f.b)
-        val bc = meio(f.b, f.c)
-        val ca = meio(f.c, f.a)
-        val novas = listOf(
-            Face3D(f.a, ab, ca), Face3D(ab, f.b, bc),
-            Face3D(ca, bc, f.c), Face3D(ab, bc, ca)
-        )
-        val faces = malha.faces.toMutableList()
-        faces.removeAt(indiceFace)
-        faces.addAll(indiceFace, novas)
-        return malha.copy(vertices = vertices, faces = faces)
+        var resultado = malha
+        listOf(face.a to face.b, face.b to face.c, face.c to face.a).forEach { aresta ->
+            resultado = OperacoesMalha3D.dividirAresta(resultado, aresta)
+        }
+        return resultado
     }
 
     /** Suavização Laplaciana simples; vértices sem vizinhos permanecem inalterados. */

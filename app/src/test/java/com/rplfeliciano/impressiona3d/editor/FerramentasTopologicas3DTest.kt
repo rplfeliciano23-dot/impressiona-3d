@@ -40,11 +40,20 @@ class FerramentasTopologicas3DTest {
         assertEquals(Face3D(cubo.faces[0].a, cubo.faces[0].c, cubo.faces[0].b), invertida.faces[0])
     }
 
-    @Test fun subdividirFaceTrocaUmTrianguloPorQuatro() {
+    @Test fun subdividirFaceMantemConectividadeComAsFacesVizinhas() {
         val cubo = FabricaMalhas3D.criarCubo()
+        val face = cubo.faces[0]
         val subdividida = FerramentasTopologicas3D.subdividirFace(cubo, 0)
         assertEquals(cubo.vertices.size + 3, subdividida.vertices.size)
-        assertEquals(cubo.faces.size + 3, subdividida.faces.size)
+        assertEquals(cubo.faces.size + 6, subdividida.faces.size)
+        val arestasOriginais = listOf(face.a to face.b, face.b to face.c, face.c to face.a)
+        arestasOriginais.forEach { (a, b) ->
+            assertFalse(subdividida.faces.any { f ->
+                listOf(f.a to f.b, f.b to f.c, f.c to f.a).any { (u, v) ->
+                    (u == a && v == b) || (u == b && v == a)
+                }
+            })
+        }
     }
 
     @Test fun pincelMoverAlteraSomenteVerticesDentroDoRaio() {
