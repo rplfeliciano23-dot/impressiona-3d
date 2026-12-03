@@ -88,6 +88,98 @@ class OperacoesBooleanasManifoldInstrumentedTest {
         }
     }
 
+    @Test
+    fun corteCircularCegoRemoveVolumeSemAtravessarEPreservaDimensoesDaPeca() {
+        val cubo = com.rplfeliciano.impressiona3d.models.Peca3D(
+            nome = "Cubo",
+            tipo = "Cubo",
+            largura = 20f,
+            profundidade = 20f,
+            altura = 20f
+        )
+        val resultado = CorteCircular3D.aplicar(
+            cubo,
+            ConfiguracaoCorteCircular3D(
+                eixo = EixoCorteCircular3D.Y,
+                lado = LadoCorteCircular3D.POSITIVO,
+                diametroMm = 6f,
+                profundidadeMm = 5f,
+                passante = false
+            )
+        )
+        assertEquals(20f, resultado.largura, 0.0001f)
+        assertEquals(20f, resultado.altura, 0.0001f)
+        assertEquals(20f, resultado.profundidade, 0.0001f)
+        val volume = volumeDaPeca(resultado)
+        val esperado = 8000.0 - Math.PI * 9.0 * 5.0
+        assertEquals(esperado, volume, 2.5)
+        val malha = com.rplfeliciano.impressiona3d.editor.MalhaPecaEditor.obterMalha(resultado)
+        val dados = com.rplfeliciano.impressiona3d.models.DadosMalha3D(
+            malha.vertices.flatMap { listOf(it.x, it.y, it.z) },
+            malha.faces.flatMap { listOf(it.a, it.b, it.c) }
+        )
+        assertTrue(dados.diagnosticarTopologia().none { it.contains("aresta aberta", ignoreCase = true) })
+    }
+
+    @Test
+    fun corteCircularPassanteAtravessaTodaAEspessura() {
+        val cubo = com.rplfeliciano.impressiona3d.models.Peca3D(
+            nome = "Cubo",
+            tipo = "Cubo",
+            largura = 20f,
+            profundidade = 20f,
+            altura = 20f
+        )
+        val resultado = CorteCircular3D.aplicar(
+            cubo,
+            ConfiguracaoCorteCircular3D(
+                eixo = EixoCorteCircular3D.Y,
+                lado = LadoCorteCircular3D.POSITIVO,
+                diametroMm = 6f,
+                profundidadeMm = 5f,
+                passante = true
+            )
+        )
+        val volume = volumeDaPeca(resultado)
+        val esperado = 8000.0 - Math.PI * 9.0 * 20.0
+        assertEquals(esperado, volume, 5.0)
+        assertEquals(20f, resultado.altura, 0.0001f)
+    }
+
+    @Test
+    fun corteCircularRejeitaCirculoForaDaFace() {
+        val cubo = com.rplfeliciano.impressiona3d.models.Peca3D(
+            nome = "Cubo",
+            tipo = "Cubo",
+            largura = 20f,
+            profundidade = 20f,
+            altura = 20f
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            CorteCircular3D.aplicar(
+                cubo,
+                ConfiguracaoCorteCircular3D(
+                    diametroMm = 6f,
+                    profundidadeMm = 5f,
+                    deslocamentoUMm = 8f,
+                    passante = false
+                )
+            )
+        }
+    }
+
+    private fun volumeDaPeca(peca: com.rplfeliciano.impressiona3d.models.Peca3D): Double {
+        val malha = com.rplfeliciano.impressiona3d.editor.MalhaPecaEditor.obterMalha(peca)
+        val fisica = malha.copy(vertices = malha.vertices.map { v ->
+            Vertice3D(
+                v.x * peca.largura * 0.5f,
+                v.y * peca.altura * 0.5f,
+                v.z * peca.profundidade * 0.5f
+            )
+        })
+        return volume(fisica)
+    }
+
     private fun deslocar(malha: Malha3D, x: Float, y: Float, z: Float): Malha3D =
         malha.copy(vertices = malha.vertices.map { Vertice3D(it.x + x, it.y + y, it.z + z) })
 
