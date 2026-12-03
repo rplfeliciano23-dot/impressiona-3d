@@ -22,13 +22,12 @@ object MalhaPecaEditor {
                 faces = dados.indices.chunked(3).map { Face3D(it[0], it[1], it[2]) }
             )
         }
-        val cubo = FabricaMalhas3D.criarCubo(
+        return FabricaMalhas3D.criarCubo(
             nome = peca.nome,
             largura = 1f,
             altura = 1f,
             profundidade = 1f
         )
-        return cubo
     }
 
     fun salvarNaPeca(peca: Peca3D, malha: Malha3D): Peca3D {
@@ -45,6 +44,9 @@ object MalhaPecaEditor {
         val meios = HashMap<Pair<Int, Int>, Int>()
 
         fun meio(a: Int, b: Int): Int {
+            require(a in malha.vertices.indices && b in malha.vertices.indices) {
+                "A malha possui uma aresta com índice inválido."
+            }
             val chave = minOf(a, b) to maxOf(a, b)
             return meios.getOrPut(chave) {
                 val va = malha.vertices[a]
@@ -82,14 +84,42 @@ object MalhaPecaEditor {
     fun inverterNormais(malha: Malha3D): Malha3D =
         malha.copy(faces = malha.faces.map { Face3D(it.a, it.c, it.b) })
 
+    /**
+     * Produz um diagnóstico legível para o painel do editor.
+     * Os indicadores são geométricos/topológicos e não substituem um fatiador.
+     */
     fun diagnosticar(malha: Malha3D): List<String> {
-        val basicos = FerramentasTopologicas3D.run {
-            val dados = DadosMalha3D(
-                vertices = malha.vertices.flatMap { listOf(it.x, it.y, it.z) },
-                indices = malha.faces.flatMap { listOf(it.a, it.b, it.c) }
-            )
-            dados.diagnosticar() + dados.diagnosticarTopologia()
-        }
-        return basicos.distinct()
+        val dados = DadosMalha3D(
+            vertices = malha.vertices.flatMap { listOf(it.x, it.y, it.z) },
+            indices = malha.faces.flatMap { listOf(it.a, it.b, it.c) }
+        )
+        val basicos = dados.diagnosticar()
+        if (basicos.isNotEmpty()) return basicos
+
+        val arestas = FerramentasTopologicas3D.arestasDaMalha(malha)
+        val verticesUsados = malha.faces
+            .flatMap { listOf(it.a, it.b, it.c) }
+            .toSet()
+        val verticesIsolados = malha.vertices.indices.count { it !in verticesUsados }
+        val facesDuplicadas = malha.faces
+            .map { listOf(it.a, it.b, it.c).sorted() }
+            .groupingBy { it }
+            .eachCount()
+            .values
+            .sumOf { (it - 1).coerceAtLeast(0) }
+
+        return buildList {
+            add("Resumo: ${malha.vertices.size} vértice(s), ${arestas.size} aresta(s) única(s) e ${malha.faces.size} face(s).")
+            if (verticesIsolados > 0) {
+                add(if (verticesIsolados == 1) "1 vértice não está conectado a nenhuma face." else "$verticesIsolados vértices não estão conectados a nenhuma face.")
+            }
+            if (facesDuplicadas > 0) {
+                add(if (facesDuplicadas == 1) "1 face duplicada foi encontrada." else "$facesDuplicadas faces duplicadas foram encontradas.")
+            }
+            addAll(dados.diagnosticarTopologia())
+            if (isEmpty()) {
+                add("Nenhum problema básico foi identificado. Faça também a validação final no fatiador.")
+            }
+        }.distinct()
     }
 }
