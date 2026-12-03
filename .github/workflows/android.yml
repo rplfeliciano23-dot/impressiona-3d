@@ -1,5 +1,5 @@
 name: Compilar Impressiona 3D
-# Build acionado para validar a interface, as ferramentas de malha e os testes.
+# Build e testes unitários/instrumentados para validar UI, malhas e JNI real.
 
 on:
   workflow_dispatch:
@@ -9,6 +9,7 @@ on:
       - feature/editor-integrado
       - feature/ferramentas-modelagem-avancadas
       - feature/escultura-integrada-editor
+      - feature/estabilidade-fotos-manifold
   pull_request:
     branches:
       - main
@@ -46,8 +47,16 @@ jobs:
       - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Compilar APK e executar testes
-        run: gradle testDebugUnitTest assembleDebug
+      - name: Compilar APK e testes instrumentados
+        run: gradle testDebugUnitTest assembleDebug assembleDebugAndroidTest
+
+      - name: Executar testes JNI no emulador Android
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          script: gradle connectedDebugAndroidTest
 
       - name: Publicar APK
         uses: actions/upload-artifact@v4
