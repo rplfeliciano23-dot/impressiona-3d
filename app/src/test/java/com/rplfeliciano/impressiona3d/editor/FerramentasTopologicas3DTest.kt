@@ -68,4 +68,29 @@ class FerramentasTopologicas3DTest {
         assertEquals(cubo.vertices.size, suavizada.vertices.size)
         assertEquals(cubo.faces.size, suavizada.faces.size)
     }
+
+    @Test fun diagnosticoInformaContagemDeElementosDaMalha() {
+        val cubo = FabricaMalhas3D.criarCubo()
+        val resultado = MalhaPecaEditor.diagnosticar(cubo)
+        assertTrue(resultado.any { it.contains("8 vértice(s)") })
+        assertTrue(resultado.any { it.contains("18 aresta(s)") })
+        assertTrue(resultado.any { it.contains("12 face(s)") })
+    }
+
+    @Test fun diagnosticoIdentificaVerticesIsolados() {
+        val cubo = FabricaMalhas3D.criarCubo()
+        val comVerticeSolto = cubo.copy(
+            vertices = cubo.vertices + Vertice3D(99f, 99f, 99f)
+        )
+        val resultado = MalhaPecaEditor.diagnosticar(comVerticeSolto)
+        assertTrue(resultado.any { it.contains("1 vértice não está conectado") })
+    }
+
+    @Test fun diagnosticoIdentificaFacesDuplicadas() {
+        val cubo = FabricaMalhas3D.criarCubo()
+        val duplicada = cubo.copy(faces = cubo.faces + cubo.faces.first())
+        val resultado = MalhaPecaEditor.diagnosticar(duplicada)
+        assertTrue(resultado.any { it.contains("1 face duplicada") })
+    }
+
 }
