@@ -268,6 +268,47 @@ object OperacoesMalha3D {
         return malha.copy(faces = malha.faces + Face3D(a, b, c))
     }
 
+    /**
+     * Cria um inset triangular, preservando o contorno original e gerando
+     * uma faixa de transição entre a borda e a face interna.
+     * fator representa a fração do caminho de cada vértice até o centroide.
+     */
+    fun insetFace(malha: Malha3D, indiceFace: Int, fator: Float): Malha3D {
+        require(indiceFace in malha.faces.indices) { "Face não encontrada." }
+        require(fator > 0f && fator < 0.95f && fator.isFinite()) {
+            "O inset precisa estar entre 0 e 0,95."
+        }
+        val face = malha.faces[indiceFace]
+        require(listOf(face.a, face.b, face.c).all { it in malha.vertices.indices } &&
+            setOf(face.a, face.b, face.c).size == 3) {
+            "A face possui índices inválidos."
+        }
+        val a = malha.vertices[face.a]
+        val b = malha.vertices[face.b]
+        val c = malha.vertices[face.c]
+        val centroX = (a.x + b.x + c.x) / 3f
+        val centroY = (a.y + b.y + c.y) / 3f
+        val centroZ = (a.z + b.z + c.z) / 3f
+        fun interior(v: Vertice3D) = Vertice3D(
+            v.x + (centroX - v.x) * fator,
+            v.y + (centroY - v.y) * fator,
+            v.z + (centroZ - v.z) * fator
+        )
+        val vertices = malha.vertices.toMutableList()
+        val ia = vertices.size; vertices += interior(a)
+        val ib = vertices.size; vertices += interior(b)
+        val ic = vertices.size; vertices += interior(c)
+        val faces = malha.faces.toMutableList()
+        faces.removeAt(indiceFace)
+        faces.addAll(indiceFace, listOf(
+            Face3D(face.a, face.b, ib), Face3D(face.a, ib, ia),
+            Face3D(face.b, face.c, ic), Face3D(face.b, ic, ib),
+            Face3D(face.c, face.a, ia), Face3D(face.c, ia, ic),
+            Face3D(ia, ib, ic)
+        ))
+        return malha.copy(vertices = vertices, faces = faces)
+    }
+
     /** Extruda a face ao longo de sua normal geométrica unitária. */
     fun extrudarFacePelaNormal(malha: Malha3D, indiceFace: Int, distancia: Float): Malha3D {
         require(indiceFace in malha.faces.indices) { "Face não encontrada." }

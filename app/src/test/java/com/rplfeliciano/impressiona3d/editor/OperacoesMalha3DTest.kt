@@ -86,6 +86,17 @@ class OperacoesMalha3DTest {
         assertTrue(resultado.faces.all { listOf(it.a, it.b, it.c).all { id -> id in resultado.vertices.indices } })
     }
 
+    @Test fun insetFaceCriaFaixaInternaSemAlterarContorno() {
+        val malha = FabricaMalhas3D.criarCubo()
+        val original = malha.faces[0]
+        val resultado = OperacoesMalha3D.insetFace(malha, 0, 0.25f)
+        assertEquals(malha.vertices.size + 3, resultado.vertices.size)
+        assertEquals(malha.faces.size + 6, resultado.faces.size)
+        assertEquals(original, malha.faces[0])
+        val erro = runCatching { OperacoesMalha3D.insetFace(malha, 0, 1f) }.exceptionOrNull()
+        assertTrue(erro is IllegalArgumentException)
+    }
+
     @Test fun criarFacePorVerticesRejeitaVerticesColineares() {
         val malha = Malha3D(
             nome = "Linha",
