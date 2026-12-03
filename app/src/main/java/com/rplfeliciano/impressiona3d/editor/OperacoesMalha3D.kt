@@ -24,6 +24,33 @@ object OperacoesMalha3D {
         return moverVertice(malha, indice, atual.x + deslocamentoX, atual.y + deslocamentoY, atual.z + deslocamentoZ)
     }
 
+    /** Desloca os dois extremos da aresta mantendo a conectividade da malha. */
+    fun deslocarAresta(
+        malha: Malha3D,
+        aresta: Pair<Int, Int>,
+        deslocamentoX: Float,
+        deslocamentoY: Float,
+        deslocamentoZ: Float
+    ): Malha3D {
+        val (a, b) = aresta
+        require(a in malha.vertices.indices && b in malha.vertices.indices && a != b) {
+            "A aresta selecionada não é válida."
+        }
+        require(listOf(deslocamentoX, deslocamentoY, deslocamentoZ).all { it.isFinite() }) {
+            "O deslocamento precisa conter valores válidos."
+        }
+        val vertices = malha.vertices.toMutableList()
+        listOf(a, b).forEach { indice ->
+            val atual = vertices[indice]
+            vertices[indice] = Vertice3D(
+                atual.x + deslocamentoX,
+                atual.y + deslocamentoY,
+                atual.z + deslocamentoZ
+            )
+        }
+        return malha.copy(vertices = vertices)
+    }
+
     fun deslocarMalha(malha: Malha3D, x: Float, y: Float, z: Float): Malha3D {
         require(x.isFinite() && y.isFinite() && z.isFinite()) { "O deslocamento precisa ser válido." }
         return malha.copy(vertices = malha.vertices.map { Vertice3D(it.x + x, it.y + y, it.z + z) })
