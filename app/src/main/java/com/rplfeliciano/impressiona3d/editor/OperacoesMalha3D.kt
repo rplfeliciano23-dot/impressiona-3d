@@ -103,6 +103,76 @@ object OperacoesMalha3D {
         return malha.copy(faces = facesValidas)
     }
 
+
+    /**
+     * Extruda uma face triangular mantendo a face original como base e criando
+     * três paredes laterais. O vetor é expresso nas mesmas unidades da malha.
+     */
+    fun extrudarFace(malha: Malha3D, indiceFace: Int, dx: Float, dy: Float, dz: Float): Malha3D {
+        require(indiceFace in malha.faces.indices) { "Face não encontrada." }
+        require(dx.isFinite() && dy.isFinite() && dz.isFinite()) { "O deslocamento precisa ser válido." }
+        require(dx * dx + dy * dy + dz * dz > 1e-12f) { "Informe um deslocamento diferente de zero." }
+        val face = malha.faces[indiceFace]
+        require(listOf(face.a, face.b, face.c).all { it in malha.vertices.indices }) { "A face possui índices inválidos." }
+        val base = malha.vertices
+        val novos = base.toMutableList()
+        val novosIndices = listOf(face.a, face.b, face.c).map { indice ->
+            val v = base[indice]
+            novos.add(Vertice3D(v.x + dx, v.y + dy, v.z + dz))
+            novos.lastIndex
+        }
+        val (a, b, c) = novosIndices
+        val paredes = listOf(
+            Face3D(face.a, face.b, b), Face3D(face.a, b, a),
+            Face3D(face.b, face.c, c), Face3D(face.b, c, b),
+            Face3D(face.c, face.a, a), Face3D(face.c, a, c)
+        )
+        return malha.copy(
+            nome = malha.nome,
+            vertices = novos,
+            faces = malha.faces + Face3D(a, b, c) + paredes
+        )
+    }
+
+    /** Remove somente a face selecionada. A abertura resultante é intencional. */
+    fun removerFace(malha: Malha3D, indiceFace: Int): Malha3D {
+        require(indiceFace in malha.faces.indices) { "Face não encontrada." }
+        return malha.copy(faces = malha.faces.filterIndexed { indice, _ -> indice != indiceFace })
+    }
+
+    /**
+     * Solda vértices que estejam dentro da tolerância e remapeia as faces.
+     * Faces degeneradas ou duplicadas resultantes são descartadas.
+     */
+    fun fundirVerticesProximos(malha: Malha3D, tolerancia: Float = 0.001f): Malha3D {
+        require(tolerancia > 0f && tolerancia.isFinite()) { "A tolerância precisa ser positiva e válida." }
+        val remapeamento = IntArray(malha.vertices.size)
+        val unicos = mutableListOf<Vertice3D>()
+        val tolerancia2 = tolerancia * tolerancia
+        malha.vertices.forEachIndexed { indice, v ->
+            require(v.x.isFinite() && v.y.isFinite() && v.z.isFinite()) { "A malha contém coordenadas inválidas." }
+            val existente = unicos.indexOfFirst { u ->
+                val dx = v.x - u.x
+                val dy = v.y - u.y
+                val dz = v.z - u.z
+                dx * dx + dy * dy + dz * dz <= tolerancia2
+            }
+            if (existente >= 0) remapeamento[indice] = existente
+            else {
+                remapeamento[indice] = unicos.size
+                unicos.add(v)
+            }
+        }
+        val facesRemapeadas = malha.faces.mapNotNull { face ->
+            if (face.a !in remapeamento.indices || face.b !in remapeamento.indices || face.c !in remapeamento.indices) {
+                null
+            } else {
+                Face3D(remapeamento[face.a], remapeamento[face.b], remapeamento[face.c])
+            }
+        }
+        return removerFacesDegeneradas(malha.copy(vertices = unicos, faces = facesRemapeadas))
+    }
+
     fun validarMalha(malha: Malha3D): List<String> {
         val erros = mutableListOf<String>()
         if (malha.vertices.isEmpty()) erros.add("A malha não possui vértices.")
