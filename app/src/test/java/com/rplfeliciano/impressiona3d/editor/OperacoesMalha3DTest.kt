@@ -73,6 +73,43 @@ class OperacoesMalha3DTest {
         assertEquals(Vertice3D(0f, 1f, 0f), resultado.vertices[2])
     }
 
+    @Test fun dividirArestaAdicionaPontoMedioESubdivideFaceIncidente() {
+        val malha = Malha3D(
+            nome = "Triângulo",
+            vertices = listOf(Vertice3D(0f, 0f, 0f), Vertice3D(2f, 0f, 0f), Vertice3D(0f, 2f, 0f)),
+            faces = listOf(Face3D(0, 1, 2))
+        )
+        val resultado = OperacoesMalha3D.dividirAresta(malha, 0 to 1)
+        assertEquals(4, resultado.vertices.size)
+        assertEquals(2, resultado.faces.size)
+        assertEquals(Vertice3D(1f, 0f, 0f), resultado.vertices.last())
+        assertTrue(resultado.faces.all { listOf(it.a, it.b, it.c).all { id -> id in resultado.vertices.indices } })
+    }
+
+    @Test fun criarFacePorVerticesRejeitaVerticesColineares() {
+        val malha = Malha3D(
+            nome = "Linha",
+            vertices = listOf(Vertice3D(0f, 0f, 0f), Vertice3D(1f, 0f, 0f), Vertice3D(2f, 0f, 0f)),
+            faces = emptyList()
+        )
+        try {
+            OperacoesMalha3D.criarFacePorVertices(malha, 0, 1, 2)
+            throw AssertionError("Era esperado rejeitar vértices colineares.")
+        } catch (_: IllegalArgumentException) {
+            assertTrue(true)
+        }
+    }
+
+    @Test fun criarFacePorVerticesAdicionaTriangulo() {
+        val malha = Malha3D(
+            nome = "Triângulo",
+            vertices = listOf(Vertice3D(0f, 0f, 0f), Vertice3D(1f, 0f, 0f), Vertice3D(0f, 1f, 0f)),
+            faces = emptyList()
+        )
+        val resultado = OperacoesMalha3D.criarFacePorVertices(malha, 0, 1, 2)
+        assertEquals(listOf(Face3D(0, 1, 2)), resultado.faces)
+    }
+
     @Test fun malhaGeradaContinuaValidaDepoisDeDeslocar() {
         val cubo = FabricaMalhas3D.criarCubo()
         val movido = OperacoesMalha3D.deslocarMalha(cubo, 4f, -2f, 8f)
