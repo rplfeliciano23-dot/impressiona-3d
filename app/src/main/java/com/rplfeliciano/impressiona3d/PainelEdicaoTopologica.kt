@@ -55,6 +55,9 @@ fun PainelEdicaoTopologica(
     var deslocamentoVerticeX by remember(peca.id) { mutableStateOf("0") }
     var deslocamentoVerticeY by remember(peca.id) { mutableStateOf("0") }
     var deslocamentoVerticeZ by remember(peca.id) { mutableStateOf("0") }
+    var indiceFaceA by remember(peca.id) { mutableStateOf("1") }
+    var indiceFaceB by remember(peca.id) { mutableStateOf("2") }
+    var indiceFaceC by remember(peca.id) { mutableStateOf("3") }
     var erro by remember(peca.id) { mutableStateOf<String?>(null) }
     LaunchedEffect(faceSelecionadaViewport, malha.faces.size) {
         if (faceSelecionadaViewport in malha.faces.indices) indiceFace = faceSelecionadaViewport
@@ -216,6 +219,29 @@ fun PainelEdicaoTopologica(
                     enabled = elementoSelecionado?.indiceVertice?.let { it in malha.vertices.indices } == true,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Mover vértice selecionado") }
+                Text("Criar face usando três índices de vértice (começando em 1).", color = TopologiaSecundario, fontSize = 10.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(value = indiceFaceA, onValueChange = { indiceFaceA = it.filter(Char::isDigit) }, label = { Text("V1") }, modifier = Modifier.weight(1f), singleLine = true)
+                    OutlinedTextField(value = indiceFaceB, onValueChange = { indiceFaceB = it.filter(Char::isDigit) }, label = { Text("V2") }, modifier = Modifier.weight(1f), singleLine = true)
+                    OutlinedTextField(value = indiceFaceC, onValueChange = { indiceFaceC = it.filter(Char::isDigit) }, label = { Text("V3") }, modifier = Modifier.weight(1f), singleLine = true)
+                }
+                Button(
+                    onClick = {
+                        val a = indiceFaceA.toIntOrNull()?.minus(1)
+                        val b = indiceFaceB.toIntOrNull()?.minus(1)
+                        val c = indiceFaceC.toIntOrNull()?.minus(1)
+                        if (a == null || b == null || c == null) {
+                            erro = "Informe três índices de vértices válidos."
+                        } else {
+                            runCatching {
+                                val atualizada = OperacoesMalha3D.criarFacePorVertices(malha, a, b, c)
+                                aoAplicar(MalhaPecaEditor.salvarNaPeca(peca, atualizada), "Face criada.")
+                                erro = null
+                            }.onFailure { erro = it.message ?: "Não foi possível criar a face." }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Criar face por vértices") }
             } else {
                 Text(
                     "Desloque os dois extremos da aresta selecionada em milímetros, preservando sua conectividade.",
@@ -276,6 +302,24 @@ fun PainelEdicaoTopologica(
                     } == true,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Mover aresta selecionada") }
+                Button(
+                    onClick = {
+                        val aresta = elementoSelecionado?.aresta
+                        if (aresta == null) {
+                            erro = "Selecione uma aresta no modelo."
+                        } else {
+                            runCatching {
+                                val atualizada = OperacoesMalha3D.dividirAresta(malha, aresta)
+                                aoAplicar(MalhaPecaEditor.salvarNaPeca(peca, atualizada), "Aresta dividida.")
+                                erro = null
+                            }.onFailure { erro = it.message ?: "Não foi possível dividir a aresta." }
+                        }
+                    },
+                    enabled = elementoSelecionado?.aresta?.let {
+                        it.first in malha.vertices.indices && it.second in malha.vertices.indices
+                    } == true,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Dividir aresta") }
             }
         }
     }
