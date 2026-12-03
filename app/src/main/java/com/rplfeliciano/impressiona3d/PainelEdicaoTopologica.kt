@@ -213,7 +213,7 @@ fun PainelEdicaoTopologica(
                             }.onFailure { erro = it.message ?: "Não foi possível mover o vértice." }
                         }
                     },
-                    enabled = elementoSelecionado?.indiceVertice in malha.vertices.indices,
+                    enabled = elementoSelecionado?.indiceVertice?.let { it in malha.vertices.indices } == true,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Mover vértice selecionado") }
             } else {
