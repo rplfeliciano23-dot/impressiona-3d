@@ -25,6 +25,31 @@ class OperacoesBooleanas3DTest {
     }
 
     @Test
+    fun decodificaResultadoVazioSemTratarComoFalhaDoMotor() {
+        val malha = OperacoesBooleanas3D.decodificarResultado(
+            floatArrayOf(0f, 0f),
+            "Interseção vazia"
+        )
+        assertEquals(0, malha.vertices.size)
+        assertEquals(0, malha.faces.size)
+        assertEquals("Interseção vazia", malha.nome)
+    }
+
+    @Test
+    fun rejeitaContagensNegativasNoResultadoNativo() {
+        assertThrows(IllegalArgumentException::class.java) {
+            OperacoesBooleanas3D.decodificarResultado(floatArrayOf(-1f, 0f), "Inválido")
+        }
+    }
+
+    @Test
+    fun rejeitaContagensFracionariasNoResultadoNativo() {
+        assertThrows(IllegalArgumentException::class.java) {
+            OperacoesBooleanas3D.decodificarResultado(floatArrayOf(0.5f, 0f), "Inválido")
+        }
+    }
+
+    @Test
     fun rejeitaResultadoNativoTruncado() {
         assertThrows(IllegalArgumentException::class.java) {
             OperacoesBooleanas3D.decodificarResultado(floatArrayOf(4f, 4f, 0f), "Inválido")

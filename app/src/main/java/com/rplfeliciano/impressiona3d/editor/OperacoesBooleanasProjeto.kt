@@ -31,6 +31,9 @@ object OperacoesBooleanasProjeto {
         val malhaA = transformarParaMundo(primeira)
         val malhaB = transformarParaMundo(segunda)
         val resultado = OperacoesBooleanas3D.executar(malhaA, malhaB, operacao)
+        require(resultado.vertices.isNotEmpty() && resultado.faces.isNotEmpty()) {
+            "A operação ${operacao.name.lowercase()} não produziu volume (resultado vazio). As peças originais foram mantidas."
+        }
         val minX = resultado.vertices.minOf { it.x }
         val minY = resultado.vertices.minOf { it.y }
         val minZ = resultado.vertices.minOf { it.z }

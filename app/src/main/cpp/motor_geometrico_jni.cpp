@@ -129,8 +129,15 @@ Java_com_rplfeliciano_impressiona3d_editor_MotorGeometricoNativo_executarOperaca
     if (resultado.Status() != Manifold::Error::NoError) {
       throw std::runtime_error("O motor geométrico não conseguiu concluir a operação.");
     }
+    // Um sólido vazio é um resultado geométrico válido, por exemplo na
+    // interseção de peças separadas ou na diferença de um sólido por si mesmo.
+    // A camada Kotlin decide como apresentar esse resultado sem alterar o projeto.
     if (resultado.IsEmpty()) {
-      throw std::invalid_argument("A operação produziu um sólido vazio. Verifique a sobreposição das peças.");
+      const jfloat vazio[2] = {0.0f, 0.0f};
+      jfloatArray retornoVazio = env->NewFloatArray(2);
+      if (retornoVazio == nullptr) return nullptr;
+      env->SetFloatArrayRegion(retornoVazio, 0, 2, vazio);
+      return retornoVazio;
     }
 
     const MeshGL malha = resultado.GetMeshGL();

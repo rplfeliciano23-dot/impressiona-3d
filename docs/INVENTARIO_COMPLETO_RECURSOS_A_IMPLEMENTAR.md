@@ -57,7 +57,7 @@ A classificação reflete a auditoria do repositório e os documentos disponíve
 - [ ] **VALIDAR** Permissões persistentes de leitura, armazenamento privado, limpeza de arquivos temporários e recuperação das referências.
 
 ## B2. Edição fotográfica
-- [ ] **PARCIAL** Remoção de fundo integrada ao fluxo visual de edição; existe RemovedorFundo.kt com ML Kit, mas a documentação do projeto informa que a função ainda não está integrada e o processamento usa espera síncrona.
+- [ ] **PARCIAL** Remoção de fundo via ML Kit integrada ao fluxo de edição e executada por API suspensa, sem bloquear a thread chamadora; ainda faltam testes de cancelamento/ciclo de vida em aparelho, comparação antes/depois e refinamento manual da máscara.
 - [ ] **FALTA** API assíncrona de remoção de fundo, com progresso, cancelamento e gestão explícita do ciclo de vida do segmentador.
 - [ ] **FALTA** Comparação lado a lado/antes e depois.
 - [ ] **FALTA** Pincel para incluir manualmente partes do objeto na máscara.
@@ -156,12 +156,10 @@ A classificação reflete a auditoria do repositório e os documentos disponíve
 # E. Motor geométrico, malhas e reparação
 
 ## E1. Operações robustas
-- [ ] **PARCIAL** Manifold 3.5.2 está prototipado em C++/JNI com autoteste de cubos; ainda não recebe e devolve malhas reais do usuário.
-- [ ] **FALTA** Conversão DadosMalha3D/Kotlin para representação Manifold.
-- [ ] **FALTA** Conversão do resultado Manifold de volta para a malha interna.
-- [ ] **FALTA** União booleana real.
-- [ ] **FALTA** Diferença booleana real.
-- [ ] **FALTA** Interseção booleana real.
+- [ ] **PARCIAL** Manifold 3.5.2 recebe vértices/índices reais via JNI, executa união/diferença/interseção e devolve malha ao Kotlin; falta validar com corpus de sólidos reais em aparelho/CI e cobrir casos-limite.
+- [ ] **CONCLUÍDO NO CÓDIGO, VALIDAR** Conversão de malha real Kotlin para Manifold via JNI; falta ampliar testes com arquivos reais e geometrias-limite.
+- [ ] **CONCLUÍDO NO CÓDIGO, VALIDAR** Conversão do resultado Manifold para Malha3D/DadosMalha3D; falta validação em dispositivo e corpus de regressão.
+- [ ] **PARCIAL** União, diferença e interseção reais já estão ligadas à UI do editor; falta comprovar resultados em malhas reais e ampliar cobertura de casos-limite, coplanares e vazios.
 - [ ] **FALTA** Tolerâncias, validação de sólidos e mensagens para entradas inválidas.
 - [ ] **FALTA** Testes com malhas reais, casos coplanares, cavidades, componentes múltiplos e escalas diferentes.
 - [ ] **PARCIAL** Combinar malhas apenas concatena superfícies; não solda nem executa união booleana.
