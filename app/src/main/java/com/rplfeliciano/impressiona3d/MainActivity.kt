@@ -2448,7 +2448,7 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
             MotionEvent.ACTION_UP,
             MotionEvent.ACTION_CANCEL -> {
                 if (event.actionMasked == MotionEvent.ACTION_UP && modoManipulacao == "Selecionar" &&
-                    !objetoBloqueado && kotlin.math.hypot((event.x - toqueInicialX).toDouble(), (event.y - toqueInicialY).toDouble()) < 12.0
+                    kotlin.math.hypot((event.x - toqueInicialX).toDouble(), (event.y - toqueInicialY).toDouble()) < 12.0
                 ) {
                     renderizador.selecionarFaceNaTela(event.x, event.y, width, height)?.let { (id, indice) ->
                         onFaceSelecionada?.invoke(id, indice)
@@ -2507,6 +2507,12 @@ private class Renderizador3D : GLSurfaceView.Renderer {
 
     @Volatile
     private var eixoGizmo = "X"
+
+    @Volatile
+    private var idPecaFaceSelecionada: String? = null
+
+    @Volatile
+    private var indiceFaceSelecionada: Int = -1
 
     @Volatile
     private var direcaoArrastoTelaX = 1f
@@ -2577,6 +2583,8 @@ private class Renderizador3D : GLSurfaceView.Renderer {
                 melhor = peca.id to (resultado.indiceFace ?: return@forEach)
             }
         }
+        idPecaFaceSelecionada = melhor?.first
+        indiceFaceSelecionada = melhor?.second ?: -1
         return melhor
     }
 
@@ -2933,6 +2941,25 @@ private class Renderizador3D : GLSurfaceView.Renderer {
                 0,
                 vertices.size / 6
             )
+
+            if (peca.id == idPecaFaceSelecionada && indiceFaceSelecionada >= 0) {
+                val inicioFace = indiceFaceSelecionada * 18
+                if (inicioFace + 18 <= vertices.size) {
+                    val dadosFace = vertices.copyOfRange(inicioFace, inicioFace + 18)
+                    val bufferFace = ByteBuffer.allocateDirect(dadosFace.size * 4)
+                        .order(ByteOrder.nativeOrder()).asFloatBuffer()
+                        .apply { put(dadosFace); position(0) }
+                    GLES20.glUniform4f(localCor, 1f, 0.78f, 0.12f, 1f)
+                    GLES20.glEnable(GLES20.GL_POLYGON_OFFSET_FILL)
+                    GLES20.glPolygonOffset(-1f, -1f)
+                    bufferFace.position(0)
+                    GLES20.glVertexAttribPointer(posicao, 3, GLES20.GL_FLOAT, false, 24, bufferFace)
+                    bufferFace.position(3)
+                    GLES20.glVertexAttribPointer(normal, 3, GLES20.GL_FLOAT, false, 24, bufferFace)
+                    GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, 3)
+                    GLES20.glDisable(GLES20.GL_POLYGON_OFFSET_FILL)
+                }
+            }
 
             GLES20.glDisableVertexAttribArray(posicao)
             GLES20.glDisableVertexAttribArray(normal)
