@@ -448,10 +448,6 @@ fun EditorIntegrado(
                     label = { Text(ferramenta) }
                 )
             }
-            Button(onClick = { secaoFerramentas = "Esculpir" }, enabled = selecionada != null && !selecionada.bloqueada) {
-                Text("Esculpir")
-            }
-            Button(onClick = { mostrarAdicionar = true }) { Text("＋ Adicionar") }
         }
         if (modo != "Selecionar") {
             Row(
