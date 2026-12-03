@@ -108,10 +108,32 @@ fun analisarProjetoParaImpressao(
     preenchimento: Int,
     uso: String
 ): ResultadoAnaliseImpressao {
-    if (projeto.pecas.isEmpty()) {
-        return ResultadoAnaliseImpressao(0f, 0f, 0f, listOf("O projeto não possui peças."), emptyList(), false)
+    val pecasVisiveis = projeto.pecas.filter { it.visivel }
+    if (pecasVisiveis.isEmpty()) {
+        return ResultadoAnaliseImpressao(
+            0f, 0f, 0f,
+            listOf(if (projeto.pecas.isEmpty()) "O projeto não possui peças." else "Não há peças visíveis para analisar."),
+            emptyList(),
+            false
+        )
     }
-    val caixas = projeto.pecas.map { peca ->
+    val dimensoesPerfil = listOf(perfil.larguraMesaMm, perfil.profundidadeMesaMm, perfil.alturaMaximaMm)
+    if (dimensoesPerfil.any { !it.isFinite() || it <= 0f }) {
+        return ResultadoAnaliseImpressao(0f, 0f, 0f, listOf("As dimensões do perfil da impressora precisam ser positivas e válidas."), emptyList(), false)
+    }
+    val pecasInvalidas = pecasVisiveis.filter { peca ->
+        listOf(peca.largura, peca.altura, peca.profundidade).any { !it.isFinite() || it <= 0f } ||
+            listOf(peca.x, peca.y, peca.z, peca.rotacaoX, peca.rotacaoY, peca.rotacaoZ).any { !it.isFinite() }
+    }
+    if (pecasInvalidas.isNotEmpty()) {
+        return ResultadoAnaliseImpressao(
+            0f, 0f, 0f,
+            listOf("Há peças com dimensões, posição ou rotação inválidas: ${pecasInvalidas.joinToString { it.nome }}."),
+            emptyList(),
+            false
+        )
+    }
+    val caixas = pecasVisiveis.map { peca ->
         val d = dimensoesRotacionadas(peca)
         listOf(
             floatArrayOf(peca.x - d.largura / 2f, peca.x + d.largura / 2f),
@@ -130,7 +152,7 @@ fun analisarProjetoParaImpressao(
     } else {
         avisos.add("O volume delimitador nominal cabe nas dimensões informadas. Isso não garante que a malha esteja pronta para fatiar.")
     }
-    val pecasComMalha = projeto.pecas.filter { it.malhaPersonalizada != null }
+    val pecasComMalha = pecasVisiveis.filter { it.malhaPersonalizada != null }
     if (pecasComMalha.isNotEmpty()) {
         avisos.add("DIAGNÓSTICO DE MALHA:")
         pecasComMalha.forEach { peca ->
@@ -140,11 +162,19 @@ fun analisarProjetoParaImpressao(
         }
         avisos.add("Mesmo uma malha aprovada nesta verificação básica deve ser conferida no fatiador antes da impressão.")
     }
-    if (projeto.pecas.size > 1) {
+    if (pecasVisiveis.size > 1) {
         avisos.add("A análise considera a caixa delimitadora da montagem. Verifique folgas, contato entre peças e se deseja imprimir separado ou montado.")
     }
-    if (bicoMm <= 0f || camadaMm < bicoMm * 0.25f || camadaMm > bicoMm * 0.8f) {
-        avisos.add("A altura de camada escolhida está fora da faixa prática aproximada de 25% a 80% do diâmetro do bico.")
+    if (!bicoMm.isFinite() || bicoMm <= 0f) {
+        avisos.add("O diâmetro do bico precisa ser positivo e válido.")
+    }
+    if (!camadaMm.isFinite() || camadaMm <= 0f ||
+        (bicoMm.isFinite() && bicoMm > 0f && (camadaMm < bicoMm * 0.25f || camadaMm > bicoMm * 0.8f))
+    ) {
+        avisos.add("A altura de camada precisa ser positiva e, como referência inicial, ficar entre 25% e 80% do diâmetro do bico.")
+    }
+    if (preenchimento !in 0..100) {
+        avisos.add("O preenchimento precisa estar entre 0% e 100%.")
     }
 
     val paredes = if (uso == "Funcional") 4 else 3
@@ -189,9 +219,9 @@ fun AssistenteImpressaoDialog(projeto: Projeto3D, onFechar: () -> Unit) {
     var mesaY by remember(contexto) { mutableStateOf(preferencias.getString("mesa_y", "220") ?: "220") }
     var mesaZ by remember(contexto) { mutableStateOf(preferencias.getString("mesa_z", "250") ?: "250") }
     var material by remember(contexto) { mutableStateOf(preferencias.getString("material", "PLA") ?: "PLA") }
-    var bico by remember(contexto) { mutableFloatStateOf(preferencias.getFloat("bico", 0.4f)) }
-    var camada by remember(contexto) { mutableFloatStateOf(preferencias.getFloat("camada", 0.2f)) }
-    var preenchimento by remember(contexto) { mutableFloatStateOf(preferencias.getFloat("preenchimento", 20f)) }
+    var bico by remember(contexto) { mutableFloatStateOf(preferencias.getFloat("bico", 0.4f).takeIf { it.isFinite() }?.coerceIn(0.2f, 0.8f) ?: 0.4f) }
+    var camada by remember(contexto) { mutableFloatStateOf(preferencias.getFloat("camada", 0.2f).takeIf { it.isFinite() }?.coerceIn(0.05f, 0.64f) ?: 0.2f) }
+    var preenchimento by remember(contexto) { mutableFloatStateOf(preferencias.getFloat("preenchimento", 20f).takeIf { it.isFinite() }?.coerceIn(0f, 100f) ?: 20f) }
     var uso by remember(contexto) { mutableStateOf(preferencias.getString("uso", "Geral") ?: "Geral") }
 
     SideEffect {
