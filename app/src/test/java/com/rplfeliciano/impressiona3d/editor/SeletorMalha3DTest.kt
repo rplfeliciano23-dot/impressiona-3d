@@ -49,6 +49,21 @@ class SeletorMalha3DTest {
         assertEquals(1, resultado?.indiceVertice)
     }
 
+    @Test fun escolheVerticeDaFrenteMesmoQuandoODeTrasEstaMaisCentralizado() {
+        val malha = Malha3D(
+            nome = "Sobreposição",
+            vertices = listOf(
+                Vertice3D(0f, 0f, 0f),
+                Vertice3D(0.08f, 0f, 1f)
+            ),
+            faces = emptyList()
+        )
+        val resultado = SeletorMalha3D.selecionar(
+            malha, raio(), ModoSelecaoMalha.VERTICE, tolerancia = 0.1f
+        )
+        assertEquals(1, resultado?.indiceVertice)
+    }
+
     @Test fun selecionaArestaProximaAoRaio() {
         val malha = Malha3D(
             nome = "Aresta",
