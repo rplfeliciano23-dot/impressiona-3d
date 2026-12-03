@@ -995,7 +995,6 @@ fun EditorIntegrado(
             }
         )
     }
-}
 
     if (mostrarCorteCircular && selecionada != null) {
         DialogCorteCircular3D(
