@@ -161,6 +161,78 @@ object OperacoesMalha3D {
         )
     }
 
+    /**
+     * Divide uma aresta em seu ponto médio e subdivide todos os triângulos
+     * incidentes, preservando a orientação de cada face.
+     */
+    fun dividirAresta(malha: Malha3D, aresta: Pair<Int, Int>): Malha3D {
+        val (a, b) = aresta
+        require(a in malha.vertices.indices && b in malha.vertices.indices && a != b) {
+            "A aresta selecionada não é válida."
+        }
+        val incidente = malha.faces.withIndex().filter { (_, f) ->
+            (f.a == a && f.b == b) || (f.b == a && f.c == b) || (f.c == a && f.a == b) ||
+                (f.a == b && f.b == a) || (f.b == b && f.c == a) || (f.c == b && f.a == a)
+        }
+        require(incidente.isNotEmpty()) { "Os vértices informados não formam uma aresta da malha." }
+        val va = malha.vertices[a]
+        val vb = malha.vertices[b]
+        val meio = malha.vertices.size
+        val novoVertice = Vertice3D(
+            (va.x + vb.x) * 0.5f,
+            (va.y + vb.y) * 0.5f,
+            (va.z + vb.z) * 0.5f
+        )
+        val novasFaces = mutableListOf<Face3D>()
+        malha.faces.forEach { f ->
+            val arestaAB = f.a == a && f.b == b
+            val arestaBC = f.b == a && f.c == b
+            val arestaCA = f.c == a && f.a == b
+            val arestaBA = f.a == b && f.b == a
+            val arestaCB = f.b == b && f.c == a
+            val arestaAC = f.c == b && f.a == a
+            when {
+                arestaAB || arestaBA -> {
+                    novasFaces += Face3D(f.a, meio, f.c)
+                    novasFaces += Face3D(meio, f.b, f.c)
+                }
+                arestaBC || arestaCB -> {
+                    novasFaces += Face3D(f.a, f.b, meio)
+                    novasFaces += Face3D(f.a, meio, f.c)
+                }
+                arestaCA || arestaAC -> {
+                    novasFaces += Face3D(f.a, f.b, meio)
+                    novasFaces += Face3D(meio, f.b, f.c)
+                }
+                else -> novasFaces += f
+            }
+        }
+        return malha.copy(vertices = malha.vertices + novoVertice, faces = novasFaces)
+    }
+
+    /** Cria uma face triangular usando três vértices existentes e distintos. */
+    fun criarFacePorVertices(malha: Malha3D, a: Int, b: Int, c: Int): Malha3D {
+        require(listOf(a, b, c).all { it in malha.vertices.indices } && setOf(a, b, c).size == 3) {
+            "Selecione três vértices diferentes e válidos."
+        }
+        val va = malha.vertices[a]
+        val vb = malha.vertices[b]
+        val vc = malha.vertices[c]
+        val ux = vb.x - va.x; val uy = vb.y - va.y; val uz = vb.z - va.z
+        val vx = vc.x - va.x; val vy = vc.y - va.y; val vz = vc.z - va.z
+        val nx = uy * vz - uz * vy
+        val ny = uz * vx - ux * vz
+        val nz = ux * vy - uy * vx
+        require((nx * nx + ny * ny + nz * nz) > 1e-12f) {
+            "Os três vértices estão alinhados e não formam uma face."
+        }
+        val chave = setOf(a, b, c)
+        require(malha.faces.none { setOf(it.a, it.b, it.c) == chave }) {
+            "Essa face já existe."
+        }
+        return malha.copy(faces = malha.faces + Face3D(a, b, c))
+    }
+
     /** Remove somente a face selecionada. A abertura resultante é intencional. */
     fun removerFace(malha: Malha3D, indiceFace: Int): Malha3D {
         require(indiceFace in malha.faces.indices) { "Face não encontrada." }
