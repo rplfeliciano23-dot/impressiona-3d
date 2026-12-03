@@ -61,7 +61,10 @@ private fun triangulosDaPeca(peca: Peca3D): List<Triangulo3D> {
     }
 
     val malha = peca.malhaPersonalizada
-    if (malha != null && malha.validar()) {
+    if (malha != null) {
+        require(malha.validar()) {
+            "A peça ${peca.nome} possui uma malha inválida. Corrija o diagnóstico antes de exportar."
+        }
         fun ponto(indice: Int): Vetor3 {
             val offset = indice * 3
             return Vetor3(
@@ -157,7 +160,9 @@ fun exportarObj(projeto: Projeto3D): String {
         appendLine("# Impressiona 3D")
         appendLine("# Projeto: ${projeto.nome.replace(Regex("[\\r\\n]"), " ")}")
         var indiceGlobal = 1
-        projeto.pecas.forEach { peca ->
+        val pecasVisiveis = projeto.pecas.filter { it.visivel }
+        require(pecasVisiveis.isNotEmpty()) { "Não há peças visíveis para exportar." }
+        pecasVisiveis.forEach { peca ->
             appendLine("o ${peca.nome.replace(Regex("[^A-Za-z0-9_-]"), "_")}")
             triangulosDaPeca(peca).forEach { triangulo ->
                 appendLine("v ${triangulo.a.x.objFormato()} ${triangulo.a.y.objFormato()} ${triangulo.a.z.objFormato()}")
@@ -207,7 +212,9 @@ fun exportarStlAscii(projeto: Projeto3D): String {
     return buildString {
         appendLine("solid $nome")
 
-        projeto.pecas.forEach { peca ->
+        val pecasVisiveis = projeto.pecas.filter { it.visivel }
+        require(pecasVisiveis.isNotEmpty()) { "Não há peças visíveis para exportar." }
+        pecasVisiveis.forEach { peca ->
             triangulosDaPeca(peca).forEach { t ->
                 val n = normal(t)
 
@@ -240,7 +247,9 @@ fun exportarStlAscii(projeto: Projeto3D): String {
  */
 fun exportar3mf(projeto: Projeto3D): ByteArray {
     require(projeto.pecas.isNotEmpty()) { "O projeto não possui peças para exportar." }
-    val triangulos = projeto.pecas.flatMap(::triangulosDaPeca)
+    val pecasVisiveis = projeto.pecas.filter { it.visivel }
+    require(pecasVisiveis.isNotEmpty()) { "Não há peças visíveis para exportar." }
+    val triangulos = pecasVisiveis.flatMap(::triangulosDaPeca)
     require(triangulos.isNotEmpty()) { "O projeto não possui triângulos para exportar." }
     require(triangulos.size <= 250_000) { "O projeto excede o limite de 250 mil triângulos para exportação 3MF." }
     fun xml(texto: String): String = texto
