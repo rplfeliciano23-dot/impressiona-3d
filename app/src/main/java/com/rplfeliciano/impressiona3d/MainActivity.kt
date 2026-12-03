@@ -2313,6 +2313,7 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
     private var toqueX = 0f
     private var toqueY = 0f
     private var distanciaAnterior = 0f
+    private var anguloGizmoAnterior: Float? = null
     private var modoManipulacao = "Selecionar"
     private var eixoManipulacao = "X"
     private var objetoBloqueado = false
@@ -2362,6 +2363,9 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
                 if (modoManipulacao != "Selecionar" && !objetoBloqueado) {
                     val eixoDetectado = renderizador.detectarEixoGizmo(event.x, event.y, width, height)
                     if (eixoDetectado != null) eixoManipulacao = eixoDetectado
+                    anguloGizmoAnterior = if (modoManipulacao == "Girar") {
+                        renderizador.anguloNoAnel(eixoManipulacao, event.x, event.y, width, height)
+                    } else null
                     onManipulacaoIniciada?.invoke()
                 }
                 return true
@@ -2388,7 +2392,17 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
                     val deltaY = event.y - toqueY
                     if (modoManipulacao != "Selecionar" && !objetoBloqueado) {
                         val deslocamento = if (modoManipulacao == "Girar") {
-                            if (eixoManipulacao == "Y") -deltaY else deltaX
+                            val anguloAtual = renderizador.anguloNoAnel(
+                                eixoManipulacao, event.x, event.y, width, height
+                            )
+                            val anterior = anguloGizmoAnterior
+                            anguloGizmoAnterior = anguloAtual
+                            if (anguloAtual != null && anterior != null) {
+                                var diferenca = anguloAtual - anterior
+                                if (diferenca > 180f) diferenca -= 360f
+                                if (diferenca < -180f) diferenca += 360f
+                                diferenca
+                            } else 0f
                         } else {
                             renderizador.projetarDeslocamentoNoEixo(deltaX, deltaY)
                         }
@@ -2421,6 +2435,7 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
             MotionEvent.ACTION_UP,
             MotionEvent.ACTION_CANCEL -> {
                 distanciaAnterior = 0f
+                anguloGizmoAnterior = null
                 onManipulacaoFinalizada?.invoke()
                 return true
             }
@@ -2613,6 +2628,69 @@ private class Renderizador3D : GLSurfaceView.Renderer {
     fun projetarDeslocamentoNoEixo(deltaX: Float, deltaY: Float): Float {
         return deltaX * direcaoArrastoTelaX + deltaY * direcaoArrastoTelaY
     }
+    /**
+     * Retorna o parâmetro angular do ponto mais próximo no anel projetado.
+     * A amostragem considera a perspectiva e a inclinação atual da câmera.
+     */
+    fun anguloNoAnel(eixo: String, telaX: Float, telaY: Float, larguraTela: Int, alturaTela: Int): Float? {
+        val peca = projeto.pecas.firstOrNull { it.id == idPecaSelecionada && it.visivel } ?: return null
+        if (larguraTela <= 0 || alturaTela <= 0) return null
+        val extensao = projeto.pecas.maxOfOrNull {
+            maxOf(it.largura + kotlin.math.abs(it.x) * 2f,
+                it.profundidade + kotlin.math.abs(it.z) * 2f,
+                it.altura + kotlin.math.abs(it.y) * 2f)
+        }?.coerceAtLeast(20f) ?: 20f
+        val camera = FloatArray(16)
+        val rotacaoGlobal = FloatArray(16)
+        val cameraRotacionada = FloatArray(16)
+        val modelo = FloatArray(16)
+        val mvp = FloatArray(16)
+        Matrix.setLookAtM(camera, 0, 0f, 0f, zoom, 0f, 0f, 0f, 0f, 1f, 0f)
+        Matrix.setIdentityM(rotacaoGlobal, 0)
+        Matrix.rotateM(rotacaoGlobal, 0, rotacaoX, 1f, 0f, 0f)
+        Matrix.rotateM(rotacaoGlobal, 0, rotacaoY, 0f, 1f, 0f)
+        Matrix.multiplyMM(cameraRotacionada, 0, camera, 0, rotacaoGlobal, 0)
+        Matrix.setIdentityM(modelo, 0)
+        Matrix.translateM(modelo, 0, peca.x / extensao * 2f, peca.y / extensao * 2f, peca.z / extensao * 2f)
+        Matrix.rotateM(modelo, 0, peca.rotacaoX, 1f, 0f, 0f)
+        Matrix.rotateM(modelo, 0, peca.rotacaoY, 0f, 1f, 0f)
+        Matrix.rotateM(modelo, 0, peca.rotacaoZ, 0f, 0f, 1f)
+        Matrix.scaleM(modelo, 0, 0.82f, 0.82f, 0.82f)
+        Matrix.multiplyMM(mvp, 0, cameraRotacionada, 0, modelo, 0)
+        Matrix.multiplyMM(mvp, 0, matrizProjecao, 0, mvp, 0)
+
+        fun projetar(x: Float, y: Float, z: Float): Pair<Float, Float>? {
+            val clip = FloatArray(4)
+            Matrix.multiplyMV(clip, 0, mvp, 0, floatArrayOf(x, y, z, 1f), 0)
+            if (clip[3] <= 0.0001f) return null
+            return Pair((clip[0] / clip[3] + 1f) * larguraTela / 2f,
+                (1f - clip[1] / clip[3]) * alturaTela / 2f)
+        }
+
+        val indices = when (eixo) {
+            "X" -> 1 to 2
+            "Y" -> 0 to 2
+            else -> 0 to 1
+        }
+        var melhorAngulo: Float? = null
+        var menorDistancia = Float.MAX_VALUE
+        for (i in 0 until 180) {
+            val angulo = (2.0 * Math.PI * i / 180.0).toFloat()
+            val coords = FloatArray(3)
+            coords[indices.first] = 0.72f * cos(angulo)
+            coords[indices.second] = 0.72f * sin(angulo)
+            val ponto = projetar(coords[0], coords[1], coords[2]) ?: continue
+            val dx = ponto.first - telaX
+            val dy = ponto.second - telaY
+            val distancia = dx * dx + dy * dy
+            if (distancia < menorDistancia) {
+                menorDistancia = distancia
+                melhorAngulo = Math.toDegrees(angulo.toDouble()).toFloat()
+            }
+        }
+        return if (menorDistancia <= 70f * 70f) melhorAngulo else null
+    }
+
 
     fun girar(dx: Float, dy: Float) {
         rotacaoY += dx * 0.6f
