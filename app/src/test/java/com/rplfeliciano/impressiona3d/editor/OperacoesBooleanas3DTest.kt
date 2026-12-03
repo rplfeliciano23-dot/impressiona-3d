@@ -43,6 +43,13 @@ class OperacoesBooleanas3DTest {
     }
 
     @Test
+    fun rejeitaContagensFracionariasNoResultadoNativo() {
+        assertThrows(IllegalArgumentException::class.java) {
+            OperacoesBooleanas3D.decodificarResultado(floatArrayOf(0.5f, 0f), "Inválido")
+        }
+    }
+
+    @Test
     fun rejeitaResultadoNativoTruncado() {
         assertThrows(IllegalArgumentException::class.java) {
             OperacoesBooleanas3D.decodificarResultado(floatArrayOf(4f, 4f, 0f), "Inválido")
