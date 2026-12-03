@@ -6,6 +6,9 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 import java.util.Locale
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 /* Exportação de montagens 3D para OBJ e STL ASCII. */
 
@@ -228,4 +231,70 @@ fun exportarStlAscii(projeto: Projeto3D): String {
 
         appendLine("endsolid $nome")
     }
+}
+
+/**
+ * Exporta uma montagem como pacote 3MF básico (Core), com unidades em milímetros.
+ * As peças são combinadas em um único objeto de malha, preservando coordenadas
+ * e triângulos. Materiais e hierarquia de montagem não são serializados nesta versão.
+ */
+fun exportar3mf(projeto: Projeto3D): ByteArray {
+    require(projeto.pecas.isNotEmpty()) { "O projeto não possui peças para exportar." }
+    val triangulos = projeto.pecas.flatMap(::triangulosDaPeca)
+    require(triangulos.isNotEmpty()) { "O projeto não possui triângulos para exportar." }
+    require(triangulos.size <= 250_000) { "O projeto excede o limite de 250 mil triângulos para exportação 3MF." }
+    fun xml(texto: String): String = texto
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("\"", "&quot;")
+        .replace("'", "&apos;")
+    fun Float.formato3mf(): String = String.format(Locale.US, "%.6f", this)
+    val modelo = buildString {
+        appendLine("<?xml version=\"1.0\" encoding=\"UTF-8\"?>")
+        appendLine("<model unit=\"millimeter\" xml:lang=\"pt-BR\" xmlns=\"http://schemas.microsoft.com/3dmanufacturing/core/2015/02\">")
+        appendLine("  <metadata name=\"Title\">${xml(projeto.nome)}</metadata>")
+        appendLine("  <resources>")
+        appendLine("    <object id=\"1\" type=\"model\" name=\"${xml(projeto.nome)}\">")
+        appendLine("      <mesh>")
+        appendLine("        <vertices>")
+        triangulos.forEach { t ->
+            listOf(t.a, t.b, t.c).forEach { v ->
+                appendLine("          <vertex x=\"${v.x.formato3mf()}\" y=\"${v.y.formato3mf()}\" z=\"${v.z.formato3mf()}\"/>")
+            }
+        }
+        appendLine("        </vertices>")
+        appendLine("        <triangles>")
+        triangulos.indices.forEach { i ->
+            val base = i * 3
+            appendLine("          <triangle v1=\"$base\" v2=\"${base + 1}\" v3=\"${base + 2}\"/>")
+        }
+        appendLine("        </triangles>")
+        appendLine("      </mesh>")
+        appendLine("    </object>")
+        appendLine("  </resources>")
+        appendLine("  <build><item objectid=\"1\"/></build>")
+        appendLine("</model>")
+    }
+    val tipos = """<?xml version="1.0" encoding="UTF-8"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>
+</Types>"""
+    val relacionamentos = """<?xml version="1.0" encoding="UTF-8"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>
+</Relationships>"""
+    val output = ByteArrayOutputStream()
+    ZipOutputStream(output).use { zip ->
+        fun adicionar(caminho: String, conteudo: String) {
+            zip.putNextEntry(ZipEntry(caminho))
+            zip.write(conteudo.toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+        }
+        adicionar("[Content_Types].xml", tipos)
+        adicionar("_rels/.rels", relacionamentos)
+        adicionar("3D/3dmodel.model", modelo)
+    }
+    return output.toByteArray()
 }
