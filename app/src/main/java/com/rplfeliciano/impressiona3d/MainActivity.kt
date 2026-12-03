@@ -56,7 +56,6 @@ import com.rplfeliciano.impressiona3d.editor.RaioSelecao3D
 import com.rplfeliciano.impressiona3d.editor.ResultadoSelecaoMalha
 import com.rplfeliciano.impressiona3d.models.FabricaMalhas3D
 import com.rplfeliciano.impressiona3d.models.Vertice3D
-import com.rplfeliciano.impressiona3d.models.Face3D
 import com.rplfeliciano.impressiona3d.editor.decodificarFotoParaRelevo
 import com.rplfeliciano.impressiona3d.editor.importarFotoReferencia
 import com.rplfeliciano.impressiona3d.editor.removerFundoDaFoto
@@ -2555,43 +2554,16 @@ private class Renderizador3D : GLSurfaceView.Renderer {
 
     private val geometriaCubo by lazy { criarCubo() }
     private val geometriaCilindro by lazy { criarCilindro() }
-    private val malhaCilindroSelecao by lazy { criarMalhaCilindroSelecao() }
     private val geometriasPersonalizadas = HashMap<String, FloatArray>()
-
-    private fun criarMalhaCilindroSelecao(): com.rplfeliciano.impressiona3d.models.Malha3D {
-        val vertices = mutableListOf<Vertice3D>()
-        val faces = mutableListOf<Face3D>()
-        val segmentos = 48
-        fun triangulo(a: Vertice3D, b: Vertice3D, c: Vertice3D) {
-            val inicio = vertices.size
-            vertices += a
-            vertices += b
-            vertices += c
-            faces += Face3D(inicio, inicio + 1, inicio + 2)
-        }
-        for (i in 0 until segmentos) {
-            val a1 = (2.0 * Math.PI * i / segmentos).toFloat()
-            val a2 = (2.0 * Math.PI * (i + 1) / segmentos).toFloat()
-            val x1 = 0.5f * cos(a1)
-            val z1 = 0.5f * sin(a1)
-            val x2 = 0.5f * cos(a2)
-            val z2 = 0.5f * sin(a2)
-            triangulo(Vertice3D(x1, -0.5f, z1), Vertice3D(x2, -0.5f, z2), Vertice3D(x2, 0.5f, z2))
-            triangulo(Vertice3D(x1, -0.5f, z1), Vertice3D(x2, 0.5f, z2), Vertice3D(x1, 0.5f, z1))
-            triangulo(Vertice3D(0f, 0.5f, 0f), Vertice3D(x1, 0.5f, z1), Vertice3D(x2, 0.5f, z2))
-            triangulo(Vertice3D(0f, -0.5f, 0f), Vertice3D(x2, -0.5f, z2), Vertice3D(x1, -0.5f, z1))
-        }
-        return com.rplfeliciano.impressiona3d.models.Malha3D(
-            nome = "Cilindro", vertices = vertices, faces = faces
-        )
-    }
 
     private fun malhaParaSelecao(peca: Peca3D): com.rplfeliciano.impressiona3d.models.Malha3D =
         when {
             peca.malhaPersonalizada != null -> MalhaPecaEditor.obterMalha(peca).let { m ->
                 m.copy(vertices = m.vertices.map { Vertice3D(it.x * 0.5f, it.y * 0.5f, it.z * 0.5f) })
             }
-            peca.tipo == "Cilindro" -> malhaCilindroSelecao
+            peca.tipo == "Cilindro" -> MalhaPecaEditor.obterMalha(peca).let { m ->
+                m.copy(vertices = m.vertices.map { Vertice3D(it.x * 0.5f, it.y * 0.5f, it.z * 0.5f) })
+            }
             else -> FabricaMalhas3D.criarCubo(nome = peca.nome, largura = 1f, altura = 1f, profundidade = 1f)
         }
 
