@@ -49,6 +49,12 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.rplfeliciano.impressiona3d.importacao.importarModelo3D
 import com.rplfeliciano.impressiona3d.editor.AssistenteImpressaoDialog
 import com.rplfeliciano.impressiona3d.editor.CalculoRotacaoGizmo
+import com.rplfeliciano.impressiona3d.editor.MalhaPecaEditor
+import com.rplfeliciano.impressiona3d.editor.SeletorMalha3D
+import com.rplfeliciano.impressiona3d.editor.ModoSelecaoMalha
+import com.rplfeliciano.impressiona3d.editor.RaioSelecao3D
+import com.rplfeliciano.impressiona3d.models.FabricaMalhas3D
+import com.rplfeliciano.impressiona3d.models.Vertice3D
 import com.rplfeliciano.impressiona3d.editor.decodificarFotoParaRelevo
 import com.rplfeliciano.impressiona3d.editor.importarFotoReferencia
 import com.rplfeliciano.impressiona3d.editor.removerFundoDaFoto
@@ -2321,6 +2327,13 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
     private var onManipular: ((String, Float) -> Unit)? = null
     private var onManipulacaoIniciada: (() -> Unit)? = null
     private var onManipulacaoFinalizada: (() -> Unit)? = null
+    private var onFaceSelecionada: ((String, Int) -> Unit)? = null
+    private var toqueInicialX = 0f
+    private var toqueInicialY = 0f
+
+    fun configurarSelecaoDeFace(aoSelecionar: (String, Int) -> Unit) {
+        onFaceSelecionada = aoSelecionar
+    }
 
     fun configurarManipulacao(
         modo: String,
@@ -2361,6 +2374,8 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
             MotionEvent.ACTION_DOWN -> {
                 toqueX = event.x
                 toqueY = event.y
+                toqueInicialX = event.x
+                toqueInicialY = event.y
                 if (modoManipulacao != "Selecionar" && !objetoBloqueado) {
                     val eixoDetectado = renderizador.detectarEixoGizmo(event.x, event.y, width, height)
                     if (eixoDetectado != null) eixoManipulacao = eixoDetectado
@@ -2432,6 +2447,13 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
 
             MotionEvent.ACTION_UP,
             MotionEvent.ACTION_CANCEL -> {
+                if (event.actionMasked == MotionEvent.ACTION_UP && modoManipulacao == "Selecionar" &&
+                    !objetoBloqueado && kotlin.math.hypot((event.x - toqueInicialX).toDouble(), (event.y - toqueInicialY).toDouble()) < 12.0
+                ) {
+                    renderizador.selecionarFaceNaTela(event.x, event.y, width, height)?.let { (id, indice) ->
+                        onFaceSelecionada?.invoke(id, indice)
+                    }
+                }
                 distanciaAnterior = 0f
                 anguloGizmoAnterior = null
                 onManipulacaoFinalizada?.invoke()
@@ -2504,6 +2526,59 @@ private class Renderizador3D : GLSurfaceView.Renderer {
     private val geometriaCubo by lazy { criarCubo() }
     private val geometriaCilindro by lazy { criarCilindro() }
     private val geometriasPersonalizadas = HashMap<String, FloatArray>()
+
+    fun selecionarFaceNaTela(x: Float, y: Float, largura: Int, altura: Int): Pair<String, Int>? {
+        if (largura <= 0 || altura <= 0) return null
+        val pecasVisiveis = projeto.pecas.filter { it.visivel }
+        if (pecasVisiveis.isEmpty()) return null
+        val extensao = pecasVisiveis.maxOf {
+            maxOf(it.largura + kotlin.math.abs(it.x) * 2f,
+                it.profundidade + kotlin.math.abs(it.z) * 2f,
+                it.altura + kotlin.math.abs(it.y) * 2f)
+        }.coerceAtLeast(20f)
+        Matrix.setLookAtM(matrizCamera, 0, 0f, 0f, zoom, 0f, 0f, 0f, 0f, 1f, 0f)
+        Matrix.setIdentityM(matrizRotacaoGlobal, 0)
+        Matrix.rotateM(matrizRotacaoGlobal, 0, rotacaoX, 1f, 0f, 0f)
+        Matrix.rotateM(matrizRotacaoGlobal, 0, rotacaoY, 0f, 1f, 0f)
+        Matrix.multiplyMM(matrizCameraRotacionada, 0, matrizCamera, 0, matrizRotacaoGlobal, 0)
+        var melhor: Pair<String, Int>? = null
+        var menorDistancia = Float.POSITIVE_INFINITY
+        pecasVisiveis.forEach { peca ->
+            val malha = peca.malhaPersonalizada?.let { MalhaPecaEditor.obterMalha(peca).let { m ->
+                m.copy(vertices = m.vertices.map { Vertice3D(it.x * 0.5f, it.y * 0.5f, it.z * 0.5f) })
+            } } ?: FabricaMalhas3D.criarCubo(nome = peca.nome, largura = 1f, altura = 1f, profundidade = 1f)
+            Matrix.setIdentityM(matrizModelo, 0)
+            Matrix.translateM(matrizModelo, 0, peca.x / extensao * 2f, peca.y / extensao * 2f, peca.z / extensao * 2f)
+            Matrix.rotateM(matrizModelo, 0, peca.rotacaoX, 1f, 0f, 0f)
+            Matrix.rotateM(matrizModelo, 0, peca.rotacaoY, 0f, 1f, 0f)
+            Matrix.rotateM(matrizModelo, 0, peca.rotacaoZ, 0f, 0f, 1f)
+            Matrix.scaleM(matrizModelo, 0, peca.largura / extensao * 2f, peca.altura / extensao * 2f, peca.profundidade / extensao * 2f)
+            Matrix.multiplyMM(matrizMvp, 0, matrizCameraRotacionada, 0, matrizModelo, 0)
+            Matrix.multiplyMM(matrizMvp, 0, matrizProjecao, 0, matrizMvp, 0)
+            val inversa = FloatArray(16)
+            if (!Matrix.invertM(inversa, 0, matrizMvp, 0)) return@forEach
+            val ndcX = 2f * x / largura - 1f
+            val ndcY = 1f - 2f * y / altura
+            fun ponto(z: Float): FloatArray? {
+                val saida = FloatArray(4)
+                Matrix.multiplyMV(saida, 0, inversa, 0, floatArrayOf(ndcX, ndcY, z, 1f), 0)
+                if (kotlin.math.abs(saida[3]) < 1e-7f) return null
+                return floatArrayOf(saida[0] / saida[3], saida[1] / saida[3], saida[2] / saida[3])
+            }
+            val perto = ponto(-1f) ?: return@forEach
+            val longe = ponto(1f) ?: return@forEach
+            val dx = longe[0] - perto[0]; val dy = longe[1] - perto[1]; val dz = longe[2] - perto[2]
+            val tamanho = sqrt(dx * dx + dy * dy + dz * dz)
+            if (tamanho < 1e-7f) return@forEach
+            val raio = RaioSelecao3D(perto[0], perto[1], perto[2], dx / tamanho, dy / tamanho, dz / tamanho)
+            val resultado = SeletorMalha3D.selecionar(malha, raio, ModoSelecaoMalha.FACE) ?: return@forEach
+            if (resultado.distancia < menorDistancia) {
+                menorDistancia = resultado.distancia
+                melhor = peca.id to (resultado.indiceFace ?: return@forEach)
+            }
+        }
+        return melhor
+    }
 
     fun definirProjeto(novo: Projeto3D) {
         projeto = novo
