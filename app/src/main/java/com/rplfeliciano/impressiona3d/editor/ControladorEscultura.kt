@@ -116,6 +116,65 @@ class ControladorEscultura(
         return true
     }
 
+    /** Amplia a seleção para os elementos vizinhos conectados. */
+    fun crescerSelecao(): Boolean {
+        val antesVertices = verticesSelecionados.toSet()
+        val antesFaces = facesSelecionadas.toSet()
+        when (modoEdicao) {
+            ModoEdicaoMalha.VERTICES -> {
+                if (verticesSelecionados.isEmpty()) return false
+                verticesSelecionados.clear()
+                verticesSelecionados.addAll(OperacoesSelecaoMalha.crescerVertices(malhaAtual, antesVertices))
+            }
+            ModoEdicaoMalha.FACES -> {
+                if (facesSelecionadas.isEmpty()) return false
+                facesSelecionadas.clear()
+                facesSelecionadas.addAll(OperacoesSelecaoMalha.crescerFaces(malhaAtual, antesFaces))
+            }
+            ModoEdicaoMalha.ESCULPIR -> return false
+        }
+        atualizarCoresVisualizacao()
+        return antesVertices != verticesSelecionados || antesFaces != facesSelecionadas
+    }
+
+    /** Reduz a seleção removendo sua borda topológica. */
+    fun reduzirSelecao(): Boolean {
+        val antesVertices = verticesSelecionados.toSet()
+        val antesFaces = facesSelecionadas.toSet()
+        when (modoEdicao) {
+            ModoEdicaoMalha.VERTICES -> {
+                if (verticesSelecionados.isEmpty()) return false
+                verticesSelecionados.clear()
+                verticesSelecionados.addAll(OperacoesSelecaoMalha.reduzirVertices(malhaAtual, antesVertices))
+            }
+            ModoEdicaoMalha.FACES -> {
+                if (facesSelecionadas.isEmpty()) return false
+                facesSelecionadas.clear()
+                facesSelecionadas.addAll(OperacoesSelecaoMalha.reduzirFaces(malhaAtual, antesFaces))
+            }
+            ModoEdicaoMalha.ESCULPIR -> return false
+        }
+        atualizarCoresVisualizacao()
+        return antesVertices != verticesSelecionados || antesFaces != facesSelecionadas
+    }
+
+    /** Inverte a seleção no modo atual. */
+    fun inverterSelecao(): Boolean {
+        when (modoEdicao) {
+            ModoEdicaoMalha.VERTICES -> {
+                verticesSelecionados.clear()
+                verticesSelecionados.addAll(OperacoesSelecaoMalha.inverterVertices(malhaAtual, verticesSelecionados))
+            }
+            ModoEdicaoMalha.FACES -> {
+                facesSelecionadas.clear()
+                facesSelecionadas.addAll(OperacoesSelecaoMalha.inverterFaces(malhaAtual, facesSelecionadas))
+            }
+            ModoEdicaoMalha.ESCULPIR -> return false
+        }
+        atualizarCoresVisualizacao()
+        return true
+    }
+
     fun limparSelecao() {
         verticesSelecionados.clear()
         facesSelecionadas.clear()
