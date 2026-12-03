@@ -3,6 +3,7 @@ package com.rplfeliciano.impressiona3d.editor
 import com.rplfeliciano.impressiona3d.models.Face3D
 import com.rplfeliciano.impressiona3d.models.Malha3D
 import com.rplfeliciano.impressiona3d.models.Vertice3D
+import com.rplfeliciano.impressiona3d.models.FabricaMalhas3D
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -39,9 +40,10 @@ class FerramentasConstrucaoMalhaTest {
     }
 
     @Test fun preencheCicloAbertoDeUmaMalha() {
-        val malha = quadradoAberto().copy(faces = listOf(Face3D(0,1,2)))
+        val cubo = FabricaMalhas3D.criarCubo()
+        val malha = cubo.copy(faces = cubo.faces.filterIndexed { indice, _ -> indice !in setOf(2, 3) })
         val resultado = FerramentasConstrucaoMalha.preencherBuraco(malha)
-        assertEquals(2, resultado.faces.size)
+        assertEquals(12, resultado.faces.size)
     }
 
     @Test fun recusaContornoComVerticeRepetido() {
