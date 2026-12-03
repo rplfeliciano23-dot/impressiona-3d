@@ -122,7 +122,6 @@ class AssistenteImpressaoTest {
     }
 
     @Test
-    @Test
     fun alertaQuandoCaixasDelimitadorasDePecasSeSobrepoem() {
         val projeto = Projeto3D(
             nome = "Peças sobrepostas",
