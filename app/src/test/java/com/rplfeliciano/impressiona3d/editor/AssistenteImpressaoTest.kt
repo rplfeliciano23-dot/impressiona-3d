@@ -82,7 +82,7 @@ class AssistenteImpressaoTest {
     fun analiseRecusaProjetoSemPecasVisiveis() {
         val projeto = Projeto3D(
             nome = "Tudo oculto",
-            pecas = listOf(Peca3D(nome = "Oculta", tipo = "Cubo", visivel = false))
+            pecas = listOf(Peca3D(nome = "Oculta", tipo = "Cubo", largura = 10f, profundidade = 10f, altura = 10f, visivel = false))
         )
         val resultado = analisarProjetoParaImpressao(
             projeto, PerfilImpressao.padrao, "PLA", 0.4f, 0.2f, 20, "Geral"
