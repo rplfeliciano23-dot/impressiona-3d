@@ -30,7 +30,8 @@ data class ResultadoSelecaoMalha(
     val indiceVertice: Int? = null,
     val aresta: Pair<Int, Int>? = null,
     val indiceFace: Int? = null,
-    val distancia: Float
+    val distancia: Float,
+    val profundidade: Float = distancia
 )
 
 /**
@@ -75,8 +76,9 @@ object SeletorMalha3D {
             val t = parametroMaisProximo(raio, v.x, v.y, v.z)
             if (t < 0f || t > maximo) return@forEachIndexed
             val distancia = distanciaPontoRaio(raio, v.x, v.y, v.z, t)
-            if (distancia <= tolerancia && (melhor == null || distancia < melhor!!.distancia)) {
-                melhor = ResultadoSelecaoMalha(ModoSelecaoMalha.VERTICE, indiceVertice = indice, distancia = distancia)
+            if (distancia <= tolerancia && (melhor == null || distancia < melhor!!.distancia ||
+                (abs(distancia - melhor!!.distancia) <= 1e-6f && t < melhor!!.profundidade))) {
+                melhor = ResultadoSelecaoMalha(ModoSelecaoMalha.VERTICE, indiceVertice = indice, distancia = distancia, profundidade = t)
             }
         }
         return melhor
@@ -94,7 +96,7 @@ object SeletorMalha3D {
                 (melhor == null || distancia < melhor!!.distancia)
             ) {
                 val chave = min(aresta.inicio, aresta.fim) to max(aresta.inicio, aresta.fim)
-                melhor = ResultadoSelecaoMalha(ModoSelecaoMalha.ARESTA, aresta = chave, distancia = distancia)
+                melhor = ResultadoSelecaoMalha(ModoSelecaoMalha.ARESTA, aresta = chave, distancia = distancia, profundidade = t)
             }
         }
         return melhor
