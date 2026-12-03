@@ -2608,44 +2608,58 @@ private class Renderizador3D : GLSurfaceView.Renderer {
         Matrix.rotateM(matrizRotacaoGlobal, 0, rotacaoX, 1f, 0f, 0f)
         Matrix.rotateM(matrizRotacaoGlobal, 0, rotacaoY, 0f, 1f, 0f)
         Matrix.multiplyMM(matrizCameraRotacionada, 0, matrizCamera, 0, matrizRotacaoGlobal, 0)
+        val matrizVistaProjecao = FloatArray(16)
+        Matrix.multiplyMM(matrizVistaProjecao, 0, matrizProjecao, 0, matrizCameraRotacionada, 0)
+        val inversaVistaProjecao = FloatArray(16)
+        if (!Matrix.invertM(inversaVistaProjecao, 0, matrizVistaProjecao, 0)) return null
+        val ndcX = 2f * x / largura - 1f
+        val ndcY = 1f - 2f * y / altura
+        fun pontoMundo(z: Float): FloatArray? {
+            val saida = FloatArray(4)
+            Matrix.multiplyMV(saida, 0, inversaVistaProjecao, 0, floatArrayOf(ndcX, ndcY, z, 1f), 0)
+            if (kotlin.math.abs(saida[3]) < 1e-7f) return null
+            return floatArrayOf(saida[0] / saida[3], saida[1] / saida[3], saida[2] / saida[3])
+        }
+        val perto = pontoMundo(-1f) ?: return null
+        val longe = pontoMundo(1f) ?: return null
+        val dxRaio = longe[0] - perto[0]
+        val dyRaio = longe[1] - perto[1]
+        val dzRaio = longe[2] - perto[2]
+        val tamanhoRaio = sqrt(dxRaio * dxRaio + dyRaio * dyRaio + dzRaio * dzRaio)
+        if (tamanhoRaio < 1e-7f) return null
+        val raioMundo = RaioSelecao3D(
+            perto[0], perto[1], perto[2],
+            dxRaio / tamanhoRaio, dyRaio / tamanhoRaio, dzRaio / tamanhoRaio
+        )
         var melhor: Pair<String, ResultadoSelecaoMalha>? = null
         var melhorMalha: com.rplfeliciano.impressiona3d.models.Malha3D? = null
-        var menorDistancia = Float.POSITIVE_INFINITY
         pecasVisiveis.forEach { peca ->
-            val malha = malhaParaSelecao(peca)
+            val malhaLocal = malhaParaSelecao(peca)
             Matrix.setIdentityM(matrizModelo, 0)
             Matrix.translateM(matrizModelo, 0, peca.x / extensao * 2f, peca.y / extensao * 2f, peca.z / extensao * 2f)
             Matrix.rotateM(matrizModelo, 0, peca.rotacaoX, 1f, 0f, 0f)
             Matrix.rotateM(matrizModelo, 0, peca.rotacaoY, 0f, 1f, 0f)
             Matrix.rotateM(matrizModelo, 0, peca.rotacaoZ, 0f, 0f, 1f)
             Matrix.scaleM(matrizModelo, 0, peca.largura / extensao * 2f, peca.altura / extensao * 2f, peca.profundidade / extensao * 2f)
-            Matrix.multiplyMM(matrizMvp, 0, matrizCameraRotacionada, 0, matrizModelo, 0)
-            Matrix.multiplyMM(matrizMvp, 0, matrizProjecao, 0, matrizMvp, 0)
-            val inversa = FloatArray(16)
-            if (!Matrix.invertM(inversa, 0, matrizMvp, 0)) return@forEach
-            val ndcX = 2f * x / largura - 1f
-            val ndcY = 1f - 2f * y / altura
-            fun ponto(z: Float): FloatArray? {
-                val saida = FloatArray(4)
-                Matrix.multiplyMV(saida, 0, inversa, 0, floatArrayOf(ndcX, ndcY, z, 1f), 0)
-                if (kotlin.math.abs(saida[3]) < 1e-7f) return null
-                return floatArrayOf(saida[0] / saida[3], saida[1] / saida[3], saida[2] / saida[3])
+            val verticesMundo = malhaLocal.vertices.map { vertice ->
+                val transformado = FloatArray(4)
+                Matrix.multiplyMV(
+                    transformado, 0, matrizModelo, 0,
+                    floatArrayOf(vertice.x, vertice.y, vertice.z, 1f), 0
+                )
+                val w = if (kotlin.math.abs(transformado[3]) < 1e-7f) 1f else transformado[3]
+                Vertice3D(transformado[0] / w, transformado[1] / w, transformado[2] / w)
             }
-            val perto = ponto(-1f) ?: return@forEach
-            val longe = ponto(1f) ?: return@forEach
-            val dx = longe[0] - perto[0]; val dy = longe[1] - perto[1]; val dz = longe[2] - perto[2]
-            val tamanho = sqrt(dx * dx + dy * dy + dz * dz)
-            if (tamanho < 1e-7f) return@forEach
-            val raio = RaioSelecao3D(perto[0], perto[1], perto[2], dx / tamanho, dy / tamanho, dz / tamanho)
-            val resultado = SeletorMalha3D.selecionar(malha, raio, modo) ?: return@forEach
-            val melhorResultado = melhor?.second
-            if (melhorResultado == null || resultado.distancia < menorDistancia - 1e-6f ||
-                (kotlin.math.abs(resultado.distancia - menorDistancia) <= 1e-6f &&
-                    resultado.profundidade < melhorResultado.profundidade)
+            val malhaMundo = malhaLocal.copy(vertices = verticesMundo)
+            val resultado = SeletorMalha3D.selecionar(malhaMundo, raioMundo, modo) ?: return@forEach
+            val anterior = melhor?.second
+            if (anterior == null ||
+                resultado.profundidade < anterior.profundidade - 1e-6f ||
+                (kotlin.math.abs(resultado.profundidade - anterior.profundidade) <= 1e-6f &&
+                    resultado.distancia < anterior.distancia)
             ) {
-                menorDistancia = resultado.distancia
                 melhor = peca.id to resultado
-                melhorMalha = malha
+                melhorMalha = malhaLocal
             }
         }
         idPecaElementoSelecionado = melhor?.first
