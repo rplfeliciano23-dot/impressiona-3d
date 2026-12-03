@@ -62,6 +62,7 @@ fun PainelEdicaoTopologica(
     var indiceFaceC by remember(peca.id) { mutableStateOf("3") }
     var contornoVertices by remember(peca.id) { mutableStateOf("1, 2, 3, 4") }
     var toleranciaSolda by remember(peca.id) { mutableStateOf("0.01") }
+    var fatorInset by remember(peca.id) { mutableStateOf("0.2") }
     var erro by remember(peca.id) { mutableStateOf<String?>(null) }
     LaunchedEffect(faceSelecionadaViewport, malha.faces.size) {
         if (faceSelecionadaViewport in malha.faces.indices) indiceFace = faceSelecionadaViewport
@@ -197,6 +198,32 @@ fun PainelEdicaoTopologica(
                 enabled = malha.faces.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Corrigir orientação das faces") }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedTextField(
+                    value = fatorInset,
+                    onValueChange = { fatorInset = it.replace(',', '.') },
+                    label = { Text("Inset (0 a 0,95)") },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true
+                )
+                OutlinedButton(
+                    onClick = {
+                        val fator = fatorInset.toFloatOrNull()
+                        if (fator == null || !fator.isFinite()) {
+                            erro = "Informe um fator de inset válido."
+                        } else {
+                            runCatching {
+                                val indice = elementoSelecionado?.indiceFace ?: indiceFace
+                                val atualizada = OperacoesMalha3D.insetFace(malha, indice, fator)
+                                aoAplicar(MalhaPecaEditor.salvarNaPeca(peca, atualizada), "Inset aplicado à face.")
+                                erro = null
+                            }.onFailure { erro = it.message ?: "Não foi possível aplicar o inset." }
+                        }
+                    },
+                    enabled = malha.faces.isNotEmpty(),
+                    modifier = Modifier.weight(1f)
+                ) { Text("Inset da face") }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedButton(
                     onClick = {
