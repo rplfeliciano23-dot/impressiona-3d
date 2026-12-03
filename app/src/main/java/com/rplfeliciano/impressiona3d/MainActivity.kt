@@ -2603,13 +2603,20 @@ private class Renderizador3D : GLSurfaceView.Renderer {
                 it.profundidade + kotlin.math.abs(it.z) * 2f,
                 it.altura + kotlin.math.abs(it.y) * 2f)
         }.coerceAtLeast(20f)
-        Matrix.setLookAtM(matrizCamera, 0, 0f, 0f, zoom, 0f, 0f, 0f, 0f, 1f, 0f)
-        Matrix.setIdentityM(matrizRotacaoGlobal, 0)
-        Matrix.rotateM(matrizRotacaoGlobal, 0, rotacaoX, 1f, 0f, 0f)
-        Matrix.rotateM(matrizRotacaoGlobal, 0, rotacaoY, 0f, 1f, 0f)
-        Matrix.multiplyMM(matrizCameraRotacionada, 0, matrizCamera, 0, matrizRotacaoGlobal, 0)
+        // Matrizes locais evitam disputa com a thread OpenGL durante o toque.
+        val projecaoLocal = FloatArray(16)
+        val cameraLocal = FloatArray(16)
+        val rotacaoGlobalLocal = FloatArray(16)
+        val cameraRotacionadaLocal = FloatArray(16)
+        val modeloLocal = FloatArray(16)
+        Matrix.perspectiveM(projecaoLocal, 0, 42f, largura.toFloat() / altura.toFloat(), 0.1f, 200f)
+        Matrix.setLookAtM(cameraLocal, 0, 0f, 0f, zoom, 0f, 0f, 0f, 0f, 1f, 0f)
+        Matrix.setIdentityM(rotacaoGlobalLocal, 0)
+        Matrix.rotateM(rotacaoGlobalLocal, 0, rotacaoX, 1f, 0f, 0f)
+        Matrix.rotateM(rotacaoGlobalLocal, 0, rotacaoY, 0f, 1f, 0f)
+        Matrix.multiplyMM(cameraRotacionadaLocal, 0, cameraLocal, 0, rotacaoGlobalLocal, 0)
         val matrizVistaProjecao = FloatArray(16)
-        Matrix.multiplyMM(matrizVistaProjecao, 0, matrizProjecao, 0, matrizCameraRotacionada, 0)
+        Matrix.multiplyMM(matrizVistaProjecao, 0, projecaoLocal, 0, cameraRotacionadaLocal, 0)
         val inversaVistaProjecao = FloatArray(16)
         if (!Matrix.invertM(inversaVistaProjecao, 0, matrizVistaProjecao, 0)) return null
         val ndcX = 2f * x / largura - 1f
@@ -2635,16 +2642,16 @@ private class Renderizador3D : GLSurfaceView.Renderer {
         var melhorMalha: com.rplfeliciano.impressiona3d.models.Malha3D? = null
         pecasVisiveis.forEach { peca ->
             val malhaLocal = malhaParaSelecao(peca)
-            Matrix.setIdentityM(matrizModelo, 0)
-            Matrix.translateM(matrizModelo, 0, peca.x / extensao * 2f, peca.y / extensao * 2f, peca.z / extensao * 2f)
-            Matrix.rotateM(matrizModelo, 0, peca.rotacaoX, 1f, 0f, 0f)
+            Matrix.setIdentityM(modeloLocal, 0)
+            Matrix.translateM(modeloLocal, 0, peca.x / extensao * 2f, peca.y / extensao * 2f, peca.z / extensao * 2f)
+            Matrix.rotateM(modeloLocal, 0, peca.rotacaoX, 1f, 0f, 0f)
             Matrix.rotateM(matrizModelo, 0, peca.rotacaoY, 0f, 1f, 0f)
             Matrix.rotateM(matrizModelo, 0, peca.rotacaoZ, 0f, 0f, 1f)
-            Matrix.scaleM(matrizModelo, 0, peca.largura / extensao * 2f, peca.altura / extensao * 2f, peca.profundidade / extensao * 2f)
+            Matrix.scaleM(modeloLocal, 0, peca.largura / extensao * 2f, peca.altura / extensao * 2f, peca.profundidade / extensao * 2f)
             val verticesMundo = malhaLocal.vertices.map { vertice ->
                 val transformado = FloatArray(4)
                 Matrix.multiplyMV(
-                    transformado, 0, matrizModelo, 0,
+                    transformado, 0, modeloLocal, 0,
                     floatArrayOf(vertice.x, vertice.y, vertice.z, 1f), 0
                 )
                 val w = if (kotlin.math.abs(transformado[3]) < 1e-7f) 1f else transformado[3]
