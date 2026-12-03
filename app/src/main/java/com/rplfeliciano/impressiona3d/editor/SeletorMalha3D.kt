@@ -86,14 +86,14 @@ object SeletorMalha3D {
         var melhor: ResultadoSelecaoMalha? = null
         val arestas = FerramentasTopologicas3D.arestasDaMalha(malha)
         arestas.forEach { aresta ->
-            if (aresta.a !in malha.vertices.indices || aresta.b !in malha.vertices.indices) return@forEach
-            val a = malha.vertices[aresta.a]
-            val b = malha.vertices[aresta.b]
+            if (aresta.inicio !in malha.vertices.indices || aresta.fim !in malha.vertices.indices) return@forEach
+            val a = malha.vertices[aresta.inicio]
+            val b = malha.vertices[aresta.fim]
             val (distancia, t) = distanciaRaioSegmento(raio, a, b)
             if (t >= 0f && t <= maximo && distancia <= tolerancia &&
                 (melhor == null || distancia < melhor!!.distancia)
             ) {
-                val chave = min(aresta.a, aresta.b) to max(aresta.a, aresta.b)
+                val chave = min(aresta.inicio, aresta.fim) to max(aresta.inicio, aresta.fim)
                 melhor = ResultadoSelecaoMalha(ModoSelecaoMalha.ARESTA, aresta = chave, distancia = distancia)
             }
         }
