@@ -1,4 +1,5 @@
 name: Compilar Impressiona 3D
+# Build acionado também para validar a atualização visual da biblioteca.
 
 on:
   workflow_dispatch:
