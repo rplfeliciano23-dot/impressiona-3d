@@ -73,7 +73,7 @@ class Exportador3DTest {
             .findAll(modelo)
             .mapNotNull { match ->
                 val linha = modelo.substring(match.range.first).substringBefore("/>")
-                Regex("v[123]=\\"(\\d+)\\"").findAll(linha).map { it.groupValues[1].toInt() }.toList()
+                Regex("""v[123]="(\d+)" """.trim()).findAll(linha).map { it.groupValues[1].toInt() }.toList()
             }.flatten().toList()
         assertEquals(8, indicesTriangulos.distinct().size)
         assertTrue("As faces precisam compartilhar índices de vértices.", indicesTriangulos.size > indicesTriangulos.distinct().size)
