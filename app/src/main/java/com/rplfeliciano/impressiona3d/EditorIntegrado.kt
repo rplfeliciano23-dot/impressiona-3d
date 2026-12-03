@@ -33,11 +33,11 @@ import com.rplfeliciano.impressiona3d.editor.OperacoesBooleanasProjeto
 import com.rplfeliciano.impressiona3d.editor.OperacoesMalha3D
 import com.rplfeliciano.impressiona3d.editor.FerramentasTopologicas3D
 
-private val EditorFundo = Color(0xFF081710)
-private val EditorCartao = Color(0xFF14291F)
-private val EditorDestaque = Color(0xFF36E6A5)
-private val EditorTexto = Color(0xFFF0FFF4)
-private val EditorSecundario = Color(0xFFA7C3B1)
+private val EditorFundo = Color(0xFF0A1019)
+private val EditorCartao = Color(0xFF151F2D)
+private val EditorDestaque = Color(0xFF43D8F2)
+private val EditorTexto = Color(0xFFF2F6FC)
+private val EditorSecundario = Color(0xFFA8B6C8)
 
 @Composable
 fun EditorIntegrado(
@@ -272,7 +272,7 @@ fun EditorIntegrado(
         // O viewport permanece montado enquanto os painéis e ferramentas mudam.
         Box(
             Modifier.fillMaxWidth().height(300.dp)
-                .background(Color(0xFF0C1724), RoundedCornerShape(20.dp))
+                .background(Color(0xFF101B2A), RoundedCornerShape(20.dp))
         ) {
             AndroidView(
                 factory = { contexto ->
@@ -326,7 +326,7 @@ fun EditorIntegrado(
             )
             Surface(
                 Modifier.align(Alignment.TopStart).padding(9.dp),
-                color = Color(0xCC10251B),
+                color = Color(0xCC172536),
                 shape = RoundedCornerShape(9.dp)
             ) {
                 Text(
@@ -338,7 +338,7 @@ fun EditorIntegrado(
             }
             Surface(
                 Modifier.align(Alignment.BottomEnd).padding(9.dp),
-                color = Color(0xCC10251B),
+                color = Color(0xCC172536),
                 shape = RoundedCornerShape(9.dp)
             ) {
                 Text(
@@ -478,7 +478,7 @@ fun EditorIntegrado(
                     Row(
                         Modifier.fillMaxWidth()
                             .background(
-                                if (peca.id == selecionadaId) Color(0xFF244A37) else Color(0xFF102219),
+                                if (peca.id == selecionadaId) Color(0xFF28465C) else Color(0xFF111D2B),
                                 RoundedCornerShape(11.dp)
                             )
                             .clickable { selecionadaId = peca.id }
@@ -780,7 +780,7 @@ fun EditorIntegrado(
                     ) { Text("Analisar integridade da malha") }
                     if (diagnosticoMalha.isNotEmpty()) {
                         Column(
-                            Modifier.fillMaxWidth().background(Color(0xFF102219), RoundedCornerShape(10.dp)).padding(10.dp),
+                            Modifier.fillMaxWidth().background(Color(0xFF111D2B), RoundedCornerShape(10.dp)).padding(10.dp),
                             verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             Text("RESULTADO DA ANÁLISE", color = EditorDestaque, fontSize = 9.sp, fontWeight = FontWeight.Bold)
