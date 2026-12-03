@@ -39,6 +39,65 @@ object FerramentasTopologicas3D {
         return unicas.values.toList()
     }
 
+
+    /**
+     * Divide a malha em shells independentes conectados por arestas.
+     * Cada resultado recebe índices locais compactados e mantém a geometria.
+     */
+    fun separarComponentesConectados(malha: Malha3D): List<Malha3D> {
+        require(malha.faces.all { f ->
+            listOf(f.a, f.b, f.c).all { it in malha.vertices.indices } &&
+                setOf(f.a, f.b, f.c).size == 3
+        }) { "A malha contém faces inválidas." }
+        if (malha.faces.isEmpty()) return listOf(malha)
+        val facesPorAresta = mutableMapOf<Pair<Int, Int>, MutableList<Int>>()
+        malha.faces.forEachIndexed { indice, face ->
+            listOf(face.a to face.b, face.b to face.c, face.c to face.a).forEach { (a, b) ->
+                val chave = minOf(a, b) to maxOf(a, b)
+                facesPorAresta.getOrPut(chave) { mutableListOf() }.add(indice)
+            }
+        }
+        val adjacencias = Array(malha.faces.size) { linkedSetOf<Int>() }
+        facesPorAresta.values.forEach { incidentes ->
+            incidentes.forEach { a -> incidentes.forEach { b -> if (a != b) adjacencias[a].add(b) } }
+        }
+        val visitadas = BooleanArray(malha.faces.size)
+        val componentes = mutableListOf<Malha3D>()
+        for (inicio in malha.faces.indices) {
+            if (visitadas[inicio]) continue
+            val fila = ArrayDeque<Int>()
+            val facesComponente = mutableListOf<Int>()
+            fila.add(inicio)
+            visitadas[inicio] = true
+            while (fila.isNotEmpty()) {
+                val atual = fila.removeFirst()
+                facesComponente += atual
+                adjacencias[atual].forEach { vizinha ->
+                    if (!visitadas[vizinha]) {
+                        visitadas[vizinha] = true
+                        fila.add(vizinha)
+                    }
+                }
+            }
+            val indicesAntigos = facesComponente
+                .flatMap { indice -> val f = malha.faces[indice]; listOf(f.a, f.b, f.c) }
+                .distinct()
+                .sorted()
+            val remapeamento = indicesAntigos.withIndex().associate { it.value to it.index }
+            val vertices = indicesAntigos.map { malha.vertices[it] }
+            val faces = facesComponente.map { indice ->
+                val f = malha.faces[indice]
+                Face3D(remapeamento.getValue(f.a), remapeamento.getValue(f.b), remapeamento.getValue(f.c))
+            }
+            componentes += Malha3D(
+                nome = if (componentes.isEmpty()) malha.nome else "${malha.nome} - Parte ${componentes.size + 1}",
+                vertices = vertices,
+                faces = faces
+            )
+        }
+        return componentes
+    }
+
     fun selecionarShell(malha: Malha3D, faceInicial: Int): Selecao {
         require(faceInicial in malha.faces.indices) { "Face não encontrada." }
         val adjacencias = Array(malha.faces.size) { mutableSetOf<Int>() }

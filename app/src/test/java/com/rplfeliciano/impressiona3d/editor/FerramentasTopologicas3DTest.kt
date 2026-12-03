@@ -149,4 +149,22 @@ class FerramentasTopologicas3DTest {
     }
 
 
+
+    @Test
+    fun separarComponentesDesconectadosGeraDuasMalhasCompactas() {
+        val cubo = FabricaMalhas3D.criarCubo()
+        val combinado = OperacoesMalha3D.combinarMalhas(cubo, cubo)
+        val partes = FerramentasTopologicas3D.separarComponentesConectados(combinado)
+        assertEquals(2, partes.size)
+        partes.forEach { parte ->
+            assertEquals(8, parte.vertices.size)
+            assertEquals(12, parte.faces.size)
+            assertTrue(parte.faces.all { f ->
+                listOf(f.a, f.b, f.c).all { it in parte.vertices.indices }
+            })
+        }
+        assertEquals(16, combinado.vertices.size)
+    }
+
+
 }

@@ -30,6 +30,7 @@ import kotlinx.coroutines.withContext
 import com.rplfeliciano.impressiona3d.editor.OperacaoBooleana3D
 import com.rplfeliciano.impressiona3d.editor.OperacoesBooleanasProjeto
 import com.rplfeliciano.impressiona3d.editor.OperacoesMalha3D
+import com.rplfeliciano.impressiona3d.editor.FerramentasTopologicas3D
 
 private val EditorFundo = Color(0xFF081710)
 private val EditorCartao = Color(0xFF14291F)
@@ -717,6 +718,34 @@ fun EditorIntegrado(
                             ) { Text("Espelhar $rotulo", fontSize = 10.sp) }
                         }
                     }
+
+                    OutlinedButton(
+                        onClick = {
+                            runCatching {
+                                val malhaAtual = MalhaPecaEditor.obterMalha(selecionada)
+                                val componentes = FerramentasTopologicas3D.separarComponentesConectados(malhaAtual)
+                                if (componentes.size <= 1) {
+                                    mensagem = "A malha possui apenas um componente conectado."
+                                } else if (pecas.size + componentes.size - 1 > 100) {
+                                    mensagem = "A separação ultrapassaria o limite de 100 objetos."
+                                } else {
+                                    val principal = MalhaPecaEditor.salvarNaPeca(selecionada, componentes.first())
+                                    val novas = componentes.drop(1).mapIndexed { indice, componente ->
+                                        val dados = MalhaPecaEditor.salvarNaPeca(selecionada, componente)
+                                        selecionada.copy(
+                                            id = UUID.randomUUID().toString(),
+                                            nome = "${selecionada.nome} - Parte ${indice + 2}",
+                                            malhaPersonalizada = dados.malhaPersonalizada
+                                        )
+                                    }
+                                    registrarPecas(pecas.map { if (it.id == selecionada.id) principal else it } + novas)
+                                    mensagem = "${componentes.size} componentes separados em objetos independentes."
+                                }
+                            }.onFailure { mensagem = it.message ?: "Não foi possível separar os componentes." }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Separar componentes desconectados") }
+
                     OutlinedButton(
                         onClick = {
                             diagnosticoMalha = MalhaPecaEditor.diagnosticar(MalhaPecaEditor.obterMalha(selecionada))
