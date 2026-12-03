@@ -147,7 +147,7 @@ object MalhaPecaEditor {
         val superficieFechadaOrientada = problemasTopologicos.none {
             it.contains("aresta aberta", ignoreCase = true) ||
                 it.contains("arestas abertas", ignoreCase = true) ||
-                it.contains("compartilhada por mais", ignoreCase = true) ||
+                it.contains("compartilhad", ignoreCase = true) ||
                 it.contains("orientação inconsistente", ignoreCase = true)
         }
         if (!superficieFechadaOrientada) return null
