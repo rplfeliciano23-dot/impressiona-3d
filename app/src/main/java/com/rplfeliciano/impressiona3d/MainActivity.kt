@@ -2468,7 +2468,7 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
                                 CalculoRotacaoGizmo.diferencaAngular(anterior, anguloAtual)
                             } else 0f
                         } else {
-                            renderizador.projetarDeslocamentoNoEixo(deltaX, deltaY)
+                            renderizador.calcularDeslocamentoFisicoNoEixo(deltaX, deltaY)
                         }
                         onManipular?.invoke(eixoManipulacao, deslocamento)
                     } else if (modoManipulacao == "Selecionar") {
@@ -2580,6 +2580,9 @@ private class Renderizador3D : GLSurfaceView.Renderer {
 
     @Volatile
     private var panCameraY = 0f
+
+    @Volatile
+    private var milimetrosPorPixelArrasto = 0.1f
 
     @Volatile
     private var idPecaSelecionada: String? = null
@@ -2849,16 +2852,26 @@ private class Renderizador3D : GLSurfaceView.Renderer {
             if (comprimento > 0.5f) {
                 direcaoArrastoTelaX = dx / comprimento
                 direcaoArrastoTelaY = dy / comprimento
+                // O comprimento projetado do gizmo converte pixels em milímetros
+                // reais, levando em conta zoom, perspectiva e escala da cena.
+                milimetrosPorPixelArrasto = (
+                    0.95f * 0.82f * extensao * 0.5f / comprimento
+                ).coerceIn(0.001f, 25f)
             } else {
                 direcaoArrastoTelaX = if (eixoParaArrasto == "Y") 0f else 1f
                 direcaoArrastoTelaY = if (eixoParaArrasto == "Y") -1f else 0f
+                // Próximo de uma vista de ponta, o eixo quase não tem projeção.
+                // Mantém uma sensibilidade conservadora para evitar saltos.
+                milimetrosPorPixelArrasto = 0.1f
             }
         }
         return eixoEscolhido
     }
 
-    fun projetarDeslocamentoNoEixo(deltaX: Float, deltaY: Float): Float {
-        return deltaX * direcaoArrastoTelaX + deltaY * direcaoArrastoTelaY
+    fun calcularDeslocamentoFisicoNoEixo(deltaX: Float, deltaY: Float): Float {
+        val deslocamentoNaTela = deltaX * direcaoArrastoTelaX + deltaY * direcaoArrastoTelaY
+        val deslocamentoMm = deslocamentoNaTela * milimetrosPorPixelArrasto
+        return deslocamentoMm.takeIf { it.isFinite() } ?: 0f
     }
     /**
      * Retorna o parâmetro angular do ponto mais próximo no anel projetado.
