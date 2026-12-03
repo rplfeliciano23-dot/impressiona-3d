@@ -19,6 +19,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.rplfeliciano.impressiona3d.data.modelosProntosBiblioteca
 import com.rplfeliciano.impressiona3d.editor.TransformadorGesto3D
 import com.rplfeliciano.impressiona3d.editor.MalhaPecaEditor
+import com.rplfeliciano.impressiona3d.editor.ModoSelecaoMalha
+import com.rplfeliciano.impressiona3d.editor.ResultadoSelecaoMalha
 import com.rplfeliciano.impressiona3d.models.Peca3D
 import com.rplfeliciano.impressiona3d.models.Projeto3D
 import java.util.UUID
@@ -65,6 +67,8 @@ fun EditorIntegrado(
     var mostrarAdicionar by remember { mutableStateOf(false) }
     var mensagem by remember { mutableStateOf<String?>(null) }
     var faceSelecionadaViewport by remember(selecionadaId) { mutableIntStateOf(-1) }
+    var modoSelecaoMalha by remember { mutableStateOf(ModoSelecaoMalha.FACE) }
+    var elementoSelecionadoViewport by remember(selecionadaId) { mutableStateOf<ResultadoSelecaoMalha?>(null) }
     var buscaBiblioteca by remember { mutableStateOf("") }
     val modelosBiblioteca = remember { modelosProntosBiblioteca() }
 
@@ -219,8 +223,11 @@ fun EditorIntegrado(
                     Visualizador3D(contexto).apply {
                         definirProjeto(projetoAtual)
                         configurarGizmo(selecionadaId, modo, eixoGizmo)
-                        configurarSelecaoDeFace { id, indice ->
-                            if (id == selecionadaId) faceSelecionadaViewport = indice
+                        configurarSelecaoDeMalha(modoSelecaoMalha) { id, elemento ->
+                            if (id == selecionadaId) {
+                                elementoSelecionadoViewport = elemento
+                                faceSelecionadaViewport = elemento.indiceFace ?: -1
+                            }
                         }
                         configurarManipulacao(
                             modo, eixoGizmo, selecionada?.bloqueada != false,
@@ -239,8 +246,11 @@ fun EditorIntegrado(
                 update = {
                     it.definirProjeto(projetoAtual)
                     it.configurarGizmo(selecionadaId, modo, eixoGizmo)
-                    it.configurarSelecaoDeFace { id, indice ->
-                        if (id == selecionadaId) faceSelecionadaViewport = indice
+                    it.configurarSelecaoDeMalha(modoSelecaoMalha) { id, elemento ->
+                        if (id == selecionadaId) {
+                            elementoSelecionadoViewport = elemento
+                            faceSelecionadaViewport = elemento.indiceFace ?: -1
+                        }
                     }
                     it.configurarManipulacao(
                         modo, eixoGizmo, selecionada?.bloqueada != false,
@@ -550,6 +560,9 @@ fun EditorIntegrado(
             PainelEdicaoTopologica(
                 peca = selecionada,
                 faceSelecionadaViewport = faceSelecionadaViewport,
+                modoSelecao = modoSelecaoMalha,
+                elementoSelecionado = elementoSelecionadoViewport,
+                aoAlterarModoSelecao = { modoSelecaoMalha = it; elementoSelecionadoViewport = null; faceSelecionadaViewport = -1 },
                 aoAplicar = { atualizada, texto ->
                     atualizarPeca(atualizada)
                     mensagem = texto
