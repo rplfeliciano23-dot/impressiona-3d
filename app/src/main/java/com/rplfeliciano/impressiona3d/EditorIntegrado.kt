@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.rplfeliciano.impressiona3d.data.modelosProntosBiblioteca
+import com.rplfeliciano.impressiona3d.editor.TransformadorGesto3D
 import com.rplfeliciano.impressiona3d.models.Peca3D
 import com.rplfeliciano.impressiona3d.models.Projeto3D
 import java.util.UUID
@@ -197,30 +198,7 @@ fun EditorIntegrado(
                         configurarManipulacao(modo, eixoGizmo, selecionada?.bloqueada != false) { eixo, deslocamento ->
                             val peca = pecas.firstOrNull { it.id == selecionadaId }
                             if (peca != null && !peca.bloqueada) {
-                                val fator = when (modo) {
-                                    "Girar" -> 0.7f
-                                    "Escalar" -> 0.12f
-                                    else -> 0.10f
-                                }
-                                val delta = deslocamento * fator
-                                val atualizada = when (modo) {
-                                    "Mover" -> when (eixo) {
-                                        "X" -> peca.copy(x = (peca.x + delta).coerceIn(-250f, 250f))
-                                        "Y" -> peca.copy(y = (peca.y - delta).coerceIn(-250f, 250f))
-                                        else -> peca.copy(z = (peca.z + delta).coerceIn(-250f, 250f))
-                                    }
-                                    "Girar" -> when (eixo) {
-                                        "X" -> peca.copy(rotacaoX = peca.rotacaoX + delta)
-                                        "Y" -> peca.copy(rotacaoY = peca.rotacaoY + delta)
-                                        else -> peca.copy(rotacaoZ = peca.rotacaoZ + delta)
-                                    }
-                                    "Escalar" -> when (eixo) {
-                                        "X" -> peca.copy(largura = (peca.largura + delta).coerceIn(1f, 500f))
-                                        "Y" -> peca.copy(altura = (peca.altura + delta).coerceIn(1f, 500f))
-                                        else -> peca.copy(profundidade = (peca.profundidade + delta).coerceIn(1f, 500f))
-                                    }
-                                    else -> peca
-                                }
+                                val atualizada = TransformadorGesto3D.aplicar(peca, modo, eixo, deslocamento)
                                 if (atualizada != peca) atualizarPeca(atualizada)
                             }
                         }
@@ -231,31 +209,8 @@ fun EditorIntegrado(
                     it.configurarManipulacao(modo, eixoGizmo, selecionada?.bloqueada != false) { eixo, deslocamento ->
                         val peca = pecas.firstOrNull { item -> item.id == selecionadaId }
                         if (peca != null && !peca.bloqueada) {
-                            val fator = when (modo) {
-                                "Girar" -> 0.7f
-                                "Escalar" -> 0.12f
-                                else -> 0.10f
-                            }
-                            val delta = deslocamento * fator
-                            val atualizada = when (modo) {
-                                "Mover" -> when (eixo) {
-                                    "X" -> peca.copy(x = (peca.x + delta).coerceIn(-250f, 250f))
-                                    "Y" -> peca.copy(y = (peca.y - delta).coerceIn(-250f, 250f))
-                                    else -> peca.copy(z = (peca.z + delta).coerceIn(-250f, 250f))
-                                }
-                                "Girar" -> when (eixo) {
-                                    "X" -> peca.copy(rotacaoX = peca.rotacaoX + delta)
-                                    "Y" -> peca.copy(rotacaoY = peca.rotacaoY + delta)
-                                    else -> peca.copy(rotacaoZ = peca.rotacaoZ + delta)
-                                }
-                                "Escalar" -> when (eixo) {
-                                    "X" -> peca.copy(largura = (peca.largura + delta).coerceIn(1f, 500f))
-                                    "Y" -> peca.copy(altura = (peca.altura + delta).coerceIn(1f, 500f))
-                                    else -> peca.copy(profundidade = (peca.profundidade + delta).coerceIn(1f, 500f))
-                                }
-                                else -> peca
-                            }
-                            if (atualizada != peca) atualizarPeca(atualizada)
+                            val atualizada = TransformadorGesto3D.aplicar(peca, modo, eixo, deslocamento)
+                                if (atualizada != peca) atualizarPeca(atualizada)
                         }
                     }
                 },
