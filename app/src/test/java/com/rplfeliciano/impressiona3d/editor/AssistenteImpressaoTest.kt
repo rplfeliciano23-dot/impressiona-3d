@@ -62,6 +62,50 @@ class AssistenteImpressaoTest {
     }
 
     @Test
+    fun analiseIgnoraPecasOcultas() {
+        val projeto = Projeto3D(
+            nome = "Visibilidade",
+            pecas = listOf(
+                Peca3D(nome = "Visível", tipo = "Cubo", largura = 20f, profundidade = 20f, altura = 20f),
+                Peca3D(nome = "Oculta", tipo = "Cubo", largura = 500f, profundidade = 500f, altura = 500f, visivel = false)
+            )
+        )
+        val resultado = analisarProjetoParaImpressao(
+            projeto, PerfilImpressao.padrao, "PLA", 0.4f, 0.2f, 20, "Geral"
+        )
+        assertTrue(resultado.cabeNaMesa)
+        assertEquals(20f, resultado.larguraMm, 0.001f)
+        assertFalse(resultado.avisos.any { it.contains("montagem") })
+    }
+
+    @Test
+    fun analiseRecusaProjetoSemPecasVisiveis() {
+        val projeto = Projeto3D(
+            nome = "Tudo oculto",
+            pecas = listOf(Peca3D(nome = "Oculta", tipo = "Cubo", visivel = false))
+        )
+        val resultado = analisarProjetoParaImpressao(
+            projeto, PerfilImpressao.padrao, "PLA", 0.4f, 0.2f, 20, "Geral"
+        )
+        assertFalse(resultado.cabeNaMesa)
+        assertTrue(resultado.avisos.any { it.contains("visíveis") })
+    }
+
+    @Test
+    fun perfilComDimensoesInvalidasNaoDeveSerAprovado() {
+        val perfil = PerfilImpressao("Inválido", Float.NaN, 220f, 250f)
+        val projeto = Projeto3D(
+            nome = "Teste",
+            pecas = listOf(Peca3D(nome = "Cubo", tipo = "Cubo", largura = 10f, profundidade = 10f, altura = 10f))
+        )
+        val resultado = analisarProjetoParaImpressao(
+            projeto, perfil, "PLA", 0.4f, 0.2f, 20, "Geral"
+        )
+        assertFalse(resultado.cabeNaMesa)
+        assertTrue(resultado.avisos.any { it.contains("perfil da impressora") })
+    }
+
+    @Test
     fun pecasSeparadasDevemAmpliarCaixaDelimitadora() {
         val projeto = Projeto3D(
             nome = "Montagem",
