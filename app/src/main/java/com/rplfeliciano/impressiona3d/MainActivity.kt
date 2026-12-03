@@ -1867,6 +1867,7 @@ private fun TelaPrincipal() {
     var projetoEdicao by remember { mutableStateOf<Projeto3D?>(null) }
     var projetoEscultura by remember { mutableStateOf<Projeto3D?>(null) }
     var pecaEsculturaId by remember { mutableStateOf<String?>(null) }
+    var retornoEscultura by remember { mutableStateOf("inicio") }
     var tipoInicial by remember { mutableStateOf<String?>(null) }
     val preferenciasBiblioteca = remember(contexto) {
         contexto.getSharedPreferences("impressiona3d_biblioteca", Context.MODE_PRIVATE)
@@ -1936,12 +1937,24 @@ private fun TelaPrincipal() {
                 }
                 importandoArquivoBiblioteca = false
                 resultado.onSuccess { projetoImportado ->
-                    val projetoSalvo = projetoImportado.copy(naBiblioteca = true)
-                    salvar(projetoSalvo)
-                    projetoAtual = projetoSalvo
-                    retornoVisualizacao = "biblioteca"
-                    tela = "visualizacao"
-                    mensagemImportacaoBiblioteca = null
+                    if (tela == "editor" && projetoEdicao != null) {
+                        val atual = projetoEdicao!!
+                        val disponiveis = (100 - atual.pecas.size).coerceAtLeast(0)
+                        val importadas = projetoImportado.pecas.take(disponiveis)
+                        projetoEdicao = atual.copy(pecas = atual.pecas + importadas)
+                        mensagemImportacaoBiblioteca = if (importadas.isNotEmpty()) {
+                            "${importadas.size} objeto(s) importado(s) para o projeto atual."
+                        } else {
+                            "O projeto atual já atingiu o limite de 100 objetos."
+                        }
+                    } else {
+                        val projetoSalvo = projetoImportado.copy(naBiblioteca = true)
+                        salvar(projetoSalvo)
+                        projetoAtual = projetoSalvo
+                        retornoVisualizacao = "biblioteca"
+                        tela = "visualizacao"
+                        mensagemImportacaoBiblioteca = null
+                    }
                 }.onFailure { erro ->
                     mensagemImportacaoBiblioteca = "Falha ao importar: ${erro.message ?: "arquivo inválido"}"
                 }
@@ -1953,16 +1966,24 @@ private fun TelaPrincipal() {
         when (tela) {
             "criacao" -> {
                 tela = retornoCriacao
+                if (retornoCriacao != "editor") {
+                    projetoEdicao = null
+                    tipoInicial = null
+                }
+            }
+
+            "editor" -> {
+                tela = retornoCriacao
                 projetoEdicao = null
                 tipoInicial = null
             }
 
             "visualizacao" -> tela = retornoVisualizacao
             "modelos", "criacoes", "biblioteca", "modelagemTexto", "configuracoes" -> tela = "inicio"
-            "escultura" -> tela = if (projetoEscultura != null) {
-                "visualizacao"
-            } else {
-                "inicio"
+            "escultura" -> {
+                tela = retornoEscultura
+                projetoEscultura = null
+                pecaEsculturaId = null
             }
             else -> tela = "inicio"
         }
@@ -2010,7 +2031,7 @@ private fun TelaPrincipal() {
                     projetoEdicao = null
                     tipoInicial = null
                     retornoCriacao = "inicio"
-                    tela = "criacao"
+                    tela = "editor"
                 },
                 onModelos = {
                     tela = "modelos"
@@ -2024,6 +2045,7 @@ private fun TelaPrincipal() {
                 onEscultura = {
                     projetoEscultura = null
                     pecaEsculturaId = null
+                    retornoEscultura = "inicio"
                     tela = "escultura"
                 },
                 onBiblioteca = {
@@ -2039,7 +2061,7 @@ private fun TelaPrincipal() {
                     projetoEdicao = projeto
                     tipoInicial = null
                     retornoCriacao = "modelagemTexto"
-                    tela = "criacao"
+                    tela = "editor"
                 }
             )
 
@@ -2095,15 +2117,52 @@ private fun TelaPrincipal() {
 
                     salvar(projeto)
                     projetoAtual = projeto
-                    retornoVisualizacao = if (projetoBase != null) {
-                        "visualizacao"
+                    if (retornoEscultura == "editor") {
+                        projetoEdicao = projeto
+                        tipoInicial = null
+                        tela = "editor"
                     } else {
-                        "criacoes"
+                        retornoVisualizacao = if (projetoBase != null) {
+                            "visualizacao"
+                        } else {
+                            "criacoes"
+                        }
+                        tela = "visualizacao"
                     }
                     projetoEscultura = null
                     pecaEsculturaId = null
-                    tela = "visualizacao"
                 }
+            )
+
+            "editor" -> EditorIntegrado(
+                projetoInicial = projetoEdicao,
+                tipoInicial = tipoInicial,
+                onVoltar = voltar,
+                onSalvar = { p ->
+                    salvar(p)
+                    projetoAtual = p
+                    projetoEdicao = null
+                    tipoInicial = null
+                    retornoVisualizacao = retornoCriacao
+                    tela = "visualizacao"
+                },
+                onEditarEscultura = { projeto, pecaId ->
+                    projetoEscultura = projeto
+                    pecaEsculturaId = pecaId
+                    retornoEscultura = "editor"
+                    tela = "escultura"
+                },
+                onImportarModelo = { projetoAtualDoEditor ->
+                    projetoEdicao = projetoAtualDoEditor
+                    seletorModeloBiblioteca.launch(arrayOf("*/*"))
+                },
+                onCriarPelaFoto = { projeto ->
+                    projetoEdicao = projeto
+                    tipoInicial = null
+                    retornoCriacao = "editor"
+                    tela = "criacao"
+                },
+                mensagemImportacao = mensagemImportacaoBiblioteca
             )
 
             "criacao" -> TelaCriacao(
@@ -2112,10 +2171,16 @@ private fun TelaPrincipal() {
                 onVoltar = voltar
             ) { p ->
                 salvar(p)
-                projetoAtual = p
-                projetoEdicao = null
-                retornoVisualizacao = retornoCriacao
-                tela = "visualizacao"
+                if (retornoCriacao == "editor") {
+                    projetoEdicao = p
+                    tipoInicial = null
+                    tela = "editor"
+                } else {
+                    projetoAtual = p
+                    projetoEdicao = null
+                    retornoVisualizacao = retornoCriacao
+                    tela = "visualizacao"
+                }
             }
 
             "visualizacao" -> projetoAtual?.let { p ->
@@ -2124,12 +2189,14 @@ private fun TelaPrincipal() {
                     onVoltar = voltar,
                     onEditar = {
                         projetoEdicao = p
+                        tipoInicial = null
                         retornoCriacao = "visualizacao"
-                        tela = "criacao"
+                        tela = "editor"
                     },
                     onEditarEscultura = { pecaId ->
                         projetoEscultura = p
                         pecaEsculturaId = pecaId
+                        retornoEscultura = "visualizacao"
                         tela = "escultura"
                     }
                 )
@@ -2146,7 +2213,7 @@ private fun TelaPrincipal() {
                 projetoEdicao = null
                 tipoInicial = tipo
                 retornoCriacao = "modelos"
-                tela = "criacao"
+                tela = "editor"
             }
 
             "biblioteca" -> TelaBiblioteca(
@@ -2173,13 +2240,13 @@ private fun TelaPrincipal() {
                     projetoEdicao = modelo
                     tipoInicial = null
                     retornoCriacao = "biblioteca"
-                    tela = "criacao"
+                    tela = "editor"
                 },
                 onAbrirCriacao = { projeto ->
                     projetoEdicao = projeto
                     tipoInicial = null
                     retornoCriacao = "biblioteca"
-                    tela = "criacao"
+                    tela = "editor"
                 }
             )
 
@@ -2195,7 +2262,7 @@ private fun TelaPrincipal() {
                     projetoEdicao = it
                     tipoInicial = null
                     retornoCriacao = "criacoes"
-                    tela = "criacao"
+                    tela = "editor"
                 },
                 onExcluir = {
                     projetos.removeAll { p -> p.id == it.id }
@@ -2240,12 +2307,28 @@ class MainActivity : ComponentActivity() {
 
 /* VISUALIZADOR OPENGL DOS PROJETOS */
 
-private class Visualizador3D(context: Context) : GLSurfaceView(context) {
+internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
     private val renderizador = Renderizador3D()
 
     private var toqueX = 0f
     private var toqueY = 0f
     private var distanciaAnterior = 0f
+    private var modoManipulacao = "Selecionar"
+    private var eixoManipulacao = "X"
+    private var objetoBloqueado = false
+    private var onManipular: ((String, Float) -> Unit)? = null
+
+    fun configurarManipulacao(
+        modo: String,
+        eixo: String,
+        bloqueado: Boolean,
+        aoManipular: (String, Float) -> Unit
+    ) {
+        modoManipulacao = modo
+        eixoManipulacao = eixo
+        objetoBloqueado = bloqueado
+        onManipular = aoManipular
+    }
 
     init {
         setEGLContextClientVersion(2)
@@ -2258,6 +2341,10 @@ private class Visualizador3D(context: Context) : GLSurfaceView(context) {
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        parent?.requestDisallowInterceptTouchEvent(
+            event.actionMasked != MotionEvent.ACTION_UP &&
+                event.actionMasked != MotionEvent.ACTION_CANCEL
+        )
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 toqueX = event.x
@@ -2282,10 +2369,14 @@ private class Visualizador3D(context: Context) : GLSurfaceView(context) {
 
                     distanciaAnterior = nova
                 } else {
-                    renderizador.girar(
-                        event.x - toqueX,
-                        event.y - toqueY
-                    )
+                    val deltaX = event.x - toqueX
+                    val deltaY = event.y - toqueY
+                    if (modoManipulacao != "Selecionar" && !objetoBloqueado) {
+                        val deslocamento = if (eixoManipulacao == "Y") -deltaY else deltaX
+                        onManipular?.invoke(eixoManipulacao, deslocamento)
+                    } else if (modoManipulacao == "Selecionar") {
+                        renderizador.girar(deltaX, deltaY)
+                    }
 
                     toqueX = event.x
                     toqueY = event.y
