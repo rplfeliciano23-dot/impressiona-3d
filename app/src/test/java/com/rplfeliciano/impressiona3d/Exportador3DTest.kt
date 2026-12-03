@@ -80,6 +80,28 @@ class Exportador3DTest {
     }
 
     @Test
+    fun tresMfNaoSoldaPecasDiferentesQueCompartilhamCoordenadas() {
+        val projeto = Projeto3D(
+            nome = "Duas peças",
+            pecas = listOf(
+                Peca3D(nome = "A", tipo = "Cubo", largura = 10f, profundidade = 10f, altura = 10f),
+                Peca3D(nome = "B", tipo = "Cubo", largura = 10f, profundidade = 10f, altura = 10f)
+            )
+        )
+        val entradas = mutableMapOf<String, String>()
+        ZipInputStream(ByteArrayInputStream(exportar3mf(projeto))).use { zip ->
+            while (true) {
+                val entrada = zip.nextEntry ?: break
+                entradas[entrada.name] = zip.readBytes().toString(Charsets.UTF_8)
+                zip.closeEntry()
+            }
+        }
+        val modelo = entradas["3D/3dmodel.model"] ?: error("Modelo 3MF ausente.")
+        assertEquals(16, Regex("<vertex ").findAll(modelo).count())
+        assertEquals(24, Regex("<triangle ").findAll(modelo).count())
+    }
+
+    @Test
     fun exportadoresIgnoramPecasOcultas() {
         val projeto = Projeto3D(
             nome = "Visibilidade",
