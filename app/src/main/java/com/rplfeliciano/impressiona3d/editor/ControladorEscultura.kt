@@ -162,12 +162,14 @@ class ControladorEscultura(
     fun inverterSelecao(): Boolean {
         when (modoEdicao) {
             ModoEdicaoMalha.VERTICES -> {
+                val anterior = verticesSelecionados.toSet()
                 verticesSelecionados.clear()
-                verticesSelecionados.addAll(OperacoesSelecaoMalha.inverterVertices(malhaAtual, verticesSelecionados))
+                verticesSelecionados.addAll(OperacoesSelecaoMalha.inverterVertices(malhaAtual, anterior))
             }
             ModoEdicaoMalha.FACES -> {
+                val anterior = facesSelecionadas.toSet()
                 facesSelecionadas.clear()
-                facesSelecionadas.addAll(OperacoesSelecaoMalha.inverterFaces(malhaAtual, facesSelecionadas))
+                facesSelecionadas.addAll(OperacoesSelecaoMalha.inverterFaces(malhaAtual, anterior))
             }
             ModoEdicaoMalha.ESCULPIR -> return false
         }
