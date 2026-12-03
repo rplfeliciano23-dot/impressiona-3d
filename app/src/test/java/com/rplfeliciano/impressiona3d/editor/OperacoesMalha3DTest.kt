@@ -125,6 +125,20 @@ class OperacoesMalha3DTest {
         assertTrue(resultado.vertices.takeLast(3).all { kotlin.math.abs(it.x - 2f) < 0.001f })
     }
 
+    @Test fun soldagemEncontraVerticesEmCelulasEspaciaisVizinhas() {
+        val malha = Malha3D(
+            nome = "Células vizinhas",
+            vertices = listOf(
+                Vertice3D(0.049f, 0f, 0f),
+                Vertice3D(0.051f, 0f, 0f)
+            ),
+            faces = emptyList()
+        )
+        val resultado = OperacoesMalha3D.fundirVerticesProximos(malha, 0.05f)
+        assertEquals(1, resultado.vertices.size)
+        assertEquals(Vertice3D(0.049f, 0f, 0f), resultado.vertices.single())
+    }
+
     @Test fun malhaGeradaContinuaValidaDepoisDeDeslocar() {
         val cubo = FabricaMalhas3D.criarCubo()
         val movido = OperacoesMalha3D.deslocarMalha(cubo, 4f, -2f, 8f)
