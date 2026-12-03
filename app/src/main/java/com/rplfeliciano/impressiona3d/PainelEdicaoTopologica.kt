@@ -60,6 +60,7 @@ fun PainelEdicaoTopologica(
     var indiceFaceB by remember(peca.id) { mutableStateOf("2") }
     var indiceFaceC by remember(peca.id) { mutableStateOf("3") }
     var contornoVertices by remember(peca.id) { mutableStateOf("1, 2, 3, 4") }
+    var toleranciaSolda by remember(peca.id) { mutableStateOf("0.01") }
     var erro by remember(peca.id) { mutableStateOf<String?>(null) }
     LaunchedEffect(faceSelecionadaViewport, malha.faces.size) {
         if (faceSelecionadaViewport in malha.faces.indices) indiceFace = faceSelecionadaViewport
@@ -184,6 +185,32 @@ fun PainelEdicaoTopologica(
                 enabled = malha.faces.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Preencher borda aberta") }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = toleranciaSolda,
+                    onValueChange = { toleranciaSolda = it.replace(',', '.') },
+                    label = { Text("Tolerância mm") },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true
+                )
+                Button(
+                    onClick = {
+                        val tolerancia = toleranciaSolda.toFloatOrNull()
+                        if (tolerancia == null || !tolerancia.isFinite() || tolerancia <= 0f) {
+                            erro = "Informe uma tolerância positiva em milímetros."
+                        } else {
+                            runCatching {
+                                val normalizada = MalhaPecaEditor.paraUnidadesFisicas(malha, peca)
+                                val soldada = OperacoesMalha3D.fundirVerticesProximos(normalizada, tolerancia)
+                                val local = MalhaPecaEditor.paraUnidadesLocais(soldada, peca)
+                                aoAplicar(MalhaPecaEditor.salvarNaPeca(peca, local), "Vértices próximos soldados.")
+                                erro = null
+                            }.onFailure { erro = it.message ?: "Não foi possível soldar os vértices." }
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                ) { Text("Soldar vértices") }
+            }
             erro?.let { Text(it, color = Color(0xFFFFB4AB), fontSize = 10.sp) }
             Text(
                 "A face selecionada pelo toque é sincronizada com este painel. A extrusão cria paredes laterais e uma nova face superior.",
