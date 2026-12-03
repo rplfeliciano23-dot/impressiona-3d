@@ -144,13 +144,19 @@ fun EditorIntegrado(
             mensagem = "Escolha dois objetos visíveis e desbloqueados."
             return
         }
-        val idsAntes = pecas.map { it.id }.toSet()
+        val projetoNoInicio = projetoAtual
+        val pecasNoInicio = pecas.toList()
+        val idsAntes = pecasNoInicio.map { it.id }.toSet()
         booleanaEmAndamento = true
         mensagem = "Calculando geometria. Isso pode levar alguns instantes..."
         escopoEditor.launch {
             try {
                 val resultado = withContext(Dispatchers.Default) {
-                    OperacoesBooleanasProjeto.executar(projetoAtual, primeira.id, segundaId, operacao)
+                    OperacoesBooleanasProjeto.executar(projetoNoInicio, primeira.id, segundaId, operacao)
+                }
+                if (pecas != pecasNoInicio) {
+                    mensagem = "O projeto mudou durante o cálculo. O resultado foi descartado para proteger suas alterações. Execute a operação novamente."
+                    return@launch
                 }
                 val novaPeca = resultado.pecas.firstOrNull { it.id !in idsAntes }
                 registrarPecas(resultado.pecas)
