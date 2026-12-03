@@ -187,9 +187,9 @@ object OperacoesMalha3D {
         require(arestasDaFace.all { (incidencias[it] ?: 0) <= 2 }) {
             "Não é possível extrudar uma face ligada a uma aresta não-manifold."
         }
-        // Em uma casca fechada, a face original vira uma superfície interna e deve sair.
-        // Em uma superfície aberta/isolada, ela é mantida como base do volume extrudado.
-        val faceBaseDeveSerMantida = arestasDaFace.any { (incidencias[it] ?: 0) < 2 }
+        // Uma face totalmente isolada pode servir de base de um prisma.
+        // Se compartilhar qualquer aresta, a face original precisa sair para não criar sobreposição.
+        val faceBaseDeveSerMantida = arestasDaFace.all { (incidencias[it] ?: 0) == 1 }
         val facesBase = if (faceBaseDeveSerMantida) malha.faces else
             malha.faces.filterIndexed { indice, _ -> indice != indiceFace }
         return malha.copy(
