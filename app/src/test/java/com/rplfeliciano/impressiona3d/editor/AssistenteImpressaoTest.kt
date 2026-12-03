@@ -1,6 +1,7 @@
 package com.rplfeliciano.impressiona3d.editor
 
 import com.rplfeliciano.impressiona3d.models.Peca3D
+import com.rplfeliciano.impressiona3d.models.DadosMalha3D
 import com.rplfeliciano.impressiona3d.models.Projeto3D
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -119,4 +120,101 @@ class AssistenteImpressaoTest {
         )
         assertEquals(50f, resultado.larguraMm, 0.001f)
     }
+
+    @Test
+    fun dimensoesDaMalhaPersonalizadaConsideramVerticesReaisENormalizacao() {
+        val malha = DadosMalha3D(
+            vertices = listOf(
+                -1f, -1f, -1f,
+                3f, -1f, -1f,
+                -1f, 1f, 1f
+            ),
+            indices = listOf(0, 1, 2)
+        )
+        val projeto = Projeto3D(
+            nome = "Malha fora da caixa padrão",
+            pecas = listOf(
+                Peca3D(
+                    nome = "Triângulo estendido",
+                    tipo = "Personalizada",
+                    largura = 20f,
+                    profundidade = 10f,
+                    altura = 30f,
+                    x = 12f,
+                    malhaPersonalizada = malha
+                )
+            )
+        )
+
+        val resultado = analisarProjetoParaImpressao(
+            projeto, PerfilImpressao.padrao, "PLA", 0.4f, 0.2f, 20, "Geral"
+        )
+
+        assertEquals(40f, resultado.larguraMm, 0.001f)
+        assertEquals(10f, resultado.profundidadeMm, 0.001f)
+        assertEquals(30f, resultado.alturaMm, 0.001f)
+    }
+
+    @Test
+    fun rotacaoDaMalhaPersonalizadaUsaLimitesGeometricosEixosReais() {
+        val malha = DadosMalha3D(
+            vertices = listOf(
+                -1f, -1f, -1f,
+                3f, -1f, -1f,
+                -1f, 1f, 1f
+            ),
+            indices = listOf(0, 1, 2)
+        )
+        val projeto = Projeto3D(
+            nome = "Malha girada",
+            pecas = listOf(
+                Peca3D(
+                    nome = "Triângulo estendido",
+                    tipo = "Personalizada",
+                    largura = 20f,
+                    profundidade = 10f,
+                    altura = 30f,
+                    rotacaoZ = 90f,
+                    malhaPersonalizada = malha
+                )
+            )
+        )
+
+        val resultado = analisarProjetoParaImpressao(
+            projeto, PerfilImpressao.padrao, "PLA", 0.4f, 0.2f, 20, "Geral"
+        )
+
+        assertEquals(30f, resultado.larguraMm, 0.001f)
+        assertEquals(40f, resultado.alturaMm, 0.001f)
+        assertEquals(10f, resultado.profundidadeMm, 0.001f)
+    }
+
+    @Test
+    fun malhaPersonalizadaSemTriangulosNaoPodeSerAprovadaParaImpressao() {
+        val malha = DadosMalha3D(
+            vertices = listOf(-1f, -1f, -1f, 1f, 1f, 1f),
+            indices = emptyList()
+        )
+        val projeto = Projeto3D(
+            nome = "Malha vazia",
+            pecas = listOf(
+                Peca3D(
+                    nome = "Sem faces",
+                    tipo = "Personalizada",
+                    largura = 20f,
+                    profundidade = 20f,
+                    altura = 20f,
+                    malhaPersonalizada = malha
+                )
+            )
+        )
+
+        val resultado = analisarProjetoParaImpressao(
+            projeto, PerfilImpressao.padrao, "PLA", 0.4f, 0.2f, 20, "Geral"
+        )
+
+        assertFalse(resultado.cabeNaMesa)
+        assertTrue(resultado.avisos.any { it.contains("triângulos") })
+    }
+
 }
