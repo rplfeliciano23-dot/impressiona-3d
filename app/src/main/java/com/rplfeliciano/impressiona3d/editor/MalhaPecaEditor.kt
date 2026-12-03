@@ -6,6 +6,8 @@ import com.rplfeliciano.impressiona3d.models.FabricaMalhas3D
 import com.rplfeliciano.impressiona3d.models.Malha3D
 import com.rplfeliciano.impressiona3d.models.Peca3D
 import com.rplfeliciano.impressiona3d.models.Vertice3D
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * Ponte entre as peças do editor (coordenadas normalizadas) e as operações
@@ -22,12 +24,39 @@ object MalhaPecaEditor {
                 faces = dados.indices.chunked(3).map { Face3D(it[0], it[1], it[2]) }
             )
         }
+        if (peca.tipo == "Cilindro") return criarCilindro(peca.nome)
         return FabricaMalhas3D.criarCubo(
             nome = peca.nome,
             largura = 2f,
             altura = 2f,
             profundidade = 2f
         )
+    }
+
+    private fun criarCilindro(nome: String): Malha3D {
+        val vertices = mutableListOf<Vertice3D>()
+        val faces = mutableListOf<Face3D>()
+        val segmentos = 48
+        fun triangulo(a: Vertice3D, b: Vertice3D, c: Vertice3D) {
+            val inicio = vertices.size
+            vertices += a
+            vertices += b
+            vertices += c
+            faces += Face3D(inicio, inicio + 1, inicio + 2)
+        }
+        for (i in 0 until segmentos) {
+            val a1 = (2.0 * Math.PI * i / segmentos).toFloat()
+            val a2 = (2.0 * Math.PI * (i + 1) / segmentos).toFloat()
+            val x1 = cos(a1)
+            val z1 = sin(a1)
+            val x2 = cos(a2)
+            val z2 = sin(a2)
+            triangulo(Vertice3D(x1, -1f, z1), Vertice3D(x2, -1f, z2), Vertice3D(x2, 1f, z2))
+            triangulo(Vertice3D(x1, -1f, z1), Vertice3D(x2, 1f, z2), Vertice3D(x1, 1f, z1))
+            triangulo(Vertice3D(0f, 1f, 0f), Vertice3D(x1, 1f, z1), Vertice3D(x2, 1f, z2))
+            triangulo(Vertice3D(0f, -1f, 0f), Vertice3D(x2, -1f, z2), Vertice3D(x1, -1f, z1))
+        }
+        return Malha3D(nome = nome, vertices = vertices, faces = faces)
     }
 
     fun salvarNaPeca(peca: Peca3D, malha: Malha3D): Peca3D {
