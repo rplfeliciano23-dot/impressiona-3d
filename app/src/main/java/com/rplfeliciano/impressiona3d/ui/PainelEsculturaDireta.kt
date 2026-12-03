@@ -38,10 +38,10 @@ import com.rplfeliciano.impressiona3d.models.DadosMalha3D
 import com.rplfeliciano.impressiona3d.models.Peca3D
 import com.rplfeliciano.impressiona3d.rendering.VisualizadorEscultura3D
 
-private val EsculturaFundo = Color(0xFF14291F)
-private val EsculturaDestaque = Color(0xFF36E6A5)
-private val EsculturaTexto = Color(0xFFF0FFF4)
-private val EsculturaSecundario = Color(0xFFA7C3B1)
+private val EsculturaFundo = Color(0xFF151F2D)
+private val EsculturaDestaque = Color(0xFF43D8F2)
+private val EsculturaTexto = Color(0xFFF2F6FC)
+private val EsculturaSecundario = Color(0xFFA8B6C8)
 
 @Composable
 fun PainelEsculturaDireta(
