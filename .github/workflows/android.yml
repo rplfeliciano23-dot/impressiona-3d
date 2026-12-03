@@ -62,7 +62,19 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
-          script: gradle connectedDebugAndroidTest
+          script: |
+            set +e
+            gradle connectedDebugAndroidTest
+            TEST_EXIT_CODE=$?
+            if [ "$TEST_EXIT_CODE" -ne 0 ]; then
+              echo "===== ANDROID EMULATOR LOGCAT (ERRORS) ====="
+              adb logcat -d -v time '*:E' || true
+              echo "===== ANDROID EMULATOR CRASH BUFFER ====="
+              adb logcat -b crash -d -v time || true
+              echo "===== DEVICE STATE ====="
+              adb shell getprop || true
+            fi
+            exit "$TEST_EXIT_CODE"
 
       - name: Publicar APK
         uses: actions/upload-artifact@v4
