@@ -47,8 +47,8 @@ suspend fun removerFundoDaFoto(imagem: Bitmap): Bitmap {
                             IllegalStateException("O serviço não retornou uma imagem recortada.")
                         )
                     } else {
-                        continuacao.resume(resultado) { _, bitmapNaoEntregue, _ ->
-                            if (!bitmapNaoEntregue.isRecycled) bitmapNaoEntregue.recycle()
+                        continuacao.resume(resultado) { _ ->
+                            if (!resultado.isRecycled) resultado.recycle()
                         }
                     }
                 } else {
