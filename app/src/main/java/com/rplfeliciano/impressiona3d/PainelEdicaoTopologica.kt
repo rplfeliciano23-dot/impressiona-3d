@@ -185,6 +185,17 @@ fun PainelEdicaoTopologica(
                 enabled = malha.faces.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Preencher borda aberta") }
+            OutlinedButton(
+                onClick = {
+                    runCatching {
+                        val atualizada = FerramentasConstrucaoMalha.reorientarFaces(malha)
+                        aoAplicar(MalhaPecaEditor.salvarNaPeca(peca, atualizada), "Orientação local das faces corrigida.")
+                        erro = null
+                    }.onFailure { erro = it.message ?: "Não foi possível reorientar as faces." }
+                },
+                enabled = malha.faces.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Corrigir orientação das faces") }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = toleranciaSolda,
