@@ -27,7 +27,7 @@ object AnaliseAvancadaMalha {
         val superficieFechadaOrientada = diagnosticoTopologico.none {
             it.contains("aresta aberta", ignoreCase = true) ||
                 it.contains("arestas abertas", ignoreCase = true) ||
-                it.contains("compartilhada por mais", ignoreCase = true) ||
+                it.contains("compartilhad", ignoreCase = true) ||
                 it.contains("orientação inconsistente", ignoreCase = true)
         }
         val componentes = if (malha.faces.isEmpty()) {
