@@ -179,6 +179,41 @@ fun PainelEsculturaDireta(
                 suavidade = it
                 controlador.definirSuavidade(it)
             }, valueRange = 0f..1f)
+            Text("FERRAMENTAS DE MÁSCARA", color = EsculturaDestaque, fontSize = 10.sp)
+            Text(
+                "Selecione vértices ou faces no modo de seleção do editor e aplique proteção. As operações abaixo também funcionam na máscara pintada.",
+                color = EsculturaSecundario,
+                fontSize = 10.sp
+            )
+            val operacoesMascara = listOf(
+                "Proteger seleção" to { controlador.protegerSelecao() },
+                "Expandir" to { controlador.expandirMascara() },
+                "Contrair" to { controlador.contrairMascara() },
+                "Suavizar" to { controlador.suavizarMascara() },
+                "Inverter" to { controlador.inverterMascara() },
+                "Limpar" to { controlador.limparMascara() }
+            )
+            operacoesMascara.chunked(2).forEach { linha ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    linha.forEach { (rotulo, operacao) ->
+                        OutlinedButton(
+                            onClick = {
+                                controlador.finalizarOperacao()
+                                if (operacao()) {
+                                    visualizador?.atualizarMalha(controlador.obterCopiaMalha())
+                                    revisao++
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(rotulo, color = EsculturaTexto, fontSize = 10.sp)
+                        }
+                    }
+                }
+            }
             Text(
                 "Máscara protege a região pintada; Revelar remove a proteção. As áreas mascaradas resistem aos outros pincéis.",
                 color = EsculturaSecundario,
