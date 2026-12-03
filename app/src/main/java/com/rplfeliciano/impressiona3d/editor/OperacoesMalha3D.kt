@@ -139,9 +139,27 @@ object OperacoesMalha3D {
         require(indiceFace in malha.faces.indices) { "Face não encontrada." }
         require(dx.isFinite() && dy.isFinite() && dz.isFinite()) { "O deslocamento precisa ser válido." }
         require(dx * dx + dy * dy + dz * dz > 1e-12f) { "Informe um deslocamento diferente de zero." }
+        require(malha.faces.all { f ->
+            listOf(f.a, f.b, f.c).all { it in malha.vertices.indices } &&
+                setOf(f.a, f.b, f.c).size == 3
+        }) { "A malha possui faces com índices inválidos ou vértices repetidos." }
         val face = malha.faces[indiceFace]
-        require(listOf(face.a, face.b, face.c).all { it in malha.vertices.indices }) { "A face possui índices inválidos." }
         val base = malha.vertices
+        val origem = base[face.a]
+        val bInicial = base[face.b]
+        val cInicial = base[face.c]
+        val uxInicial = bInicial.x - origem.x
+        val uyInicial = bInicial.y - origem.y
+        val uzInicial = bInicial.z - origem.z
+        val vxInicial = cInicial.x - origem.x
+        val vyInicial = cInicial.y - origem.y
+        val vzInicial = cInicial.z - origem.z
+        val nxInicial = uyInicial * vzInicial - uzInicial * vyInicial
+        val nyInicial = uzInicial * vxInicial - uxInicial * vzInicial
+        val nzInicial = uxInicial * vyInicial - uyInicial * vxInicial
+        require((nxInicial * nxInicial + nyInicial * nyInicial + nzInicial * nzInicial).let { it.isFinite() && it > 1e-12f }) {
+            "Não é possível extrudar uma face degenerada."
+        }
         val novos = base.toMutableList()
         val novosIndices = listOf(face.a, face.b, face.c).map { indice ->
             val v = base[indice]
