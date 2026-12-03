@@ -479,6 +479,7 @@ fun EditorIntegrado(
                 )
             }
         }
+        }
 
         if (secaoFerramentas == "Objetos") {
         Card(
