@@ -11,6 +11,9 @@ class MalhaPecaEditorTest {
         val peca = Peca3D(
             nome = "Malha corrompida",
             tipo = "Cubo",
+            largura = 1f,
+            profundidade = 1f,
+            altura = 1f,
             malhaPersonalizada = DadosMalha3D(emptyList(), emptyList())
         )
         val erro = runCatching { MalhaPecaEditor.obterMalha(peca) }.exceptionOrNull()
@@ -23,6 +26,9 @@ class MalhaPecaEditorTest {
         val peca = Peca3D(
             nome = "Pontos",
             tipo = "Malha",
+            largura = 1f,
+            profundidade = 1f,
+            altura = 1f,
             malhaPersonalizada = DadosMalha3D(
                 vertices = listOf(0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f, 0f),
                 indices = emptyList()
