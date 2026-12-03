@@ -152,6 +152,14 @@ class OperacoesMalha3DTest {
         val resultado = OperacoesMalha3D.extrudarFacePelaNormal(cubo, 0, 0.5f)
         assertEquals(cubo.faces.size + 6, resultado.faces.size)
         assertTrue(OperacoesMalha3D.validarMalha(resultado).isEmpty())
+        val incidencias = resultado.faces.flatMap { face ->
+            listOf(
+                minOf(face.a, face.b) to maxOf(face.a, face.b),
+                minOf(face.b, face.c) to maxOf(face.b, face.c),
+                minOf(face.c, face.a) to maxOf(face.c, face.a)
+            )
+        }.groupingBy { it }.eachCount()
+        assertTrue("A extrusão de um sólido fechado não pode deixar arestas abertas.", incidencias.values.all { it == 2 })
     }
 
     @Test fun removerFaceDeixaAberturaSemAlterarVertices() {
