@@ -10,6 +10,7 @@ import org.junit.Test
 
 class FerramentasConstrucaoMalhaTest {
     private fun quadradoAberto() = Malha3D(
+        nome = "Quadrado aberto",
         vertices = listOf(
             Vertice3D(0f, 0f, 0f), Vertice3D(10f, 0f, 0f),
             Vertice3D(10f, 10f, 0f), Vertice3D(0f, 10f, 0f)
@@ -25,6 +26,7 @@ class FerramentasConstrucaoMalhaTest {
 
     @Test fun triangulaPoligonoConcavoSemAdicionarVertices() {
         val malha = Malha3D(
+            nome = "Polígono côncavo",
             vertices = listOf(
                 Vertice3D(0f,0f,0f), Vertice3D(4f,0f,0f),
                 Vertice3D(2f,1f,0f), Vertice3D(4f,4f,0f),
