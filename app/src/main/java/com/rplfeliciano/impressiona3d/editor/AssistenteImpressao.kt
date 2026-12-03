@@ -186,9 +186,17 @@ fun analisarProjetoParaImpressao(
             peca.malhaPersonalizada?.diagnosticar()?.isNotEmpty() == true
     }
     if (pecasInvalidas.isNotEmpty()) {
+        val detalhes = pecasInvalidas.flatMap { peca ->
+            val problemasMalha = peca.malhaPersonalizada?.diagnosticar().orEmpty()
+            if (problemasMalha.isNotEmpty()) {
+                problemasMalha.map { "${peca.nome}: $it" }
+            } else {
+                listOf("${peca.nome}: dimensões, posição ou rotação inválidas.")
+            }
+        }
         return ResultadoAnaliseImpressao(
             0f, 0f, 0f,
-            listOf("Há peças com dimensões, posição ou rotação inválidas: ${pecasInvalidas.joinToString { it.nome }}."),
+            listOf("Há dados que impedem a análise de impressão.") + detalhes,
             emptyList(),
             false
         )
