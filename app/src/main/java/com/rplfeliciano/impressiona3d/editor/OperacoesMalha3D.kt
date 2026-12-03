@@ -305,23 +305,58 @@ object OperacoesMalha3D {
      */
     fun fundirVerticesProximos(malha: Malha3D, tolerancia: Float = 0.001f): Malha3D {
         require(tolerancia > 0f && tolerancia.isFinite()) { "A tolerância precisa ser positiva e válida." }
+        val tolerancia2 = tolerancia * tolerancia
+        require(tolerancia2 > 0f && tolerancia2.isFinite()) { "A tolerância está fora da faixa numérica suportada." }
+
+        data class Celula(val x: Long, val y: Long, val z: Long)
+        fun coordenadaCelula(valor: Float): Long =
+            kotlin.math.floor(valor.toDouble() / tolerancia.toDouble())
+                .coerceIn(-4.0e18, 4.0e18)
+                .toLong()
+
         val remapeamento = IntArray(malha.vertices.size)
         val unicos = mutableListOf<Vertice3D>()
-        val tolerancia2 = tolerancia * tolerancia
-        malha.vertices.forEachIndexed { indice, v ->
-            require(v.x.isFinite() && v.y.isFinite() && v.z.isFinite()) { "A malha contém coordenadas inválidas." }
-            val existente = unicos.indexOfFirst { u ->
-                val dx = v.x - u.x
-                val dy = v.y - u.y
-                val dz = v.z - u.z
-                dx * dx + dy * dy + dz * dz <= tolerancia2
+        val grade = HashMap<Celula, MutableList<Int>>()
+
+        malha.vertices.forEachIndexed { indice, vertice ->
+            require(vertice.x.isFinite() && vertice.y.isFinite() && vertice.z.isFinite()) {
+                "A malha contém coordenadas inválidas."
             }
-            if (existente >= 0) remapeamento[indice] = existente
-            else {
-                remapeamento[indice] = unicos.size
-                unicos.add(v)
+            val celula = Celula(
+                coordenadaCelula(vertice.x),
+                coordenadaCelula(vertice.y),
+                coordenadaCelula(vertice.z)
+            )
+            var existente = -1
+            var menorIndice = Int.MAX_VALUE
+
+            for (dx in -1L..1L) for (dy in -1L..1L) for (dz in -1L..1L) {
+                val vizinha = Celula(celula.x + dx, celula.y + dy, celula.z + dz)
+                grade[vizinha]?.forEach { candidato ->
+                    if (candidato >= menorIndice) return@forEach
+                    val outro = unicos[candidato]
+                    val distanciaX = vertice.x - outro.x
+                    val distanciaY = vertice.y - outro.y
+                    val distanciaZ = vertice.z - outro.z
+                    val distancia2 = distanciaX * distanciaX +
+                        distanciaY * distanciaY + distanciaZ * distanciaZ
+                    if (distancia2 <= tolerancia2) {
+                        existente = candidato
+                        menorIndice = candidato
+                    }
+                }
+            }
+
+            if (existente >= 0) {
+                remapeamento[indice] = existente
+            } else {
+                val novoIndice = unicos.size
+                remapeamento[indice] = novoIndice
+                unicos.add(vertice)
+                grade.getOrPut(celula) { mutableListOf() }.add(novoIndice)
             }
         }
+
         val facesRemapeadas = malha.faces.mapNotNull { face ->
             if (face.a !in remapeamento.indices || face.b !in remapeamento.indices || face.c !in remapeamento.indices) {
                 null
