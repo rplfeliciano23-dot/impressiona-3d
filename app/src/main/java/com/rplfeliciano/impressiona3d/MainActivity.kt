@@ -2879,6 +2879,7 @@ private class Renderizador3D : GLSurfaceView.Renderer {
         val modelo = FloatArray(16)
         val mvp = FloatArray(16)
         Matrix.setLookAtM(camera, 0, 0f, 0f, zoom, 0f, 0f, 0f, 0f, 1f, 0f)
+        aplicarPanCamera(camera)
         Matrix.setIdentityM(rotacaoGlobal, 0)
         Matrix.rotateM(rotacaoGlobal, 0, rotacaoX, 1f, 0f, 0f)
         Matrix.rotateM(rotacaoGlobal, 0, rotacaoY, 0f, 1f, 0f)
