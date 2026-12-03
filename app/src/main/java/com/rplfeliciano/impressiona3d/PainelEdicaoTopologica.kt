@@ -63,6 +63,8 @@ fun PainelEdicaoTopologica(
     var contornoVertices by remember(peca.id) { mutableStateOf("1, 2, 3, 4") }
     var toleranciaSolda by remember(peca.id) { mutableStateOf("0.01") }
     var fatorInset by remember(peca.id) { mutableStateOf("0.2") }
+    var raioPincel by remember(peca.id) { mutableStateOf("5") }
+    var intensidadePincel by remember(peca.id) { mutableStateOf("0.5") }
     var erro by remember(peca.id) { mutableStateOf<String?>(null) }
     LaunchedEffect(faceSelecionadaViewport, malha.faces.size) {
         if (faceSelecionadaViewport in malha.faces.indices) indiceFace = faceSelecionadaViewport
@@ -380,6 +382,142 @@ fun PainelEdicaoTopologica(
                     enabled = elementoSelecionado?.indiceVertice?.let { it in malha.vertices.indices } == true,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Mover vértice selecionado") }
+
+                Text("ESCULTURA LOCAL", color = TopologiaDestaque, fontSize = 10.sp)
+                Text(
+                    "O pincel usa o vértice selecionado como centro e mede o raio em milímetros. Mover utiliza os valores ΔX, ΔY e ΔZ acima.",
+                    color = TopologiaSecundario,
+                    fontSize = 9.sp
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(
+                        value = raioPincel,
+                        onValueChange = { raioPincel = it.replace(',', '.') },
+                        label = { Text("Raio mm") },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = intensidadePincel,
+                        onValueChange = { intensidadePincel = it.replace(',', '.') },
+                        label = { Text("Força 0-1") },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(
+                        "Mover" to FerramentasTopologicas3D.Pincel.MOVER,
+                        "Empurrar" to FerramentasTopologicas3D.Pincel.EMPURRAR
+                    ).forEach { (rotulo, pincel) ->
+                        OutlinedButton(
+                            onClick = {
+                                val indice = elementoSelecionado?.indiceVertice
+                                val raio = raioPincel.toFloatOrNull()
+                                val intensidade = intensidadePincel.toFloatOrNull()
+                                val dx = deslocamentoVerticeX.toFloatOrNull()
+                                val dy = deslocamentoVerticeY.toFloatOrNull()
+                                val dz = deslocamentoVerticeZ.toFloatOrNull()
+                                if (indice == null || indice !in malha.vertices.indices ||
+                                    raio == null || intensidade == null ||
+                                    !raio.isFinite() || raio <= 0f ||
+                                    !intensidade.isFinite() || intensidade !in 0f..1f ||
+                                    dx == null || dy == null || dz == null ||
+                                    !dx.isFinite() || !dy.isFinite() || !dz.isFinite()
+                                ) {
+                                    erro = "Selecione um vértice e informe raio, força e deslocamento válidos."
+                                } else {
+                                    runCatching {
+                                        require(peca.largura > 0f && peca.altura > 0f && peca.profundidade > 0f) {
+                                            "As dimensões da peça precisam ser positivas."
+                                        }
+                                        val fisica = malha.copy(vertices = malha.vertices.map { v ->
+                                            com.rplfeliciano.impressiona3d.models.Vertice3D(
+                                                v.x * peca.largura / 2f,
+                                                v.y * peca.altura / 2f,
+                                                v.z * peca.profundidade / 2f
+                                            )
+                                        })
+                                        val resultado = FerramentasTopologicas3D.aplicarPincel(
+                                            fisica,
+                                            fisica.vertices[indice],
+                                            raio,
+                                            intensidade,
+                                            pincel,
+                                            com.rplfeliciano.impressiona3d.models.Vertice3D(dx, dy, dz)
+                                        )
+                                        val local = resultado.copy(vertices = resultado.vertices.map { v ->
+                                            com.rplfeliciano.impressiona3d.models.Vertice3D(
+                                                v.x * 2f / peca.largura,
+                                                v.y * 2f / peca.altura,
+                                                v.z * 2f / peca.profundidade
+                                            )
+                                        })
+                                        aoAplicar(
+                                            MalhaPecaEditor.salvarNaPeca(peca, local),
+                                            "Pincel $rotulo aplicado à região selecionada."
+                                        )
+                                        erro = null
+                                    }.onFailure { erro = it.message ?: "Não foi possível aplicar o pincel." }
+                                }
+                            },
+                            enabled = elementoSelecionado?.indiceVertice?.let { it in malha.vertices.indices } == true,
+                            modifier = Modifier.weight(1f)
+                        ) { Text(rotulo) }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(
+                        "Puxar" to FerramentasTopologicas3D.Pincel.PUXAR,
+                        "Suavizar" to FerramentasTopologicas3D.Pincel.SUAVIZAR
+                    ).forEach { (rotulo, pincel) ->
+                        OutlinedButton(
+                            onClick = {
+                                val indice = elementoSelecionado?.indiceVertice
+                                val raio = raioPincel.toFloatOrNull()
+                                val intensidade = intensidadePincel.toFloatOrNull()
+                                if (indice == null || indice !in malha.vertices.indices ||
+                                    raio == null || intensidade == null ||
+                                    !raio.isFinite() || raio <= 0f ||
+                                    !intensidade.isFinite() || intensidade !in 0f..1f
+                                ) {
+                                    erro = "Selecione um vértice e informe raio e força válidos."
+                                } else {
+                                    runCatching {
+                                        require(peca.largura > 0f && peca.altura > 0f && peca.profundidade > 0f) {
+                                            "As dimensões da peça precisam ser positivas."
+                                        }
+                                        val fisica = malha.copy(vertices = malha.vertices.map { v ->
+                                            com.rplfeliciano.impressiona3d.models.Vertice3D(
+                                                v.x * peca.largura / 2f,
+                                                v.y * peca.altura / 2f,
+                                                v.z * peca.profundidade / 2f
+                                            )
+                                        })
+                                        val resultado = FerramentasTopologicas3D.aplicarPincel(
+                                            fisica, fisica.vertices[indice], raio, intensidade, pincel
+                                        )
+                                        val local = resultado.copy(vertices = resultado.vertices.map { v ->
+                                            com.rplfeliciano.impressiona3d.models.Vertice3D(
+                                                v.x * 2f / peca.largura,
+                                                v.y * 2f / peca.altura,
+                                                v.z * 2f / peca.profundidade
+                                            )
+                                        })
+                                        aoAplicar(
+                                            MalhaPecaEditor.salvarNaPeca(peca, local),
+                                            "Pincel $rotulo aplicado à região selecionada."
+                                        )
+                                        erro = null
+                                    }.onFailure { erro = it.message ?: "Não foi possível aplicar o pincel." }
+                                }
+                            },
+                            enabled = elementoSelecionado?.indiceVertice?.let { it in malha.vertices.indices } == true,
+                            modifier = Modifier.weight(1f)
+                        ) { Text(rotulo) }
+                    }
+                }
+
                 Text("Criar face usando três índices de vértice (começando em 1).", color = TopologiaSecundario, fontSize = 10.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     OutlinedTextField(value = indiceFaceA, onValueChange = { indiceFaceA = it.filter(Char::isDigit) }, label = { Text("V1") }, modifier = Modifier.weight(1f), singleLine = true)

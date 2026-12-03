@@ -103,4 +103,29 @@ class FerramentasTopologicas3DTest {
         assertTrue(resultado.any { it.contains("1 face duplicada") })
     }
 
+
+    @Test
+    fun pincelEmpurrarEPuxarSeguemNormalDaSuperficie() {
+        val triangulo = Malha3D(
+            nome = "Superfície",
+            vertices = listOf(
+                Vertice3D(0f, 0f, 0f),
+                Vertice3D(1f, 0f, 0f),
+                Vertice3D(0f, 1f, 0f)
+            ),
+            faces = listOf(Face3D(0, 1, 2))
+        )
+        val empurrada = FerramentasTopologicas3D.aplicarPincel(
+            triangulo, Vertice3D(0f, 0f, 0f), 2f, 1f,
+            FerramentasTopologicas3D.Pincel.EMPURRAR
+        )
+        val puxada = FerramentasTopologicas3D.aplicarPincel(
+            triangulo, Vertice3D(0f, 0f, 0f), 2f, 1f,
+            FerramentasTopologicas3D.Pincel.PUXAR
+        )
+        assertTrue(empurrada.vertices[0].z > triangulo.vertices[0].z)
+        assertTrue(puxada.vertices[0].z < triangulo.vertices[0].z)
+    }
+
+
 }
