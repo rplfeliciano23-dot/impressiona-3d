@@ -147,6 +147,22 @@ fun PainelEdicaoTopologica(
             }
             OutlinedButton(
                 onClick = {
+                    val distancia = deslocamentoZ.toFloatOrNull()
+                    if (distancia == null || !distancia.isFinite() || distancia == 0f) {
+                        erro = "Informe uma distância válida para a extrusão pela normal."
+                    } else {
+                        runCatching {
+                            val atualizada = OperacoesMalha3D.extrudarFacePelaNormal(malha, indiceFace, distancia)
+                            aoAplicar(MalhaPecaEditor.salvarNaPeca(peca, atualizada), "Face extrudada pela normal.")
+                            erro = null
+                        }.onFailure { erro = it.message ?: "Não foi possível extrudar pela normal." }
+                    }
+                },
+                enabled = malha.faces.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Extrudar pela normal da face") }
+            OutlinedButton(
+                onClick = {
                     runCatching {
                         val atualizada = OperacoesMalha3D.removerFacesDegeneradas(malha)
                         aoAplicar(MalhaPecaEditor.salvarNaPeca(peca, atualizada), "Limpeza de faces inválidas concluída.")
