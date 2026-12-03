@@ -31,10 +31,10 @@ import com.rplfeliciano.impressiona3d.editor.ModoSelecaoMalha
 import com.rplfeliciano.impressiona3d.editor.ResultadoSelecaoMalha
 import com.rplfeliciano.impressiona3d.models.Peca3D
 
-private val TopologiaDestaque = Color(0xFF36E6A5)
-private val TopologiaTexto = Color(0xFFF0FFF4)
-private val TopologiaSecundario = Color(0xFFA7C3B1)
-private val TopologiaCartao = Color(0xFF14291F)
+private val TopologiaDestaque = Color(0xFF43D8F2)
+private val TopologiaTexto = Color(0xFFF2F6FC)
+private val TopologiaSecundario = Color(0xFFA8B6C8)
+private val TopologiaCartao = Color(0xFF151F2D)
 
 /**
  * Painel de seleção de elementos e operações topológicas por face.
