@@ -66,9 +66,9 @@ fun DialogCorteCircular3D(
     val escopo = rememberCoroutineScope()
 
     val descricaoEixo = when (eixo) {
-        EixoCorteCircular3D.X -> "O cilindro entra pela face esquerda/direita. Os deslocamentos posicionam o centro nos eixos Y e Z."
-        EixoCorteCircular3D.Y -> "O cilindro entra pela face superior/inferior. Os deslocamentos posicionam o centro nos eixos X e Z."
-        EixoCorteCircular3D.Z -> "O cilindro entra pela frente/trás. Os deslocamentos posicionam o centro nos eixos X e Y."
+        EixoCorteCircular3D.X -> "O cilindro entra pela face esquerda/direita. A posição horizontal e vertical localiza o centro do furo na face."
+        EixoCorteCircular3D.Y -> "O cilindro entra pela face superior/inferior. A posição horizontal e vertical localiza o centro do furo na face."
+        EixoCorteCircular3D.Z -> "O cilindro entra pela frente/trás. A posição horizontal e vertical localiza o centro do furo na face."
     }
     val dimensaoEixo = when (eixo) {
         EixoCorteCircular3D.X -> peca.largura
@@ -201,7 +201,7 @@ fun DialogCorteCircular3D(
                     OutlinedTextField(
                         value = deslocamentoU,
                         onValueChange = { deslocamentoU = it.filter { ch -> ch.isDigit() || ch == '-' || ch == ',' || ch == '.' } },
-                        label = { Text("Deslocamento U (mm)") },
+                        label = { Text("Deslocamento horizontal (mm)") },
                         modifier = Modifier.weight(1f),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
@@ -209,7 +209,7 @@ fun DialogCorteCircular3D(
                     OutlinedTextField(
                         value = deslocamentoV,
                         onValueChange = { deslocamentoV = it.filter { ch -> ch.isDigit() || ch == '-' || ch == ',' || ch == '.' } },
-                        label = { Text("Deslocamento V (mm)") },
+                        label = { Text("Deslocamento vertical (mm)") },
                         modifier = Modifier.weight(1f),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
