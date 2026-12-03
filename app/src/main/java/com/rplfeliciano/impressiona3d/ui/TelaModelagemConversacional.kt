@@ -18,11 +18,11 @@ import com.rplfeliciano.impressiona3d.editor.InterpretadorDescricao3D
 import com.rplfeliciano.impressiona3d.models.Peca3D
 import com.rplfeliciano.impressiona3d.models.Projeto3D
 
-private val FundoChat = Color(0xFF101722)
-private val CartaoChat = Color(0xFF1C2938)
-private val CianoChat = Color(0xFF36D6E8)
-private val TextoChat = Color(0xFFF5F5FA)
-private val ApoioChat = Color(0xFFA7ADBD)
+private val FundoChat = Color(0xFF0A1019)
+private val CartaoChat = Color(0xFF151F2D)
+private val CianoChat = Color(0xFF43D8F2)
+private val TextoChat = Color(0xFFF2F6FC)
+private val ApoioChat = Color(0xFFA8B6C8)
 private data class MensagemModelagem(val texto: String, val usuario: Boolean)
 
 @Composable

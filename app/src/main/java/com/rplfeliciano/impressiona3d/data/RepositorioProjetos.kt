@@ -22,13 +22,18 @@ private fun lerMalha(json: JSONObject?): DadosMalha3D? {
     val indices = buildList {
         for (i in 0 until indicesJson.length()) add(indicesJson.optInt(i))
     }
-    return DadosMalha3D(vertices, indices).takeIf { it.validar() }
+    val mascaraJson = json.optJSONArray("mascara")
+    val mascara = mascaraJson?.let {
+        buildList { for (i in 0 until it.length()) add(it.optDouble(i).toFloat()) }
+    }.orEmpty()
+    return DadosMalha3D(vertices, indices, mascara).takeIf { it.validar() }
 }
 
 private fun escreverMalha(malha: DadosMalha3D): JSONObject =
     JSONObject()
         .put("vertices", JSONArray(malha.vertices))
         .put("indices", JSONArray(malha.indices))
+        .put("mascara", JSONArray(malha.mascara))
 
 private fun lerEspecificacao(json: JSONObject?): Map<String, String> {
     if (json == null) return emptyMap()

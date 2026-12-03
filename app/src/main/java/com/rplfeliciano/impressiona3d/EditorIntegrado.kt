@@ -23,6 +23,7 @@ import com.rplfeliciano.impressiona3d.editor.ModoSelecaoMalha
 import com.rplfeliciano.impressiona3d.editor.ResultadoSelecaoMalha
 import com.rplfeliciano.impressiona3d.models.Peca3D
 import com.rplfeliciano.impressiona3d.models.Projeto3D
+import com.rplfeliciano.impressiona3d.ui.PainelEsculturaDireta
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -32,11 +33,11 @@ import com.rplfeliciano.impressiona3d.editor.OperacoesBooleanasProjeto
 import com.rplfeliciano.impressiona3d.editor.OperacoesMalha3D
 import com.rplfeliciano.impressiona3d.editor.FerramentasTopologicas3D
 
-private val EditorFundo = Color(0xFF081710)
-private val EditorCartao = Color(0xFF14291F)
-private val EditorDestaque = Color(0xFF36E6A5)
-private val EditorTexto = Color(0xFFF0FFF4)
-private val EditorSecundario = Color(0xFFA7C3B1)
+private val EditorFundo = Color(0xFF0A1019)
+private val EditorCartao = Color(0xFF151F2D)
+private val EditorDestaque = Color(0xFF43D8F2)
+private val EditorTexto = Color(0xFFF2F6FC)
+private val EditorSecundario = Color(0xFFA8B6C8)
 
 @Composable
 fun EditorIntegrado(
@@ -271,7 +272,7 @@ fun EditorIntegrado(
         // O viewport permanece montado enquanto os painéis e ferramentas mudam.
         Box(
             Modifier.fillMaxWidth().height(300.dp)
-                .background(Color(0xFF0C1724), RoundedCornerShape(20.dp))
+                .background(Color(0xFF101B2A), RoundedCornerShape(20.dp))
         ) {
             AndroidView(
                 factory = { contexto ->
@@ -325,7 +326,7 @@ fun EditorIntegrado(
             )
             Surface(
                 Modifier.align(Alignment.TopStart).padding(9.dp),
-                color = Color(0xCC10251B),
+                color = Color(0xCC172536),
                 shape = RoundedCornerShape(9.dp)
             ) {
                 Text(
@@ -337,7 +338,7 @@ fun EditorIntegrado(
             }
             Surface(
                 Modifier.align(Alignment.BottomEnd).padding(9.dp),
-                color = Color(0xCC10251B),
+                color = Color(0xCC172536),
                 shape = RoundedCornerShape(9.dp)
             ) {
                 Text(
@@ -477,7 +478,7 @@ fun EditorIntegrado(
                     Row(
                         Modifier.fillMaxWidth()
                             .background(
-                                if (peca.id == selecionadaId) Color(0xFF244A37) else Color(0xFF102219),
+                                if (peca.id == selecionadaId) Color(0xFF28465C) else Color(0xFF111D2B),
                                 RoundedCornerShape(11.dp)
                             )
                             .clickable { selecionadaId = peca.id }
@@ -690,6 +691,30 @@ fun EditorIntegrado(
 
                         ) { Text("Inverter faces", fontSize = 10.sp) }
                     }
+                    OutlinedButton(
+                        onClick = {
+                            runCatching {
+                                val original = MalhaPecaEditor.obterMalha(selecionada)
+                                val corrigida = MalhaPecaEditor.corrigirOrientacaoGlobal(original)
+                                when {
+                                    corrigida == null -> {
+                                        mensagem = "Correção automática indisponível: a malha precisa ser fechada, manifold e ter orientação consistente."
+                                    }
+                                    corrigida == original -> {
+                                        mensagem = "A orientação global já está positiva. Nenhuma alteração foi necessária."
+                                    }
+                                    else -> {
+                                        atualizarPeca(MalhaPecaEditor.salvarNaPeca(selecionada, corrigida))
+                                        diagnosticoMalha = emptyList()
+                                        mensagem = "Orientação global corrigida: normais externas restauradas."
+                                    }
+                                }
+                            }.onFailure {
+                                mensagem = it.message ?: "Não foi possível corrigir a orientação."
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Corrigir orientação externa automaticamente") }
                     Text("ESPELHAR GEOMETRIA", color = EditorDestaque, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     Text(
                         "Reflete a malha pelo plano central do objeto e corrige a orientação das faces.",
@@ -755,7 +780,7 @@ fun EditorIntegrado(
                     ) { Text("Analisar integridade da malha") }
                     if (diagnosticoMalha.isNotEmpty()) {
                         Column(
-                            Modifier.fillMaxWidth().background(Color(0xFF102219), RoundedCornerShape(10.dp)).padding(10.dp),
+                            Modifier.fillMaxWidth().background(Color(0xFF111D2B), RoundedCornerShape(10.dp)).padding(10.dp),
                             verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             Text("RESULTADO DA ANÁLISE", color = EditorDestaque, fontSize = 9.sp, fontWeight = FontWeight.Bold)
@@ -766,6 +791,13 @@ fun EditorIntegrado(
                     }
                 }
             }
+            PainelEsculturaDireta(
+                peca = selecionada,
+                onSalvar = { atualizada ->
+                    atualizarPeca(atualizada)
+                    mensagem = "Escultura aplicada e salva na peça selecionada."
+                }
+            )
         }
 
         if (selecionada != null && !selecionada.bloqueada) {

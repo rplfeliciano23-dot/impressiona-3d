@@ -89,12 +89,12 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-private val Fundo = Color(0xFF081710)
-private val Cartao = Color(0xFF14291F)
-private val Destaque = Color(0xFF36E6A5)
+private val Fundo = Color(0xFF0A1019)
+private val Cartao = Color(0xFF151F2D)
+private val Destaque = Color(0xFF43D8F2)
 private val Laranja = Color(0xFFFFA34D)
-private val Texto = Color(0xFFF0FFF4)
-private val Secundario = Color(0xFFA7C3B1)
+private val Texto = Color(0xFFF2F6FC)
+private val Secundario = Color(0xFFA8B6C8)
 
 @Composable
 private fun Campo(
@@ -1604,7 +1604,7 @@ fun TelaVisualizacao(
 
         Box(
             Modifier.fillMaxWidth().weight(1f)
-                .background(Color(0xFF0C1724), RoundedCornerShape(24.dp))
+                .background(Color(0xFF101B2A), RoundedCornerShape(24.dp))
                 .padding(1.dp)
         ) {
             AndroidView(
@@ -2325,7 +2325,12 @@ class MainActivity : ComponentActivity() {
                     secondary = Laranja,
                     background = Fundo,
                     surface = Cartao,
-                    onSurface = Texto
+                    onSurface = Texto,
+                    onBackground = Texto,
+                    surfaceVariant = Color(0xFF1B2939),
+                    onSurfaceVariant = Secundario,
+                    tertiary = Laranja,
+                    outline = Color(0xFF2B3A4D)
                 )
             ) {
                 var mostrarAbertura by remember { mutableStateOf(true) }

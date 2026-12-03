@@ -26,12 +26,12 @@ import com.rplfeliciano.impressiona3d.data.ModeloBiblioteca
 import com.rplfeliciano.impressiona3d.data.modelosProntosBiblioteca
 import com.rplfeliciano.impressiona3d.models.Projeto3D
 
-private val FundoBiblioteca = Color(0xFF08131F)
-private val CartaoBiblioteca = Color(0xFF172638)
-private val DestaqueBiblioteca = Color(0xFF39E6B0)
-private val TextoBiblioteca = Color(0xFFF4F8FC)
-private val SecundarioBiblioteca = Color(0xFFAAB8C8)
-private val BordaBiblioteca = Color(0xFF2B4054)
+private val FundoBiblioteca = Color(0xFF0A1019)
+private val CartaoBiblioteca = Color(0xFF151F2D)
+private val DestaqueBiblioteca = Color(0xFF43D8F2)
+private val TextoBiblioteca = Color(0xFFF2F6FC)
+private val SecundarioBiblioteca = Color(0xFFA8B6C8)
+private val BordaBiblioteca = Color(0xFF2B3A4D)
 
 @Composable
 fun TelaBiblioteca(
@@ -150,7 +150,7 @@ fun TelaBiblioteca(
             }
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF122D31)),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF172A3B)),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

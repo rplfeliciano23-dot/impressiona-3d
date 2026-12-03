@@ -1,4 +1,3 @@
-
 package com.rplfeliciano.impressiona3d.editor
 
 import com.rplfeliciano.impressiona3d.models.Face3D
@@ -13,59 +12,40 @@ object ConversorMalhaEscultura {
 
     /**
      * Converte uma Malha3D para SculptMesh.
-     *
-     * Cada face triangular é preservada.
-     * Faces com mais de três vértices não fazem
-     * parte do modelo atual Face3D.
+     * A máscara opcional é validada e preservada por vértice.
      */
-    fun paraEscultura(malha: Malha3D): SculptMesh {
-        val vertices = FloatArray(
-            malha.vertices.size * 3
-        )
-
+    fun paraEscultura(malha: Malha3D, mascara: List<Float>? = null): SculptMesh {
+        val vertices = FloatArray(malha.vertices.size * 3)
         malha.vertices.forEachIndexed { index, vertice ->
             val offset = index * 3
-
             vertices[offset] = vertice.x
             vertices[offset + 1] = vertice.y
             vertices[offset + 2] = vertice.z
         }
-
-        val indices = IntArray(
-            malha.faces.size * 3
-        )
-
+        val indices = IntArray(malha.faces.size * 3)
         malha.faces.forEachIndexed { index, face ->
             val offset = index * 3
-
             indices[offset] = face.a
             indices[offset + 1] = face.b
             indices[offset + 2] = face.c
         }
-
-        return SculptMesh(
-            vertices = vertices,
-            indices = indices
-        )
+        val mascaraValida = mascara?.takeIf {
+            it.size == malha.vertices.size && it.all { valor -> valor.isFinite() && valor in 0f..1f }
+        }?.toFloatArray()
+        return SculptMesh(vertices = vertices, indices = indices, masks = mascaraValida)
     }
 
     /**
      * Converte uma SculptMesh para Malha3D.
-     *
-     * O nome pode ser informado para identificar
-     * a nova malha no projeto.
+     * O nome pode ser informado para identificar a nova malha no projeto.
      */
     fun paraMalha3D(
         malha: SculptMesh,
         nome: String = "Malha esculpida"
     ): Malha3D {
-        val vertices = ArrayList<com.rplfeliciano.impressiona3d.models.Vertice3D>(
-            malha.vertexCount
-        )
-
+        val vertices = ArrayList<com.rplfeliciano.impressiona3d.models.Vertice3D>(malha.vertexCount)
         for (i in 0 until malha.vertexCount) {
             val offset = i * 3
-
             vertices.add(
                 com.rplfeliciano.impressiona3d.models.Vertice3D(
                     x = malha.vertices[offset],
@@ -74,14 +54,9 @@ object ConversorMalhaEscultura {
                 )
             )
         }
-
-        val faces = ArrayList<Face3D>(
-            malha.triangleCount
-        )
-
+        val faces = ArrayList<Face3D>(malha.triangleCount)
         for (i in 0 until malha.triangleCount) {
             val offset = i * 3
-
             faces.add(
                 Face3D(
                     a = malha.indices[offset],
@@ -90,11 +65,6 @@ object ConversorMalhaEscultura {
                 )
             )
         }
-
-        return Malha3D(
-            nome = nome,
-            vertices = vertices,
-            faces = faces
-        )
+        return Malha3D(nome = nome, vertices = vertices, faces = faces)
     }
 }

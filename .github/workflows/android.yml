@@ -8,6 +8,7 @@ on:
       - main
       - feature/editor-integrado
       - feature/ferramentas-modelagem-avancadas
+      - feature/escultura-integrada-editor
   pull_request:
     branches:
       - main

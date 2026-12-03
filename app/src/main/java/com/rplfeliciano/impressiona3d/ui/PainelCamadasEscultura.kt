@@ -30,7 +30,7 @@ fun PainelCamadasEscultura(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF1C2938)),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF151F2D)),
         shape = RoundedCornerShape(18.dp)
     ) {
         Column(
@@ -39,19 +39,19 @@ fun PainelCamadasEscultura(
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("CAMADAS DE ESCULTURA", color = Color(0xFF36D6E8), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                    Text("Edições independentes", color = Color(0xFFF5F5FA), fontWeight = FontWeight.Bold)
+                    Text("CAMADAS DE ESCULTURA", color = Color(0xFF43D8F2), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("Edições independentes", color = Color(0xFFF2F6FC), fontWeight = FontWeight.Bold)
                 }
                 Button(onClick = onCriar) { Text("+ Nova") }
             }
             if (camadas.isEmpty()) {
-                Text("Nenhuma camada salva. Crie uma para guardar uma etapa da escultura.", color = Color(0xFFA7ADBD), fontSize = 12.sp)
+                Text("Nenhuma camada salva. Crie uma para guardar uma etapa da escultura.", color = Color(0xFFA8B6C8), fontSize = 12.sp)
             }
             camadas.forEachIndexed { index, camada ->
                 Row(
                     Modifier.fillMaxWidth()
                         .background(
-                            if (camada.id == selecionadaId) Color(0xFF20445A) else Color(0xFF14202D),
+                            if (camada.id == selecionadaId) Color(0xFF1D4058) else Color(0xFF111B29),
                             RoundedCornerShape(12.dp)
                         )
                         .padding(horizontal = 8.dp, vertical = 7.dp),
@@ -60,15 +60,15 @@ fun PainelCamadasEscultura(
                 ) {
                     TextButton(onClick = { onSelecionar(camada.id) }, modifier = Modifier.weight(1f)) {
                         Column(Modifier.fillMaxWidth()) {
-                            Text("${index + 1}. ${camada.nome}", color = Color(0xFFF5F5FA), fontWeight = FontWeight.SemiBold)
+                            Text("${index + 1}. ${camada.nome}", color = Color(0xFFF2F6FC), fontWeight = FontWeight.SemiBold)
                             Text(
                                 if (camada.bloqueada) "Bloqueada" else if (camada.visivel) "Visível • editável" else "Oculta",
-                                color = Color(0xFFA7ADBD), fontSize = 10.sp
+                                color = Color(0xFFA8B6C8), fontSize = 10.sp
                             )
                         }
                     }
                     TextButton(onClick = { onVisibilidade(camada.id, !camada.visivel) }) {
-                        Text(if (camada.visivel) "◉" else "◎", color = Color(0xFF36D6E8))
+                        Text(if (camada.visivel) "◉" else "◎", color = Color(0xFF43D8F2))
                     }
                     TextButton(onClick = { onBloqueio(camada.id, !camada.bloqueada) }) {
                         Text(if (camada.bloqueada) "🔒" else "🔓")
