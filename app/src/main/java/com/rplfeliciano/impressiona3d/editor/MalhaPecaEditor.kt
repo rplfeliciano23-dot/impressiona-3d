@@ -17,7 +17,11 @@ object MalhaPecaEditor {
 
     fun obterMalha(peca: Peca3D): Malha3D {
         val dados = peca.malhaPersonalizada
-        if (dados != null && dados.vertices.size % 3 == 0 && dados.indices.size % 3 == 0) {
+        if (dados != null) {
+            val problemas = dados.diagnosticar()
+            require(problemas.isEmpty()) {
+                "A malha personalizada de ${peca.nome} está inválida: ${problemas.joinToString(" ")}"
+            }
             return Malha3D(
                 nome = peca.nome,
                 vertices = dados.vertices.chunked(3).map { Vertice3D(it[0], it[1], it[2]) },
