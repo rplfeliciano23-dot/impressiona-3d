@@ -24,6 +24,11 @@ import com.rplfeliciano.impressiona3d.editor.ResultadoSelecaoMalha
 import com.rplfeliciano.impressiona3d.models.Peca3D
 import com.rplfeliciano.impressiona3d.models.Projeto3D
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.rplfeliciano.impressiona3d.editor.OperacaoBooleana3D
+import com.rplfeliciano.impressiona3d.editor.OperacoesBooleanasProjeto
 
 private val EditorFundo = Color(0xFF081710)
 private val EditorCartao = Color(0xFF14291F)
@@ -70,6 +75,10 @@ fun EditorIntegrado(
     var modoSelecaoMalha by remember { mutableStateOf(ModoSelecaoMalha.FACE) }
     var elementoSelecionadoViewport by remember(selecionadaId) { mutableStateOf<ResultadoSelecaoMalha?>(null) }
     var buscaBiblioteca by remember { mutableStateOf("") }
+    var mostrarMenuBooleana by remember { mutableStateOf(false) }
+    var idPecaBooleana by remember(pecas, selecionadaId) { mutableStateOf(pecas.firstOrNull { it.id != selecionadaId && it.visivel && !it.bloqueada }?.id) }
+    var booleanaEmAndamento by remember { mutableStateOf(false) }
+    val escopoEditor = rememberCoroutineScope()
     val modelosBiblioteca = remember { modelosProntosBiblioteca() }
 
     val projetoAtual = remember(idProjeto, nomeProjeto, pecas) {
@@ -127,6 +136,33 @@ fun EditorIntegrado(
     }
 
     val selecionada = pecas.firstOrNull { it.id == selecionadaId }
+
+    fun executarBooleana(operacao: OperacaoBooleana3D) {
+        val primeira = selecionada
+        val segundaId = idPecaBooleana
+        if (primeira == null || segundaId == null || booleanaEmAndamento) {
+            mensagem = "Escolha dois objetos visíveis e desbloqueados."
+            return
+        }
+        val idsAntes = pecas.map { it.id }.toSet()
+        booleanaEmAndamento = true
+        mensagem = "Calculando geometria. Isso pode levar alguns instantes..."
+        escopoEditor.launch {
+            try {
+                val resultado = withContext(Dispatchers.Default) {
+                    OperacoesBooleanasProjeto.executar(projetoAtual, primeira.id, segundaId, operacao)
+                }
+                val novaPeca = resultado.pecas.firstOrNull { it.id !in idsAntes }
+                registrarPecas(resultado.pecas)
+                selecionadaId = novaPeca?.id
+                mensagem = "Operação ${operacao.name.lowercase()} concluída. As duas peças foram substituídas pelo sólido resultante."
+            } catch (falha: Exception) {
+                mensagem = falha.message ?: "Não foi possível concluir a operação booleana."
+            } finally {
+                booleanaEmAndamento = false
+            }
+        }
+    }
 
     fun atualizarPeca(atualizada: Peca3D) {
         val indice = pecas.indexOfFirst { it.id == atualizada.id }
@@ -570,6 +606,44 @@ fun EditorIntegrado(
             )
         }
 
+        if (selecionada != null && pecas.count { it.id != selecionada.id && it.visivel && !it.bloqueada } > 0) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = EditorCartao),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("OPERAÇÕES BOOLEANAS", color = EditorDestaque, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("Combine sólidos fechados para criar uma nova geometria.", color = EditorSecundario, fontSize = 10.sp)
+                    Box {
+                        OutlinedButton(
+                            onClick = { mostrarMenuBooleana = true },
+                            enabled = !booleanaEmAndamento,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(pecas.firstOrNull { it.id == idPecaBooleana }?.nome ?: "Escolher segundo objeto")
+                        }
+                        DropdownMenu(expanded = mostrarMenuBooleana, onDismissRequest = { mostrarMenuBooleana = false }) {
+                            pecas.filter { it.id != selecionada.id && it.visivel && !it.bloqueada }.forEach { peca ->
+                                DropdownMenuItem(
+                                    text = { Text(peca.nome) },
+                                    onClick = { idPecaBooleana = peca.id; mostrarMenuBooleana = false }
+                                )
+                            }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(onClick = { executarBooleana(OperacaoBooleana3D.UNIAO) }, enabled = !booleanaEmAndamento && idPecaBooleana != null, modifier = Modifier.weight(1f)) { Text("União") }
+                        OutlinedButton(onClick = { executarBooleana(OperacaoBooleana3D.DIFERENCA) }, enabled = !booleanaEmAndamento && idPecaBooleana != null, modifier = Modifier.weight(1f)) { Text("Diferença") }
+                        OutlinedButton(onClick = { executarBooleana(OperacaoBooleana3D.INTERSECAO) }, enabled = !booleanaEmAndamento && idPecaBooleana != null, modifier = Modifier.weight(1f)) { Text("Interseção") }
+                    }
+                    if (booleanaEmAndamento) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth(), color = EditorDestaque)
+                    }
+                }
+            }
+        }
+
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { onImportarModelo(projetoAtual) }, modifier = Modifier.weight(1f)) { Text("Importar modelo") }
             OutlinedButton(onClick = { onCriarPelaFoto(projetoAtual) }, modifier = Modifier.weight(1f)) { Text("Criar pela foto") }
@@ -578,7 +652,7 @@ fun EditorIntegrado(
         mensagemImportacao?.let { Text(it, color = EditorDestaque, fontSize = 11.sp) }
         mensagem?.let { Text(it, color = EditorDestaque, fontSize = 11.sp) }
         Text(
-            "Esta é a primeira etapa do editor integrado. As ferramentas disponíveis alteram os dados reais das peças e atualizam a visualização. Recursos geométricos avançados serão conectados nas próximas etapas.",
+            "O editor integrado reúne modelagem por objetos, seleção topológica, operações booleanas, escultura, importação e preparação para impressão. Recursos que dependem de validação externa, como fatiamento real, são identificados como recomendações.",
             color = EditorSecundario,
             fontSize = 10.sp,
             lineHeight = 14.sp
