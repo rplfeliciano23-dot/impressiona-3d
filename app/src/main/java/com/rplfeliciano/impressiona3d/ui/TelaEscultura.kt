@@ -36,11 +36,11 @@ import com.rplfeliciano.impressiona3d.rendering.VisualizadorEscultura3D
 import java.util.Locale
 import java.util.UUID
 
-private val FundoEscultura = Color(0xFF101722)
-private val CartaoEscultura = Color(0xFF1C2938)
-private val DestaqueEscultura = Color(0xFF36D6E8)
-private val TextoEscultura = Color(0xFFF5F5FA)
-private val SecundarioEscultura = Color(0xFFA7ADBD)
+private val FundoEscultura = Color(0xFF0A1019)
+private val CartaoEscultura = Color(0xFF151F2D)
+private val DestaqueEscultura = Color(0xFF43D8F2)
+private val TextoEscultura = Color(0xFFF2F6FC)
+private val SecundarioEscultura = Color(0xFFA8B6C8)
 
 private fun encontrarActivity(contexto: Context): Activity? {
     var atual: Context? = contexto
@@ -245,7 +245,7 @@ fun TelaEscultura(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         if (telaCheia) {
-            Box(Modifier.fillMaxSize().background(Color(0xFF0C1724))) {
+            Box(Modifier.fillMaxSize().background(Color(0xFF101B2A))) {
                 AndroidView(
                     factory = { ctx ->
                         VisualizadorEscultura3D(ctx, controlador) { revisaoHistorico++ }.also {
@@ -360,7 +360,7 @@ fun TelaEscultura(
             onExcluir = ::excluirCamada
         )
 
-        Box(Modifier.fillMaxWidth().height(340.dp).background(Color(0xFF0C1724), RoundedCornerShape(24.dp))) {
+        Box(Modifier.fillMaxWidth().height(340.dp).background(Color(0xFF101B2A), RoundedCornerShape(24.dp))) {
             AndroidView(
                 factory = { ctx ->
                     VisualizadorEscultura3D(ctx, controlador) { revisaoHistorico++ }.also {
