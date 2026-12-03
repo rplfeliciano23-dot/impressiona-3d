@@ -64,6 +64,7 @@ fun EditorIntegrado(
     var eixoGizmo by remember { mutableStateOf("X") }
     var mostrarAdicionar by remember { mutableStateOf(false) }
     var mensagem by remember { mutableStateOf<String?>(null) }
+    var faceSelecionadaViewport by remember(selecionadaId) { mutableIntStateOf(-1) }
     var buscaBiblioteca by remember { mutableStateOf("") }
     val modelosBiblioteca = remember { modelosProntosBiblioteca() }
 
@@ -218,6 +219,9 @@ fun EditorIntegrado(
                     Visualizador3D(contexto).apply {
                         definirProjeto(projetoAtual)
                         configurarGizmo(selecionadaId, modo, eixoGizmo)
+                        configurarSelecaoDeFace { id, indice ->
+                            if (id == selecionadaId) faceSelecionadaViewport = indice
+                        }
                         configurarManipulacao(
                             modo, eixoGizmo, selecionada?.bloqueada != false,
                             aoManipular = { eixo, deslocamento ->
@@ -235,6 +239,9 @@ fun EditorIntegrado(
                 update = {
                     it.definirProjeto(projetoAtual)
                     it.configurarGizmo(selecionadaId, modo, eixoGizmo)
+                    it.configurarSelecaoDeFace { id, indice ->
+                        if (id == selecionadaId) faceSelecionadaViewport = indice
+                    }
                     it.configurarManipulacao(
                         modo, eixoGizmo, selecionada?.bloqueada != false,
                         aoManipular = { eixo, deslocamento ->
@@ -542,6 +549,7 @@ fun EditorIntegrado(
         if (selecionada != null && !selecionada.bloqueada) {
             PainelEdicaoTopologica(
                 peca = selecionada,
+                faceSelecionadaViewport = faceSelecionadaViewport,
                 aoAplicar = { atualizada, texto ->
                     atualizarPeca(atualizada)
                     mensagem = texto
