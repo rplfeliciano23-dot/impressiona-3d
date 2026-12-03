@@ -2125,7 +2125,7 @@ private fun TelaPrincipal() {
                                 if (peca.id == pecaEsculturaId) {
                                     peca.copy(
                                         nome = nome,
-                                        malhaPersonalizada = peca.malhaPersonalizada ?: malha,
+                                        malhaPersonalizada = malha,
                                         camadasEscultura = camadas
                                     )
                                 } else {
