@@ -78,6 +78,44 @@ class ControladorEscultura(
         }
     }
 
+    /** Aplica uma máscara aos elementos selecionados atualmente. */
+    fun protegerSelecao(): Boolean {
+        val nova = malhaAtual.masks?.clone() ?: FloatArray(malhaAtual.vertexCount)
+        facesSelecionadas.forEach { face ->
+            if (face in 0 until malhaAtual.triangleCount) {
+                for (k in 0..2) nova[malhaAtual.indices[face * 3 + k]] = 1f
+            }
+        }
+        verticesSelecionados.forEach { if (it in nova.indices) nova[it] = 1f }
+        return aplicarNovaMascara(nova)
+    }
+
+    fun inverterMascara(): Boolean =
+        aplicarNovaMascara(OperacoesMascaraEscultura.inverter(malhaAtual.masks ?: FloatArray(malhaAtual.vertexCount)))
+
+    fun expandirMascara(intensidade: Float = 1f): Boolean =
+        aplicarNovaMascara(OperacoesMascaraEscultura.expandir(malhaAtual, malhaAtual.masks ?: FloatArray(malhaAtual.vertexCount), intensidade))
+
+    fun contrairMascara(intensidade: Float = 1f): Boolean =
+        aplicarNovaMascara(OperacoesMascaraEscultura.contrair(malhaAtual, malhaAtual.masks ?: FloatArray(malhaAtual.vertexCount), intensidade))
+
+    fun suavizarMascara(intensidade: Float = 0.5f): Boolean =
+        aplicarNovaMascara(OperacoesMascaraEscultura.suavizar(malhaAtual, malhaAtual.masks ?: FloatArray(malhaAtual.vertexCount), intensidade))
+
+    fun limparMascara(): Boolean =
+        aplicarNovaMascara(OperacoesMascaraEscultura.limpar(malhaAtual.vertexCount))
+
+    private fun aplicarNovaMascara(nova: FloatArray): Boolean {
+        if (nova.size != malhaAtual.vertexCount) return false
+        val atual = malhaAtual.masks ?: FloatArray(malhaAtual.vertexCount)
+        if (nova.indices.all { kotlin.math.abs(nova[it] - atual[it]) < 0.00001f }) return false
+        malhaAtual.masks = nova
+        atualizarCoresVisualizacao()
+        historico.registrar(malhaAtual)
+        possuiAlteracoes = false
+        return true
+    }
+
     fun limparSelecao() {
         verticesSelecionados.clear()
         facesSelecionadas.clear()
