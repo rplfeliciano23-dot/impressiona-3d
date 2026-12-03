@@ -57,6 +57,22 @@ class OperacoesMalha3DTest {
         assertEquals(Face3D(0, 1, 2), limpa.faces.single())
     }
 
+    @Test fun deslocarArestaMoveOsDoisExtremosSemAlterarOsDemaisVertices() {
+        val malha = Malha3D(
+            nome = "Aresta",
+            vertices = listOf(
+                Vertice3D(0f, 0f, 0f),
+                Vertice3D(1f, 0f, 0f),
+                Vertice3D(0f, 1f, 0f)
+            ),
+            faces = listOf(Face3D(0, 1, 2))
+        )
+        val resultado = OperacoesMalha3D.deslocarAresta(malha, 0 to 1, 0f, 2f, 0f)
+        assertEquals(Vertice3D(0f, 2f, 0f), resultado.vertices[0])
+        assertEquals(Vertice3D(1f, 2f, 0f), resultado.vertices[1])
+        assertEquals(Vertice3D(0f, 1f, 0f), resultado.vertices[2])
+    }
+
     @Test fun malhaGeradaContinuaValidaDepoisDeDeslocar() {
         val cubo = FabricaMalhas3D.criarCubo()
         val movido = OperacoesMalha3D.deslocarMalha(cubo, 4f, -2f, 8f)
