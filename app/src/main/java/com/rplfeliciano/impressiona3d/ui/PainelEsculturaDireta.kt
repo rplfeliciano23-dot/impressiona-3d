@@ -32,6 +32,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.rplfeliciano.impressiona3d.editor.ControladorEscultura
 import com.rplfeliciano.impressiona3d.editor.ConversorMalhaEscultura
 import com.rplfeliciano.impressiona3d.editor.MalhaPecaEditor
+import com.rplfeliciano.impressiona3d.editor.ModoEdicaoMalha
 import com.rplfeliciano.impressiona3d.editor.TipoPincelEscultura
 import com.rplfeliciano.impressiona3d.models.CamadaEsculturaDados
 import com.rplfeliciano.impressiona3d.models.DadosMalha3D
@@ -179,6 +180,29 @@ fun PainelEsculturaDireta(
                 suavidade = it
                 controlador.definirSuavidade(it)
             }, valueRange = 0f..1f)
+            Text("MODO DE INTERAÇÃO", color = EsculturaDestaque, fontSize = 10.sp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                listOf(
+                    ModoEdicaoMalha.ESCULPIR to "Esculpir",
+                    ModoEdicaoMalha.VERTICES to "Vértices",
+                    ModoEdicaoMalha.FACES to "Faces"
+                ).forEach { (modo, rotulo) ->
+                    OutlinedButton(
+                        onClick = {
+                            controlador.finalizarOperacao()
+                            controlador.definirModoEdicao(modo)
+                            visualizador?.atualizarMalha(controlador.obterCopiaMalha())
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(rotulo, color = EsculturaTexto, fontSize = 10.sp)
+                    }
+                }
+            }
+            Text("Toque na malha no modo Vértices ou Faces para selecionar. Depois use Proteger seleção.", color = EsculturaSecundario, fontSize = 10.sp)
             Text("FERRAMENTAS DE MÁSCARA", color = EsculturaDestaque, fontSize = 10.sp)
             Text(
                 "Selecione vértices ou faces no modo de seleção do editor e aplique proteção. As operações abaixo também funcionam na máscara pintada.",
