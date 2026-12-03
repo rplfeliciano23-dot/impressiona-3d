@@ -18,10 +18,20 @@ object MalhaPecaEditor {
     fun obterMalha(peca: Peca3D): Malha3D {
         val dados = peca.malhaPersonalizada
         if (dados != null) {
-            val problemas = dados.diagnosticar()
-            require(problemas.isEmpty()) {
-                "A malha personalizada de ${peca.nome} está inválida: ${problemas.joinToString(" ")}"
+            val errosEstruturais = mutableListOf<String>()
+            if (dados.vertices.isEmpty()) errosEstruturais += "A malha não possui vértices."
+            if (dados.vertices.size % 3 != 0) errosEstruturais += "A lista de vértices não forma coordenadas XYZ completas."
+            if (dados.vertices.any { !it.isFinite() }) errosEstruturais += "A malha contém coordenadas não finitas."
+            if (dados.indices.size % 3 != 0) errosEstruturais += "A lista de índices não forma triângulos completos."
+            val quantidadeVertices = dados.vertices.size / 3
+            if (dados.indices.any { it !in 0 until quantidadeVertices }) {
+                errosEstruturais += "A malha referencia vértices inexistentes."
             }
+            if (dados.indices.isNotEmpty()) errosEstruturais += dados.diagnosticar()
+            require(errosEstruturais.distinct().isEmpty()) {
+                "A malha personalizada de ${peca.nome} está inválida: ${errosEstruturais.distinct().joinToString(" ")}"
+            }
+            // Uma malha sem faces ainda pode ser um conjunto válido de vértices em edição.
             return Malha3D(
                 nome = peca.nome,
                 vertices = dados.vertices.chunked(3).map { Vertice3D(it[0], it[1], it[2]) },
