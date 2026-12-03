@@ -1,6 +1,7 @@
 package com.rplfeliciano.impressiona3d.editor
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix as GraphicsMatrix
 import androidx.core.content.FileProvider
@@ -9,7 +10,12 @@ import java.io.FileOutputStream
 import android.media.ExifInterface
 import android.net.Uri
 
-fun decodificarFotoParaRelevo(contexto: Context, uri: Uri): android.graphics.Bitmap {
+/**
+ * Decodifica a foto em resolução de trabalho e aplica todas as orientações EXIF,
+ * incluindo espelhamentos usados por algumas câmeras frontais e aplicativos.
+ * Executar em Dispatchers.IO.
+ */
+fun decodificarFotoParaRelevo(contexto: Context, uri: Uri): Bitmap {
     val opcoesLimites = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     val fluxoLimites = contexto.contentResolver.openInputStream(uri)
         ?: error("Não foi possível ler a foto selecionada.")
@@ -19,9 +25,12 @@ fun decodificarFotoParaRelevo(contexto: Context, uri: Uri): android.graphics.Bit
     }
 
     var amostra = 1
-    while (opcoesLimites.outWidth / amostra > 1200 || opcoesLimites.outHeight / amostra > 1200) {
+    while (opcoesLimites.outWidth / amostra > 1200 ||
+        opcoesLimites.outHeight / amostra > 1200
+    ) {
         amostra *= 2
     }
+
     val orientacao = runCatching {
         contexto.contentResolver.openInputStream(uri)?.use { fluxo ->
             ExifInterface(fluxo).getAttributeInt(
@@ -33,29 +42,36 @@ fun decodificarFotoParaRelevo(contexto: Context, uri: Uri): android.graphics.Bit
 
     val opcoes = BitmapFactory.Options().apply {
         inSampleSize = amostra
-        inPreferredConfig = android.graphics.Bitmap.Config.ARGB_8888
+        inPreferredConfig = Bitmap.Config.ARGB_8888
     }
     val bitmap = contexto.contentResolver.openInputStream(uri)?.use {
         BitmapFactory.decodeStream(it, null, opcoes)
     } ?: error("O formato da imagem não pôde ser decodificado.")
 
-    val graus = when (orientacao) {
-        ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-        ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-        ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-        else -> 0f
+    val matriz = GraphicsMatrix()
+    when (orientacao) {
+        ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matriz.setScale(-1f, 1f)
+        ExifInterface.ORIENTATION_ROTATE_180 -> matriz.setRotate(180f)
+        ExifInterface.ORIENTATION_FLIP_VERTICAL -> matriz.setScale(1f, -1f)
+        ExifInterface.ORIENTATION_TRANSPOSE -> {
+            matriz.setRotate(90f)
+            matriz.postScale(-1f, 1f)
+        }
+        ExifInterface.ORIENTATION_ROTATE_90 -> matriz.setRotate(90f)
+        ExifInterface.ORIENTATION_TRANSVERSE -> {
+            matriz.setRotate(-90f)
+            matriz.postScale(-1f, 1f)
+        }
+        ExifInterface.ORIENTATION_ROTATE_270 -> matriz.setRotate(270f)
+        else -> return bitmap
     }
-    if (graus == 0f) return bitmap
 
-    val matriz = GraphicsMatrix().apply { postRotate(graus) }
-    return android.graphics.Bitmap.createBitmap(
-        bitmap, 0, 0, bitmap.width, bitmap.height, matriz, true
-    ).also { orientada ->
-        if (orientada !== bitmap) bitmap.recycle()
+    return try {
+        Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matriz, true)
+    } finally {
+        if (!bitmap.isRecycled) bitmap.recycle()
     }
 }
-
-
 
 /** Importa uma foto para o armazenamento privado, já reduzida e orientada. Executar em Dispatchers.IO. */
 fun importarFotoReferencia(contexto: Context, uri: Uri): String {
@@ -67,12 +83,16 @@ fun importarFotoReferencia(contexto: Context, uri: Uri): String {
         val arquivo = File.createTempFile("referencia_importada_", ".jpg", pasta)
         try {
             FileOutputStream(arquivo).use { saida ->
-                if (!bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, saida)) {
+                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 88, saida)) {
                     error("Não foi possível salvar a foto otimizada.")
                 }
                 saida.flush()
             }
-            return FileProvider.getUriForFile(contexto, "${contexto.packageName}.fileprovider", arquivo).toString()
+            return FileProvider.getUriForFile(
+                contexto,
+                "${contexto.packageName}.fileprovider",
+                arquivo
+            ).toString()
         } catch (falha: Throwable) {
             arquivo.delete()
             throw falha
