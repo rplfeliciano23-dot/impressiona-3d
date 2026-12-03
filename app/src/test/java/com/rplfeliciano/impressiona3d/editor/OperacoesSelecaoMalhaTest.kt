@@ -22,8 +22,8 @@ class OperacoesSelecaoMalhaTest {
 
     @Test fun reduzirVerticesRemoveBordaDaSelecao() {
         val malha = malhaDoisTriangulos()
-        val resultado = OperacoesSelecaoMalha.reduzirVertices(malha, setOf(0, 1, 2, 3))
-        assertEquals(setOf(1, 2), resultado)
+        val resultado = OperacoesSelecaoMalha.reduzirVertices(malha, setOf(0, 1, 2))
+        assertEquals(setOf(0), resultado)
     }
 
     @Test fun inverterVerticesSelecionaComplemento() {
