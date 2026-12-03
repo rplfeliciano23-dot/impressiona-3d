@@ -27,12 +27,14 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.rplfeliciano.impressiona3d.editor.ControladorEscultura
 import com.rplfeliciano.impressiona3d.editor.ModoEdicaoMalha
 import com.rplfeliciano.impressiona3d.editor.TipoPincelEscultura
+import com.rplfeliciano.impressiona3d.models.CamadaEsculturaDados
 import com.rplfeliciano.impressiona3d.models.DadosMalha3D
 import com.rplfeliciano.impressiona3d.models.FabricaMalhasEscultura
 import com.rplfeliciano.impressiona3d.models.Projeto3D
 import com.rplfeliciano.impressiona3d.models.SculptMesh
 import com.rplfeliciano.impressiona3d.rendering.VisualizadorEscultura3D
 import java.util.Locale
+import java.util.UUID
 
 private val FundoEscultura = Color(0xFF101722)
 private val CartaoEscultura = Color(0xFF1C2938)
@@ -61,15 +63,16 @@ fun TelaEscultura(
     projetoInicial: Projeto3D? = null,
     pecaInicialId: String? = null,
     onVoltar: () -> Unit,
-    onSalvar: (String, DadosMalha3D) -> Unit
+    onSalvar: (String, DadosMalha3D, List<CamadaEsculturaDados>) -> Unit
 ) {
     val pecaInicial = projetoInicial?.pecas?.firstOrNull {
         it.id == pecaInicialId
     }
 
     val controlador = remember(projetoInicial?.id, pecaInicial?.id) {
-        val malhaSalva = pecaInicial?.malhaPersonalizada
+        val malhaSalva = pecaInicial?.camadasEscultura?.firstOrNull { it.visivel }?.malha
             ?.takeIf { it.validar() }
+            ?: pecaInicial?.malhaPersonalizada?.takeIf { it.validar() }
 
         val malhaInicial = if (malhaSalva != null) {
             SculptMesh(
@@ -89,6 +92,13 @@ fun TelaEscultura(
     var visualizador by remember {
         mutableStateOf<VisualizadorEscultura3D?>(null)
     }
+    val camadasEscultura = remember(pecaInicial?.id) {
+        mutableStateListOf<CamadaEsculturaDados>().apply { addAll(pecaInicial?.camadasEscultura.orEmpty()) }
+    }
+    var camadaSelecionadaId by remember(pecaInicial?.id) {
+        mutableStateOf(camadasEscultura.firstOrNull { it.visivel }?.id)
+    }
+    val camadaAtivaBloqueada = camadasEscultura.firstOrNull { it.id == camadaSelecionadaId }?.bloqueada == true
 
     var revisaoHistorico by remember { mutableIntStateOf(0) }
     val quantidadeOperacoes = remember(revisaoHistorico) {
@@ -131,12 +141,98 @@ fun TelaEscultura(
         onDispose { barras?.show(WindowInsetsCompat.Type.systemBars()) }
     }
 
+    fun dadosMalhaAtual(): DadosMalha3D {
+        controlador.finalizarOperacao()
+        val copia = controlador.obterCopiaMalha()
+        return DadosMalha3D(copia.vertices.toList(), copia.indices.toList())
+    }
+
+    fun salvarSnapshotCamada() {
+        val id = camadaSelecionadaId ?: return
+        val indice = camadasEscultura.indexOfFirst { it.id == id }
+        if (indice >= 0) camadasEscultura[indice] = camadasEscultura[indice].copy(malha = dadosMalhaAtual())
+    }
+
+    fun selecionarCamada(id: String) {
+        salvarSnapshotCamada()
+        val indiceCamada = camadasEscultura.indexOfFirst { it.id == id }
+        if (indiceCamada < 0) return
+        if (!camadasEscultura[indiceCamada].visivel) camadasEscultura[indiceCamada] = camadasEscultura[indiceCamada].copy(visivel = true)
+        val camada = camadasEscultura[indiceCamada]
+        camadaSelecionadaId = id
+        controlador.substituirMalha(SculptMesh(camada.malha.vertices.toFloatArray(), camada.malha.indices.toIntArray()))
+        visualizador?.atualizarMalha(controlador.obterCopiaMalha())
+        visualizador?.definirModoEscultura(!modoGirar && !camada.bloqueada)
+        revisaoHistorico++
+    }
+
+    fun criarCamada() {
+        if (camadasEscultura.size >= 30) return
+        salvarSnapshotCamada()
+        val malha = dadosMalhaAtual()
+        val camada = CamadaEsculturaDados(nome = "Camada ${camadasEscultura.size + 1}", malha = malha)
+        camadasEscultura.add(camada)
+        camadaSelecionadaId = camada.id
+        controlador.substituirMalha(SculptMesh(malha.vertices.toFloatArray(), malha.indices.toIntArray()))
+        visualizador?.atualizarMalha(controlador.obterCopiaMalha())
+        visualizador?.definirModoEscultura(!modoGirar)
+        revisaoHistorico++
+    }
+
+    fun duplicarCamada(id: String) {
+        if (camadasEscultura.size >= 30) return
+        salvarSnapshotCamada()
+        val origem = camadasEscultura.firstOrNull { it.id == id } ?: return
+        val copia = origem.copy(id = UUID.randomUUID().toString(), nome = "${origem.nome} (cópia)", visivel = true, bloqueada = false)
+        camadasEscultura.add(copia)
+        camadaSelecionadaId = copia.id
+        controlador.substituirMalha(SculptMesh(copia.malha.vertices.toFloatArray(), copia.malha.indices.toIntArray()))
+        visualizador?.atualizarMalha(controlador.obterCopiaMalha())
+        revisaoHistorico++
+    }
+
+    fun alterarVisibilidadeCamada(id: String, visivel: Boolean) {
+        val indice = camadasEscultura.indexOfFirst { it.id == id }
+        if (indice < 0) return
+        camadasEscultura[indice] = camadasEscultura[indice].copy(visivel = visivel)
+        if (!visivel && camadaSelecionadaId == id) {
+            val proxima = camadasEscultura.firstOrNull { it.visivel }
+            if (proxima != null) selecionarCamada(proxima.id)
+            else {
+                camadaSelecionadaId = null
+                visualizador?.definirModoEscultura(false)
+            }
+        }
+    }
+
+    fun alterarBloqueioCamada(id: String, bloqueada: Boolean) {
+        val indice = camadasEscultura.indexOfFirst { it.id == id }
+        if (indice < 0) return
+        camadasEscultura[indice] = camadasEscultura[indice].copy(bloqueada = bloqueada)
+        if (id == camadaSelecionadaId) visualizador?.definirModoEscultura(!modoGirar && !bloqueada)
+    }
+
+    fun excluirCamada(id: String) {
+        camadasEscultura.removeAll { it.id == id }
+        if (camadaSelecionadaId == id) {
+            val proxima = camadasEscultura.firstOrNull { it.visivel }
+            camadaSelecionadaId = proxima?.id
+            if (proxima != null) {
+                controlador.substituirMalha(SculptMesh(proxima.malha.vertices.toFloatArray(), proxima.malha.indices.toIntArray()))
+                visualizador?.atualizarMalha(controlador.obterCopiaMalha())
+                visualizador?.definirModoEscultura(!modoGirar && !proxima.bloqueada)
+            } else visualizador?.definirModoEscultura(false)
+            revisaoHistorico++
+        }
+    }
+
     fun selecionarPincel(tipo: TipoPincelEscultura) {
+        if (camadaAtivaBloqueada) return
         pincelSelecionado = tipo
         modoEdicao = ModoEdicaoMalha.ESCULPIR
         controlador.definirModoEdicao(ModoEdicaoMalha.ESCULPIR)
         controlador.selecionarPincel(tipo)
-        visualizador?.definirModoEscultura(true)
+        visualizador?.definirModoEscultura(!camadaAtivaBloqueada)
         modoGirar = false
     }
 
@@ -154,7 +250,7 @@ fun TelaEscultura(
                     factory = { ctx ->
                         VisualizadorEscultura3D(ctx, controlador) { revisaoHistorico++ }.also {
                             visualizador = it
-                            it.definirModoEscultura(!modoGirar)
+                            it.definirModoEscultura(!modoGirar && !camadaAtivaBloqueada)
                         }
                     },
                     modifier = Modifier.fillMaxSize()
@@ -202,7 +298,7 @@ fun TelaEscultura(
                                 visualizador?.atualizarMalha(controlador.obterCopiaMalha())
                                 revisaoHistorico++
                             }
-                        }, enabled = controlador.facesSelecionadas.isNotEmpty()) { Text("Extrudar") }
+                        }, enabled = !camadaAtivaBloqueada && controlador.facesSelecionadas.isNotEmpty()) { Text("Extrudar") }
                         OutlinedButton(onClick = {
                             if (controlador.chanfrarFacesSelecionadas(distanciaOperacao)) {
                                 visualizador?.atualizarMalha(controlador.obterCopiaMalha())
@@ -249,6 +345,21 @@ fun TelaEscultura(
             )
         }
 
+        PainelCamadasEscultura(
+            camadas = camadasEscultura,
+            selecionadaId = camadaSelecionadaId,
+            onSelecionar = ::selecionarCamada,
+            onCriar = ::criarCamada,
+            onDuplicar = ::duplicarCamada,
+            onRenomear = { id, nome ->
+                val indice = camadasEscultura.indexOfFirst { it.id == id }
+                if (indice >= 0 && nome.isNotBlank()) camadasEscultura[indice] = camadasEscultura[indice].copy(nome = nome.trim())
+            },
+            onVisibilidade = ::alterarVisibilidadeCamada,
+            onBloqueio = ::alterarBloqueioCamada,
+            onExcluir = ::excluirCamada
+        )
+
         Box(Modifier.fillMaxWidth().height(340.dp).background(Color(0xFF0C1724), RoundedCornerShape(24.dp))) {
             AndroidView(
                 factory = { ctx ->
@@ -272,7 +383,7 @@ fun TelaEscultura(
             OutlinedButton(
                 onClick = {
                     modoGirar = false
-                    visualizador?.definirModoEscultura(true)
+                    visualizador?.definirModoEscultura(!camadaAtivaBloqueada)
                 },
                 modifier = Modifier.weight(1f),
                 colors = ButtonDefaults.outlinedButtonColors(
@@ -385,7 +496,7 @@ fun TelaEscultura(
                         modoEdicao = modo
                         controlador.definirModoEdicao(modo)
                         if (modo != ModoEdicaoMalha.ESCULPIR) modoGirar = false
-                        visualizador?.definirModoEscultura(true)
+                        visualizador?.definirModoEscultura(!camadaAtivaBloqueada)
                     },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.outlinedButtonColors(
@@ -549,14 +660,12 @@ fun TelaEscultura(
         Button(
             onClick = {
                 controlador.finalizarOperacao()
-                val copia = controlador.obterCopiaMalha()
-                val dados = DadosMalha3D(
-                    vertices = copia.vertices.toList(),
-                    indices = copia.indices.toList()
-                )
-                if (nomeObjeto.isNotBlank() && dados.validar()) {
-                    onSalvar(nomeObjeto.trim(), dados)
-                }
+                val dados = dadosMalhaAtual()
+                val camadasSalvas = camadasEscultura.toMutableList()
+                val indiceAtivo = camadasSalvas.indexOfFirst { it.id == camadaSelecionadaId }
+                if (indiceAtivo >= 0) camadasSalvas[indiceAtivo] = camadasSalvas[indiceAtivo].copy(malha = dados)
+                else camadasSalvas.add(CamadaEsculturaDados(nome = "Camada 1", malha = dados))
+                if (nomeObjeto.isNotBlank() && dados.validar()) onSalvar(nomeObjeto.trim(), dados, camadasSalvas)
             },
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = DestaqueEscultura)

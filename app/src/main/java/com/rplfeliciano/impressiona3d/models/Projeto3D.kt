@@ -2,10 +2,17 @@ package com.rplfeliciano.impressiona3d.models
 
 import java.util.UUID
 
-/**
- * Peça de um projeto, com dimensões físicas em milímetros e transformação
- * em relação ao centro da montagem.
- */
+data class CamadaEsculturaDados(
+    val id: String = UUID.randomUUID().toString(),
+    val nome: String,
+    val visivel: Boolean = true,
+    val bloqueada: Boolean = false,
+    val malha: DadosMalha3D
+) {
+    fun validar(): Boolean = nome.isNotBlank() && malha.validar()
+}
+
+/** Objeto independente da montagem, com visibilidade e bloqueio próprios. */
 data class Peca3D(
     val id: String = UUID.randomUUID().toString(),
     val nome: String,
@@ -20,21 +27,18 @@ data class Peca3D(
     val rotacaoY: Float = 0f,
     val rotacaoZ: Float = 0f,
     val malhaPersonalizada: DadosMalha3D? = null,
-    val diametroFuroMm: Float = 4.4f
+    val diametroFuroMm: Float = 4.4f,
+    val camadasEscultura: List<CamadaEsculturaDados> = emptyList(),
+    val visivel: Boolean = true,
+    val bloqueada: Boolean = false
 )
 
-/**
- * Projeto salvo localmente. As URIs das fotos dependem das permissões
- * concedidas pelo seletor de documentos do Android.
- */
 data class Projeto3D(
     val id: String = UUID.randomUUID().toString(),
     val nome: String,
     val pecas: List<Peca3D>,
     val fotoReferenciaUri: String? = null,
     val fotosReferenciaUris: List<String> = emptyList(),
-    /** Indica se o projeto também aparece na biblioteca pessoal do usuário. */
     val naBiblioteca: Boolean = true,
-    /** Respostas e requisitos capturados pelo assistente de especificação. */
     val especificacao: Map<String, String> = emptyMap()
 )

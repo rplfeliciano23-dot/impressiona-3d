@@ -398,7 +398,8 @@ fun TelaCriacao(
 
     fun atualizarPeca(nova: Peca3D) {
         val indice = pecas.indexOfFirst { it.id == nova.id }
-        if (indice >= 0) pecas[indice] = nova
+        if (indice >= 0 && !pecas[indice].bloqueada) pecas[indice] = nova
+        else if (indice >= 0) erro = "A peça está bloqueada. Desbloqueie-a para editar."
     }
 
 
@@ -1069,6 +1070,11 @@ fun TelaCriacao(
                             color = Secundario.copy(alpha = 0.82f),
                             fontSize = 10.sp
                         )
+                        Text(
+                            if (peca.bloqueada) "🔒 Bloqueada" else if (peca.visivel) "Visível" else "Oculta",
+                            color = if (peca.bloqueada) Laranja else Secundario,
+                            fontSize = 9.sp
+                        )
                     }
 
                     Column(
@@ -1099,6 +1105,12 @@ fun TelaCriacao(
                         ) {
                             Text("↓", color = if (indice < pecas.lastIndex) Destaque else Secundario)
                         }
+                        TextButton(onClick = { pecas[indice] = peca.copy(visivel = !peca.visivel) }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
+                            Text(if (peca.visivel) "Ocultar" else "Mostrar", color = Destaque, fontSize = 10.sp)
+                        }
+                        TextButton(onClick = { pecas[indice] = peca.copy(bloqueada = !peca.bloqueada) }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
+                            Text(if (peca.bloqueada) "Desbloquear" else "Bloquear", color = Laranja, fontSize = 10.sp)
+                        }
 
                         TextButton(
                             onClick = {
@@ -1128,6 +1140,7 @@ fun TelaCriacao(
                     }
 
                     TextButton(
+                        enabled = !peca.bloqueada,
                         onClick = {
                             pecas.removeAll { it.id == peca.id }
                             if (selecionadaId == peca.id) {
@@ -2048,7 +2061,7 @@ private fun TelaPrincipal() {
                 projetoInicial = projetoEscultura,
                 pecaInicialId = pecaEsculturaId,
                 onVoltar = voltar,
-                onSalvar = { nome, malha ->
+                onSalvar = { nome, malha, camadas ->
                     val projetoBase = projetoEscultura
                     val projeto = if (projetoBase != null && pecaEsculturaId != null) {
                         projetoBase.copy(
@@ -2056,7 +2069,8 @@ private fun TelaPrincipal() {
                                 if (peca.id == pecaEsculturaId) {
                                     peca.copy(
                                         nome = nome,
-                                        malhaPersonalizada = malha
+                                        malhaPersonalizada = peca.malhaPersonalizada ?: malha,
+                                        camadasEscultura = camadas
                                     )
                                 } else {
                                     peca
@@ -2070,7 +2084,8 @@ private fun TelaPrincipal() {
                             largura = 20f,
                             profundidade = 20f,
                             altura = 20f,
-                            malhaPersonalizada = malha
+                            malhaPersonalizada = malha,
+                            camadasEscultura = camadas
                         )
                         Projeto3D(
                             nome = nome,
@@ -2436,7 +2451,7 @@ private class Renderizador3D : GLSurfaceView.Renderer {
         val localMvp = GLES20.glGetUniformLocation(programa, "uMVP")
         val localCor = GLES20.glGetUniformLocation(programa, "uColor")
 
-        pecas.forEachIndexed { indice, peca ->
+        pecas.filter { it.visivel }.forEachIndexed { indice, peca ->
             val vertices = when {
                 peca.malhaPersonalizada != null ->
                     geometriasPersonalizadas.getOrPut(
