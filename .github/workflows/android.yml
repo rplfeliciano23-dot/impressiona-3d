@@ -6,10 +6,12 @@ on:
     branches:
       - main
       - feature/editor-integrado
+      - feature/ferramentas-modelagem-avancadas
   pull_request:
     branches:
       - main
       - feature/camadas-escultura
+      - feature/editor-integrado
 
 concurrency:
   group: impressiona3d-${{ github.ref }}
