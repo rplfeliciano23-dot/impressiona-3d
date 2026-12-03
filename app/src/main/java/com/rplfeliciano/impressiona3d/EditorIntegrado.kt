@@ -195,6 +195,7 @@ fun EditorIntegrado(
                 factory = { contexto ->
                     Visualizador3D(contexto).apply {
                         definirProjeto(projetoAtual)
+                        configurarGizmo(selecionadaId, modo, eixoGizmo)
                         configurarManipulacao(modo, eixoGizmo, selecionada?.bloqueada != false) { eixo, deslocamento ->
                             val peca = pecas.firstOrNull { it.id == selecionadaId }
                             if (peca != null && !peca.bloqueada) {
@@ -206,6 +207,7 @@ fun EditorIntegrado(
                 },
                 update = {
                     it.definirProjeto(projetoAtual)
+                        configurarGizmo(selecionadaId, modo, eixoGizmo)
                     it.configurarManipulacao(modo, eixoGizmo, selecionada?.bloqueada != false) { eixo, deslocamento ->
                         val peca = pecas.firstOrNull { item -> item.id == selecionadaId }
                         if (peca != null && !peca.bloqueada) {
