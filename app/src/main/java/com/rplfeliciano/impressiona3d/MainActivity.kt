@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.rplfeliciano.impressiona3d.importacao.importarModelo3D
 import com.rplfeliciano.impressiona3d.editor.AssistenteImpressaoDialog
+import com.rplfeliciano.impressiona3d.editor.CalculoRotacaoGizmo
 import com.rplfeliciano.impressiona3d.editor.decodificarFotoParaRelevo
 import com.rplfeliciano.impressiona3d.editor.importarFotoReferencia
 import com.rplfeliciano.impressiona3d.editor.removerFundoDaFoto
@@ -2398,10 +2399,7 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
                             val anterior = anguloGizmoAnterior
                             anguloGizmoAnterior = anguloAtual
                             if (anguloAtual != null && anterior != null) {
-                                var diferenca = anguloAtual - anterior
-                                if (diferenca > 180f) diferenca -= 360f
-                                if (diferenca < -180f) diferenca += 360f
-                                diferenca
+                                CalculoRotacaoGizmo.diferencaAngular(anterior, anguloAtual)
                             } else 0f
                         } else {
                             renderizador.projetarDeslocamentoNoEixo(deltaX, deltaY)
@@ -2674,8 +2672,8 @@ private class Renderizador3D : GLSurfaceView.Renderer {
         }
         var melhorAngulo: Float? = null
         var menorDistancia = Float.MAX_VALUE
-        for (i in 0 until 180) {
-            val angulo = (2.0 * Math.PI * i / 180.0).toFloat()
+        for (i in 0 until 360) {
+            val angulo = (2.0 * Math.PI * i / 360.0).toFloat()
             val coords = FloatArray(3)
             coords[indices.first] = 0.72f * cos(angulo)
             coords[indices.second] = 0.72f * sin(angulo)
