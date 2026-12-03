@@ -220,7 +220,12 @@ fun AssistenteImpressaoDialog(projeto: Projeto3D, onFechar: () -> Unit) {
     var mesaZ by remember(contexto) { mutableStateOf(preferencias.getString("mesa_z", "250") ?: "250") }
     var material by remember(contexto) { mutableStateOf(preferencias.getString("material", "PLA") ?: "PLA") }
     var bico by remember(contexto) { mutableFloatStateOf(preferencias.getFloat("bico", 0.4f).takeIf { it.isFinite() }?.coerceIn(0.2f, 0.8f) ?: 0.4f) }
-    var camada by remember(contexto) { mutableFloatStateOf(preferencias.getFloat("camada", 0.2f).takeIf { it.isFinite() }?.coerceIn(0.05f, 0.64f) ?: 0.2f) }
+    var camada by remember(contexto) {
+        val salva = preferencias.getFloat("camada", 0.2f)
+        mutableFloatStateOf(
+            salva.takeIf { it.isFinite() }?.coerceIn(bico * 0.25f, bico * 0.8f) ?: bico * 0.5f
+        )
+    }
     var preenchimento by remember(contexto) { mutableFloatStateOf(preferencias.getFloat("preenchimento", 20f).takeIf { it.isFinite() }?.coerceIn(0f, 100f) ?: 20f) }
     var uso by remember(contexto) { mutableStateOf(preferencias.getString("uso", "Geral") ?: "Geral") }
 
