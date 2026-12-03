@@ -203,6 +203,44 @@ fun PainelEsculturaDireta(
                 },
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Limpar seleção", color = EsculturaTexto, fontSize = 10.sp) }
+            Text("OPERAÇÕES DE SELEÇÃO", color = EsculturaDestaque, fontSize = 10.sp)
+            Text(
+                "Crescer e reduzir seguem a conectividade real da malha. Inverter seleciona todos os elementos que não estão selecionados.",
+                color = EsculturaSecundario,
+                fontSize = 10.sp
+            )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(
+                    onClick = {
+                        if (controlador.crescerSelecao()) {
+                            visualizador?.atualizarMalha(controlador.obterCopiaMalha())
+                            revisao++
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                    enabled = controlador.modoEdicao != ModoEdicaoMalha.ESCULPIR
+                ) { Text("Crescer", color = EsculturaTexto, fontSize = 10.sp) }
+                OutlinedButton(
+                    onClick = {
+                        if (controlador.reduzirSelecao()) {
+                            visualizador?.atualizarMalha(controlador.obterCopiaMalha())
+                            revisao++
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                    enabled = controlador.modoEdicao != ModoEdicaoMalha.ESCULPIR
+                ) { Text("Reduzir", color = EsculturaTexto, fontSize = 10.sp) }
+                OutlinedButton(
+                    onClick = {
+                        if (controlador.inverterSelecao()) {
+                            visualizador?.atualizarMalha(controlador.obterCopiaMalha())
+                            revisao++
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                    enabled = controlador.modoEdicao != ModoEdicaoMalha.ESCULPIR
+                ) { Text("Inverter", color = EsculturaTexto, fontSize = 10.sp) }
+            }
             Text("FERRAMENTAS DE MÁSCARA", color = EsculturaDestaque, fontSize = 10.sp)
             Text(
                 "Selecione vértices ou faces no modo de seleção do editor e aplique proteção. As operações abaixo também funcionam na máscara pintada.",
