@@ -145,13 +145,33 @@ private fun triangulosDaPeca(peca: Peca3D): List<Triangulo3D> {
         )
     }
 
-    return resultado.map {
+    val transformados = resultado.map {
         Triangulo3D(
             transformarPonto(it.a, peca),
             transformarPonto(it.b, peca),
             transformarPonto(it.c, peca)
         )
     }
+    transformados.forEachIndexed { indice, triangulo ->
+        val pontos = listOf(triangulo.a, triangulo.b, triangulo.c)
+        require(pontos.all { it.x.isFinite() && it.y.isFinite() && it.z.isFinite() }) {
+            "A peça ${peca.nome} gerou coordenadas não finitas no triângulo $indice."
+        }
+        val ux = triangulo.b.x - triangulo.a.x
+        val uy = triangulo.b.y - triangulo.a.y
+        val uz = triangulo.b.z - triangulo.a.z
+        val vx = triangulo.c.x - triangulo.a.x
+        val vy = triangulo.c.y - triangulo.a.y
+        val vz = triangulo.c.z - triangulo.a.z
+        val nx = uy * vz - uz * vy
+        val ny = uz * vx - ux * vz
+        val nz = ux * vy - uy * vx
+        require((nx * nx + ny * ny + nz * nz).isFinite() &&
+            (nx * nx + ny * ny + nz * nz) > 1e-12f) {
+            "A peça ${peca.nome} contém o triângulo degenerado $indice."
+        }
+    }
+    return transformados
 }
 
 fun exportarObj(projeto: Projeto3D): String {
@@ -164,13 +184,24 @@ fun exportarObj(projeto: Projeto3D): String {
         require(pecasVisiveis.isNotEmpty()) { "Não há peças visíveis para exportar." }
         pecasVisiveis.forEach { peca ->
             appendLine("o ${peca.nome.replace(Regex("[^A-Za-z0-9_-]"), "_")}")
-            triangulosDaPeca(peca).forEach { triangulo ->
-                appendLine("v ${triangulo.a.x.objFormato()} ${triangulo.a.y.objFormato()} ${triangulo.a.z.objFormato()}")
-                appendLine("v ${triangulo.b.x.objFormato()} ${triangulo.b.y.objFormato()} ${triangulo.b.z.objFormato()}")
-                appendLine("v ${triangulo.c.x.objFormato()} ${triangulo.c.y.objFormato()} ${triangulo.c.z.objFormato()}")
-                appendLine("f $indiceGlobal ${indiceGlobal + 1} ${indiceGlobal + 2}")
-                indiceGlobal += 3
+            val vertices = mutableListOf<Vetor3>()
+            val indices = linkedMapOf<Triple<Int, Int, Int>, Int>()
+            val faces = mutableListOf<Triple<Int, Int, Int>>()
+            fun indice(ponto: Vetor3): Int {
+                val chave = Triple(ponto.x.toBits(), ponto.y.toBits(), ponto.z.toBits())
+                return indices.getOrPut(chave) {
+                    vertices += ponto
+                    vertices.lastIndex + indiceGlobal
+                }
             }
+            triangulosDaPeca(peca).forEach { t ->
+                faces += Triple(indice(t.a), indice(t.b), indice(t.c))
+            }
+            vertices.forEach { v ->
+                appendLine("v ${v.x.objFormato()} ${v.y.objFormato()} ${v.z.objFormato()}")
+            }
+            faces.forEach { (a, b, c) -> appendLine("f $a $b $c") }
+            indiceGlobal += vertices.size
         }
     }
 }
@@ -252,6 +283,18 @@ fun exportar3mf(projeto: Projeto3D): ByteArray {
     val triangulos = pecasVisiveis.flatMap(::triangulosDaPeca)
     require(triangulos.isNotEmpty()) { "O projeto não possui triângulos para exportar." }
     require(triangulos.size <= 250_000) { "O projeto excede o limite de 250 mil triângulos para exportação 3MF." }
+    val verticesUnicos = mutableListOf<Vetor3>()
+    val indicesVertices = linkedMapOf<Triple<Int, Int, Int>, Int>()
+    val triangulosIndexados = triangulos.map { triangulo ->
+        fun indice(ponto: Vetor3): Int {
+            val chave = Triple(ponto.x.toBits(), ponto.y.toBits(), ponto.z.toBits())
+            return indicesVertices.getOrPut(chave) {
+                verticesUnicos += ponto
+                verticesUnicos.lastIndex
+            }
+        }
+        Triple(indice(triangulo.a), indice(triangulo.b), indice(triangulo.c))
+    }
     fun xml(texto: String): String = texto
         .replace("&", "&amp;")
         .replace("<", "&lt;")
@@ -267,16 +310,13 @@ fun exportar3mf(projeto: Projeto3D): ByteArray {
         appendLine("    <object id=\"1\" type=\"model\" name=\"${xml(projeto.nome)}\">")
         appendLine("      <mesh>")
         appendLine("        <vertices>")
-        triangulos.forEach { t ->
-            listOf(t.a, t.b, t.c).forEach { v ->
-                appendLine("          <vertex x=\"${v.x.formato3mf()}\" y=\"${v.y.formato3mf()}\" z=\"${v.z.formato3mf()}\"/>")
-            }
+        verticesUnicos.forEach { v ->
+            appendLine("          <vertex x=\"${v.x.formato3mf()}\" y=\"${v.y.formato3mf()}\" z=\"${v.z.formato3mf()}\"/>")
         }
         appendLine("        </vertices>")
         appendLine("        <triangles>")
-        triangulos.indices.forEach { i ->
-            val base = i * 3
-            appendLine("          <triangle v1=\"$base\" v2=\"${base + 1}\" v3=\"${base + 2}\"/>")
+        triangulosIndexados.forEach { (a, b, c) ->
+            appendLine("          <triangle v1=\"$a\" v2=\"$b\" v3=\"$c\"/>")
         }
         appendLine("        </triangles>")
         appendLine("      </mesh>")
