@@ -42,7 +42,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private val CorteFundo = Color(0xFF101722)
-private val CorteCartao = Color(0xFF1C2938)
 private val CorteDestaque = Color(0xFF43D8F2)
 private val CorteTexto = Color(0xFFF2F6FC)
 private val CorteSecundario = Color(0xFFA8B6C8)
@@ -75,10 +74,13 @@ fun DialogCorteCircular3D(
         EixoCorteCircular3D.Y -> peca.altura
         EixoCorteCircular3D.Z -> peca.profundidade
     }
+    val margemMinima = maxOf(0.2f, minOf(peca.largura, peca.altura, peca.profundidade) * 0.005f)
+    val profundidadeMaxima = (dimensaoEixo - margemMinima).coerceAtLeast(0f)
 
     fun aplicar() {
         val d = diametro.replace(',', '.').toFloatOrNull()
-        val h = profundidade.replace(',', '.').toFloatOrNull()
+        // A profundidade não é usada no modo passante, portanto não deve bloquear o corte.
+        val h = if (passante) 5f else profundidade.replace(',', '.').toFloatOrNull()
         val u = deslocamentoU.replace(',', '.').toFloatOrNull()
         val v = deslocamentoV.replace(',', '.').toFloatOrNull()
         if (d == null || h == null || u == null || v == null ||
@@ -188,7 +190,7 @@ fun DialogCorteCircular3D(
                 }
                 if (!passante) {
                     Text(
-                        "Furo cego: o fundo permanece fechado. Profundidade máxima nesta orientação: ${(dimensaoEixo - 0.3f).coerceAtLeast(0f).let { String.format(java.util.Locale("pt", "BR"), "%.1f mm", it) }}.",
+                        "Furo cego: o fundo permanece fechado. Profundidade máxima nesta orientação: ${String.format(java.util.Locale("pt", "BR"), "%.1f mm", profundidadeMaxima)}.",
                         color = CorteSecundario,
                         fontSize = 10.sp
                     )
