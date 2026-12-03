@@ -1,5 +1,6 @@
 package com.rplfeliciano.impressiona3d
 
+import com.rplfeliciano.impressiona3d.models.DadosMalha3D
 import com.rplfeliciano.impressiona3d.models.Peca3D
 import com.rplfeliciano.impressiona3d.models.Projeto3D
 import org.junit.Assert.assertEquals
@@ -67,6 +68,43 @@ class Exportador3DTest {
         assertTrue(modelo.contains("<vertices>"))
         assertTrue(modelo.contains("<triangles>"))
         assertEquals(12, Regex("<triangle ").findAll(modelo).count())
+    }
+
+    @Test
+    fun exportadoresIgnoramPecasOcultas() {
+        val projeto = Projeto3D(
+            nome = "Visibilidade",
+            pecas = listOf(
+                Peca3D(nome = "Visível", tipo = "Cubo", largura = 2f, profundidade = 2f, altura = 2f),
+                Peca3D(nome = "Oculta", tipo = "Cubo", largura = 3f, profundidade = 3f, altura = 3f, visivel = false)
+            )
+        )
+        val obj = exportarObj(projeto)
+        val stl = exportarStlAscii(projeto)
+        val tresMf = exportar3mf(projeto)
+        assertTrue(obj.contains("o Vis_vel"))
+        assertTrue(!obj.contains("o Oculta"))
+        assertEquals(12, stl.lineSequence().count { it.trimStart().startsWith("facet normal") })
+        assertTrue(tresMf.isNotEmpty())
+    }
+
+    @Test
+    fun naoSubstituiMalhaPersonalizadaInvalidaPorCuboAoExportar() {
+        val projeto = Projeto3D(
+            nome = "Malha inválida",
+            pecas = listOf(
+                Peca3D(
+                    nome = "Peça quebrada",
+                    tipo = "Cubo",
+                    largura = 10f,
+                    profundidade = 10f,
+                    altura = 10f,
+                    malhaPersonalizada = DadosMalha3D(vertices = emptyList(), indices = emptyList())
+                )
+            )
+        )
+        val erro = runCatching { exportarStlAscii(projeto) }.exceptionOrNull()
+        assertTrue(erro is IllegalArgumentException)
     }
 
     @Test
