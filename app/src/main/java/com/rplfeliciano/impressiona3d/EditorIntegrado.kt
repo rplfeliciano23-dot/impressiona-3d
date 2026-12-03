@@ -601,6 +601,9 @@ fun EditorIntegrado(
                 aoAlterarModoSelecao = { modoSelecaoMalha = it; elementoSelecionadoViewport = null; faceSelecionadaViewport = -1 },
                 aoAplicar = { atualizada, texto ->
                     atualizarPeca(atualizada)
+                    // Operações topológicas podem mudar os índices. Limpa a seleção antiga.
+                    elementoSelecionadoViewport = null
+                    faceSelecionadaViewport = -1
                     mensagem = texto
                 }
             )
