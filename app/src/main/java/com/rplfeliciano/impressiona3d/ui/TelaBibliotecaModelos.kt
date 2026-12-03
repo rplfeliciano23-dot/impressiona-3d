@@ -48,7 +48,7 @@ fun TelaBibliotecaModelos(
 ) {
     val modelos = remember {
         listOf(
-            ModeloBiblioteca("Cubo", "Bloco técnico para bases, caixas, carcaças e estruturas.", "Formas básicas", "Geometria sólida • dimensões ajustáveis", Color(0xFF397B68), "BASE"),
+            ModeloBiblioteca("Cubo", "Bloco técnico para bases, caixas, carcaças e estruturas.", "Formas básicas", "Geometria sólida • dimensões ajustáveis", Color(0xFF3F8FB5), "BASE"),
             ModeloBiblioteca("Cilindro", "Corpo circular para buchas, espaçadores, roletes e colunas.", "Formas básicas", "Perfil circular • altura configurável", Color(0xFFB77A42), "CIRCULAR"),
             ModeloBiblioteca("Tubo com furo", "Tubo vazado para eixos, passagens, mangas e conexões.", "Peças funcionais", "Furo central passante • malha personalizada", Color(0xFF4F91B7), "VAZADO")
         )
@@ -156,10 +156,10 @@ fun TelaBibliotecaModelos(
 
 @Composable
 private fun PreviewGeometria(nome: String, cor: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.background(Color(0xFF172D25), RoundedCornerShape(17.dp))) {
+    Canvas(modifier = modifier.background(Color(0xFF172A3B), RoundedCornerShape(17.dp))) {
         val w = size.width
         val h = size.height
-        val linha = Color(0xFFDAF7E8).copy(alpha = 0.82f)
+        val linha = Color(0xFFDDF7FC).copy(alpha = 0.82f)
         val sombra = Color.Black.copy(alpha = 0.22f)
         drawOval(sombra, Offset(w * 0.17f, h * 0.77f), Size(w * 0.68f, h * 0.11f))
 
@@ -178,8 +178,8 @@ private fun PreviewGeometria(nome: String, cor: Color, modifier: Modifier = Modi
                     lineTo(w * .18f, h * .68f); lineTo(w * .50f, h * .86f); close()
                 }
                 drawPath(frente, cor.copy(alpha = .82f))
-                drawPath(lado, Color(0xFF245344))
-                drawPath(topo, Color(0xFF69B69A))
+                drawPath(lado, Color(0xFF214A62))
+                drawPath(topo, Color(0xFF63B9D2))
                 drawPath(topo, linha.copy(alpha = .75f), style = Stroke(1.5.dp.toPx()))
                 drawLine(linha, Offset(w * .50f, h * .48f), Offset(w * .50f, h * .86f), 1.3.dp.toPx())
                 drawLine(linha.copy(alpha = .6f), Offset(w * .18f, h * .31f), Offset(w * .18f, h * .68f), 1.dp.toPx())
@@ -206,11 +206,11 @@ private fun PreviewGeometria(nome: String, cor: Color, modifier: Modifier = Modi
                     lineTo(cx + rx, top)
                     cubicTo(cx + rx, top - ry, cx - rx, top - ry, cx - rx, top); close()
                 }
-                drawPath(corpo, Color(0xFF397493))
-                drawOval(Color(0xFF69B4D7), Offset(cx - rx, top - ry), Size(rx * 2f, ry * 2f))
-                drawOval(Color(0xFF0A1712), Offset(cx - rx * .43f, top - ry * .48f), Size(rx * .86f, ry * .96f))
+                drawPath(corpo, Color(0xFF357DA7))
+                drawOval(Color(0xFF75C5E4), Offset(cx - rx, top - ry), Size(rx * 2f, ry * 2f))
+                drawOval(Color(0xFF0A1019), Offset(cx - rx * .43f, top - ry * .48f), Size(rx * .86f, ry * .96f))
                 drawOval(linha, Offset(cx - rx, top - ry), Size(rx * 2f, ry * 2f), style = Stroke(1.5.dp.toPx()))
-                drawOval(Color(0xFF8CC9B0), Offset(cx - rx * .43f, top - ry * .48f), Size(rx * .86f, ry * .96f), style = Stroke(1.dp.toPx()))
+                drawOval(Color(0xFF91D8E8), Offset(cx - rx * .43f, top - ry * .48f), Size(rx * .86f, ry * .96f), style = Stroke(1.dp.toPx()))
                 drawLine(linha.copy(alpha = .55f), Offset(cx - rx, top + h * .06f), Offset(cx - rx, bottom), 1.dp.toPx())
                 drawLine(linha.copy(alpha = .55f), Offset(cx + rx, top + h * .06f), Offset(cx + rx, bottom), 1.dp.toPx())
                 drawArc(linha.copy(alpha = .8f), 0f, 180f, false, Offset(cx - rx, bottom - ry), Size(rx * 2f, ry * 2f), style = Stroke(1.2.dp.toPx()))
