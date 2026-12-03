@@ -44,6 +44,10 @@ object OperacoesBooleanas3D {
 
     internal fun decodificarResultado(dados: FloatArray, nome: String): Malha3D {
         require(dados.size >= 2) { "O motor geométrico retornou um resultado incompleto." }
+        require(
+            dados[0].isFinite() && dados[1].isFinite() &&
+                dados[0] % 1f == 0f && dados[1] % 1f == 0f
+        ) { "O motor geométrico retornou contagens não numéricas ou fracionárias." }
         val quantidadeVertices = dados[0].toInt()
         val quantidadeFaces = dados[1].toInt()
         require(quantidadeVertices >= 0 && quantidadeFaces >= 0) {
