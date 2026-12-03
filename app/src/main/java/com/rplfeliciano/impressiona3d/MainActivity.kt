@@ -2387,7 +2387,11 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
                     val deltaX = event.x - toqueX
                     val deltaY = event.y - toqueY
                     if (modoManipulacao != "Selecionar" && !objetoBloqueado) {
-                        val deslocamento = if (eixoManipulacao == "Y") -deltaY else deltaX
+                        val deslocamento = if (modoManipulacao == "Girar") {
+                            if (eixoManipulacao == "Y") -deltaY else deltaX
+                        } else {
+                            renderizador.projetarDeslocamentoNoEixo(deltaX, deltaY)
+                        }
                         onManipular?.invoke(eixoManipulacao, deslocamento)
                     } else if (modoManipulacao == "Selecionar") {
                         renderizador.girar(deltaX, deltaY)
@@ -2468,6 +2472,12 @@ private class Renderizador3D : GLSurfaceView.Renderer {
 
     @Volatile
     private var eixoGizmo = "X"
+
+    @Volatile
+    private var direcaoArrastoTelaX = 1f
+
+    @Volatile
+    private var direcaoArrastoTelaY = 0f
 
     private var programa = 0
 
@@ -2575,7 +2585,33 @@ private class Renderizador3D : GLSurfaceView.Renderer {
             }
         }
         if (eixoEscolhido != null) eixoGizmo = eixoEscolhido!!
+        val eixoParaArrasto = eixoEscolhido ?: eixoGizmo
+        val indiceEixo = when (eixoParaArrasto) {
+            "X" -> 0
+            "Y" -> 1
+            else -> 2
+        }
+        val coordenadasEixo = FloatArray(3)
+        coordenadasEixo[indiceEixo] = 0.95f
+        val origemProjetada = projetar(0f, 0f, 0f)
+        val fimProjetado = projetar(coordenadasEixo[0], coordenadasEixo[1], coordenadasEixo[2])
+        if (origemProjetada != null && fimProjetado != null) {
+            val dx = fimProjetado.first - origemProjetada.first
+            val dy = fimProjetado.second - origemProjetada.second
+            val comprimento = sqrt(dx * dx + dy * dy)
+            if (comprimento > 0.5f) {
+                direcaoArrastoTelaX = dx / comprimento
+                direcaoArrastoTelaY = dy / comprimento
+            } else {
+                direcaoArrastoTelaX = if (eixoParaArrasto == "Y") 0f else 1f
+                direcaoArrastoTelaY = if (eixoParaArrasto == "Y") -1f else 0f
+            }
+        }
         return eixoEscolhido
+    }
+
+    fun projetarDeslocamentoNoEixo(deltaX: Float, deltaY: Float): Float {
+        return deltaX * direcaoArrastoTelaX + deltaY * direcaoArrastoTelaY
     }
 
     fun girar(dx: Float, dy: Float) {
