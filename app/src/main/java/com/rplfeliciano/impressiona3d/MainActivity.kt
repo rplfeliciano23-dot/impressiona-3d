@@ -2350,6 +2350,9 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
     private var centroAnteriorX = 0f
     private var centroAnteriorY = 0f
     private var centroAnteriorValido = false
+    // Depois que um segundo dedo entra, o restante do gesto pertence à câmera.
+    // Isso impede que o dedo remanescente transforme o objeto ao terminar o pinch/pan.
+    private var gestoMultitoque = false
     private var anguloGizmoAnterior: Float? = null
     private var modoManipulacao = "Selecionar"
     private var eixoManipulacao = "X"
@@ -2408,6 +2411,7 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
         )
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                gestoMultitoque = false
                 toqueX = event.x
                 toqueY = event.y
                 toqueInicialX = event.x
@@ -2425,6 +2429,8 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
 
             MotionEvent.ACTION_POINTER_DOWN -> {
                 if (event.pointerCount >= 2) {
+                    gestoMultitoque = true
+                    anguloGizmoAnterior = null
                     distanciaAnterior = distancia(event)
                     val centro = centro(event)
                     centroAnteriorX = centro.first
@@ -2457,7 +2463,7 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
                 } else {
                     val deltaX = event.x - toqueX
                     val deltaY = event.y - toqueY
-                    if (modoManipulacao != "Selecionar" && !objetoBloqueado) {
+                    if (!gestoMultitoque && modoManipulacao != "Selecionar" && !objetoBloqueado) {
                         val deslocamento = if (modoManipulacao == "Girar") {
                             val anguloAtual = renderizador.anguloNoAnel(
                                 eixoManipulacao, event.x, event.y, width, height
@@ -2471,7 +2477,7 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
                             renderizador.calcularDeslocamentoFisicoNoEixo(deltaX, deltaY)
                         }
                         onManipular?.invoke(eixoManipulacao, deslocamento)
-                    } else if (modoManipulacao == "Selecionar") {
+                    } else if (!gestoMultitoque && modoManipulacao == "Selecionar") {
                         renderizador.girar(deltaX, deltaY)
                     }
 
@@ -2502,7 +2508,7 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
 
             MotionEvent.ACTION_UP,
             MotionEvent.ACTION_CANCEL -> {
-                if (event.actionMasked == MotionEvent.ACTION_UP && modoManipulacao == "Selecionar" &&
+                if (event.actionMasked == MotionEvent.ACTION_UP && !gestoMultitoque && modoManipulacao == "Selecionar" &&
                     kotlin.math.hypot((event.x - toqueInicialX).toDouble(), (event.y - toqueInicialY).toDouble()) < 12.0
                 ) {
                     queueEvent {
@@ -2518,6 +2524,7 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
                 }
                 distanciaAnterior = 0f
                 centroAnteriorValido = false
+                gestoMultitoque = false
                 anguloGizmoAnterior = null
                 onManipulacaoFinalizada?.invoke()
                 return true
