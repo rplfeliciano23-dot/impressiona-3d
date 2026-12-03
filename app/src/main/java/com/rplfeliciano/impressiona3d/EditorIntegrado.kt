@@ -207,7 +207,7 @@ fun EditorIntegrado(
                 },
                 update = {
                     it.definirProjeto(projetoAtual)
-                        configurarGizmo(selecionadaId, modo, eixoGizmo)
+                    it.configurarGizmo(selecionadaId, modo, eixoGizmo)
                     it.configurarManipulacao(modo, eixoGizmo, selecionada?.bloqueada != false) { eixo, deslocamento ->
                         val peca = pecas.firstOrNull { item -> item.id == selecionadaId }
                         if (peca != null && !peca.bloqueada) {
