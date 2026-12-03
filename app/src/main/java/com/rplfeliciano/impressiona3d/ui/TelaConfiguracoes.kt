@@ -14,11 +14,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val FundoAjustes = Color(0xFF07150F)
-private val CartaoAjustes = Color(0xFF13271D)
-private val DestaqueAjustes = Color(0xFF36E6A5)
-private val TextoAjustes = Color(0xFFF0FFF4)
-private val SecundarioAjustes = Color(0xFFA7C3B1)
+private val FundoAjustes = Color(0xFF0A1019)
+private val CartaoAjustes = Color(0xFF151F2D)
+private val DestaqueAjustes = Color(0xFF43D8F2)
+private val TextoAjustes = Color(0xFFF2F6FC)
+private val SecundarioAjustes = Color(0xFFA8B6C8)
 
 @Composable
 fun TelaConfiguracoes(
@@ -102,7 +102,7 @@ fun TelaConfiguracoes(
             }
         }
 
-        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1A3545)), shape = RoundedCornerShape(20.dp)) {
+        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1B2D43)), shape = RoundedCornerShape(20.dp)) {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("✦", color = DestaqueAjustes, fontSize = 23.sp)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
