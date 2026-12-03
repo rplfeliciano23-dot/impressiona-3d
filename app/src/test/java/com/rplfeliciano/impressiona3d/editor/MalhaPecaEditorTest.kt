@@ -19,6 +19,21 @@ class MalhaPecaEditorTest {
     }
 
     @Test
+    fun preservaVerticesDeMalhaSemFacesParaContinuarEdicao() {
+        val peca = Peca3D(
+            nome = "Pontos",
+            tipo = "Malha",
+            malhaPersonalizada = DadosMalha3D(
+                vertices = listOf(0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f, 0f),
+                indices = emptyList()
+            )
+        )
+        val malha = MalhaPecaEditor.obterMalha(peca)
+        assertTrue(malha.vertices.size == 3)
+        assertTrue(malha.faces.isEmpty())
+    }
+
+    @Test
     fun cilindroPrimitivoPossuiOrientacaoExternaConsistente() {
         val malha = MalhaPecaEditor.obterMalha(
             Peca3D(nome = "Cilindro", tipo = "Cilindro", largura = 20f, profundidade = 20f, altura = 20f)
