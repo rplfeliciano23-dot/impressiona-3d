@@ -3380,21 +3380,23 @@ private class Renderizador3D : GLSurfaceView.Renderer {
             val x2 = .5f * cos(a2)
             val z2 = .5f * sin(a2)
 
+            // Faces laterais em sentido anti-horário visto pelo exterior.
             v(x1, -.5f, z1, cos(a1), 0f, sin(a1))
-            v(x2, -.5f, z2, cos(a2), 0f, sin(a2))
-            v(x2, .5f, z2, cos(a2), 0f, sin(a2))
-
-            v(x1, -.5f, z1, cos(a1), 0f, sin(a1))
-            v(x2, .5f, z2, cos(a2), 0f, sin(a2))
             v(x1, .5f, z1, cos(a1), 0f, sin(a1))
+            v(x2, .5f, z2, cos(a2), 0f, sin(a2))
 
+            v(x1, -.5f, z1, cos(a1), 0f, sin(a1))
+            v(x2, .5f, z2, cos(a2), 0f, sin(a2))
+            v(x2, -.5f, z2, cos(a2), 0f, sin(a2))
+
+            // Tampas com normais externas +Y e -Y.
             v(0f, .5f, 0f, 0f, 1f, 0f)
-            v(x1, .5f, z1, 0f, 1f, 0f)
             v(x2, .5f, z2, 0f, 1f, 0f)
+            v(x1, .5f, z1, 0f, 1f, 0f)
 
             v(0f, -.5f, 0f, 0f, -1f, 0f)
-            v(x2, -.5f, z2, 0f, -1f, 0f)
             v(x1, -.5f, z1, 0f, -1f, 0f)
+            v(x2, -.5f, z2, 0f, -1f, 0f)
         }
 
         return r.toFloatArray()
