@@ -85,9 +85,9 @@ object CorteCircular3D {
             ) {
                 "A profundidade do furo cego deve ser positiva e menor que a espessura da peça. Ative Furo passante para atravessar."
             }
-            comprimentoCortador = configuracao.profundidadeMm + margem * 2f
+            comprimentoCortador = configuracao.profundidadeMm + margem
             val sinal = if (configuracao.lado == LadoCorteCircular3D.POSITIVO) 1f else -1f
-            centroEixo = sinal * (dimensaoEixo * 0.5f - configuracao.profundidadeMm * 0.5f)
+            centroEixo = sinal * (dimensaoEixo * 0.5f - configuracao.profundidadeMm * 0.5f + margem * 0.5f)
         }
 
         val malhaOriginal = MalhaPecaEditor.obterMalha(peca)
