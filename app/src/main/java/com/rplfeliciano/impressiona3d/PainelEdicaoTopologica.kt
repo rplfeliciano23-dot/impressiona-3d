@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rplfeliciano.impressiona3d.editor.MalhaPecaEditor
 import com.rplfeliciano.impressiona3d.editor.OperacoesMalha3D
+import com.rplfeliciano.impressiona3d.editor.ModoSelecaoMalha
+import com.rplfeliciano.impressiona3d.editor.ResultadoSelecaoMalha
 import com.rplfeliciano.impressiona3d.models.Peca3D
 
 private val TopologiaDestaque = Color(0xFF36E6A5)
@@ -33,14 +35,15 @@ private val TopologiaSecundario = Color(0xFFA7C3B1)
 private val TopologiaCartao = Color(0xFF14291F)
 
 /**
- * Painel funcional de edição por face. A face é escolhida pelo índice da malha;
- * a seleção direta por toque no viewport será conectada quando o renderizador
- * expuser os identificadores de triângulo para picking.
+ * Painel de seleção de elementos e operações topológicas por face.
  */
 @Composable
 fun PainelEdicaoTopologica(
     peca: Peca3D,
     faceSelecionadaViewport: Int = -1,
+    modoSelecao: ModoSelecaoMalha = ModoSelecaoMalha.FACE,
+    elementoSelecionado: ResultadoSelecaoMalha? = null,
+    aoAlterarModoSelecao: (ModoSelecaoMalha) -> Unit = {},
     aoAplicar: (Peca3D, String) -> Unit
 ) {
     val malha = remember(peca.malhaPersonalizada, peca.nome) {
@@ -62,7 +65,30 @@ fun PainelEdicaoTopologica(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("FERRAMENTAS DE FACE", color = TopologiaDestaque, fontSize = 10.sp)
+            Text("SELEÇÃO E EDIÇÃO DE MALHA", color = TopologiaDestaque, fontSize = 10.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (modoSelecao == ModoSelecaoMalha.VERTICE) Button(onClick = { aoAlterarModoSelecao(ModoSelecaoMalha.VERTICE) }, modifier = Modifier.weight(1f)) { Text("Vértices") }
+                else OutlinedButton(onClick = { aoAlterarModoSelecao(ModoSelecaoMalha.VERTICE) }, modifier = Modifier.weight(1f)) { Text("Vértices") }
+                if (modoSelecao == ModoSelecaoMalha.ARESTA) Button(onClick = { aoAlterarModoSelecao(ModoSelecaoMalha.ARESTA) }, modifier = Modifier.weight(1f)) { Text("Arestas") }
+                else OutlinedButton(onClick = { aoAlterarModoSelecao(ModoSelecaoMalha.ARESTA) }, modifier = Modifier.weight(1f)) { Text("Arestas") }
+                if (modoSelecao == ModoSelecaoMalha.FACE) Button(onClick = { aoAlterarModoSelecao(ModoSelecaoMalha.FACE) }, modifier = Modifier.weight(1f)) { Text("Faces") }
+                else OutlinedButton(onClick = { aoAlterarModoSelecao(ModoSelecaoMalha.FACE) }, modifier = Modifier.weight(1f)) { Text("Faces") }
+            }
+            elementoSelecionado?.let { selecionado ->
+                val descricao = when (selecionado.modo) {
+                    ModoSelecaoMalha.VERTICE -> "Vértice " + ((selecionado.indiceVertice ?: -1) + 1) + " selecionado"
+                    ModoSelecaoMalha.ARESTA -> "Aresta " + ((selecionado.aresta?.first ?: -1) + 1) + "–" + ((selecionado.aresta?.second ?: -1) + 1) + " selecionada"
+                    ModoSelecaoMalha.FACE -> "Face " + ((selecionado.indiceFace ?: -1) + 1) + " selecionada"
+                }
+                Text(descricao, color = TopologiaDestaque, fontSize = 11.sp)
+            }
+            Text(
+                if (modoSelecao == ModoSelecaoMalha.FACE) "Toque em uma face do modelo ou escolha pelo índice. As alterações entram no histórico."
+                else "Toque em um " + (if (modoSelecao == ModoSelecaoMalha.VERTICE) "vértice" else "trecho de aresta") + " do modelo para identificá-lo.",
+                color = TopologiaSecundario,
+                fontSize = 10.sp
+            )
+            if (modoSelecao == ModoSelecaoMalha.FACE) {
             Text(
                 "Toque em uma face no modelo para selecioná-la ou escolha pelo índice. As alterações entram no histórico do editor.",
                 color = TopologiaSecundario,
@@ -134,6 +160,13 @@ fun PainelEdicaoTopologica(
                 color = TopologiaSecundario,
                 fontSize = 9.sp
             )
+            } else {
+                Text(
+                    "A identificação por toque está ativa. Os comandos de transformação individual de vértices e arestas serão habilitados na próxima etapa.",
+                    color = TopologiaSecundario,
+                    fontSize = 9.sp
+                )
+            }
         }
     }
 }
