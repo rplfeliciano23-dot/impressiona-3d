@@ -58,6 +58,7 @@ fun EditorIntegrado(
     }
     val historico = remember(projetoInicial, tipoInicial) { mutableStateListOf<List<Peca3D>>().apply { add(pecas.toList()) } }
     var indiceHistorico by remember(projetoInicial, tipoInicial) { mutableIntStateOf(0) }
+    var gestoManipulacaoAtivo by remember { mutableStateOf(false) }
     var modo by remember { mutableStateOf("Selecionar") }
     var eixoGizmo by remember { mutableStateOf("X") }
     var mostrarAdicionar by remember { mutableStateOf(false) }
@@ -78,11 +79,31 @@ fun EditorIntegrado(
     }
     fun registrarPecas(novas: List<Peca3D>) {
         if (novas == pecas) return
+        // Durante um arrasto, atualiza o viewport sem criar uma entrada por movimento.
+        if (gestoManipulacaoAtivo) {
+            pecas = novas
+            return
+        }
         while (historico.lastIndex > indiceHistorico) historico.removeAt(historico.lastIndex)
         historico.add(novas.toList())
         if (historico.size > 100) historico.removeAt(0)
         indiceHistorico = historico.lastIndex
         pecas = novas
+    }
+
+    fun iniciarGestoManipulacao() {
+        if (!gestoManipulacaoAtivo) gestoManipulacaoAtivo = true
+    }
+
+    fun finalizarGestoManipulacao() {
+        if (!gestoManipulacaoAtivo) return
+        gestoManipulacaoAtivo = false
+        val resultado = pecas.toList()
+        if (historico.getOrNull(indiceHistorico) == resultado) return
+        while (historico.lastIndex > indiceHistorico) historico.removeAt(historico.lastIndex)
+        historico.add(resultado)
+        if (historico.size > 100) historico.removeAt(0)
+        indiceHistorico = historico.lastIndex
     }
 
     fun desfazer() {
@@ -196,25 +217,35 @@ fun EditorIntegrado(
                     Visualizador3D(contexto).apply {
                         definirProjeto(projetoAtual)
                         configurarGizmo(selecionadaId, modo, eixoGizmo)
-                        configurarManipulacao(modo, eixoGizmo, selecionada?.bloqueada != false) { eixo, deslocamento ->
-                            val peca = pecas.firstOrNull { it.id == selecionadaId }
-                            if (peca != null && !peca.bloqueada) {
-                                val atualizada = TransformadorGesto3D.aplicar(peca, modo, eixo, deslocamento)
-                                if (atualizada != peca) atualizarPeca(atualizada)
-                            }
-                        }
+                        configurarManipulacao(
+                            modo, eixoGizmo, selecionada?.bloqueada != false,
+                            aoManipular = { eixo, deslocamento ->
+                                val peca = pecas.firstOrNull { it.id == selecionadaId }
+                                if (peca != null && !peca.bloqueada) {
+                                    val atualizada = TransformadorGesto3D.aplicar(peca, modo, eixo, deslocamento)
+                                    if (atualizada != peca) atualizarPeca(atualizada)
+                                }
+                            },
+                            aoIniciar = { iniciarGestoManipulacao() },
+                            aoFinalizar = { finalizarGestoManipulacao() }
+                        )
                     }
                 },
                 update = {
                     it.definirProjeto(projetoAtual)
                     it.configurarGizmo(selecionadaId, modo, eixoGizmo)
-                    it.configurarManipulacao(modo, eixoGizmo, selecionada?.bloqueada != false) { eixo, deslocamento ->
-                        val peca = pecas.firstOrNull { item -> item.id == selecionadaId }
-                        if (peca != null && !peca.bloqueada) {
-                            val atualizada = TransformadorGesto3D.aplicar(peca, modo, eixo, deslocamento)
+                    it.configurarManipulacao(
+                        modo, eixoGizmo, selecionada?.bloqueada != false,
+                        aoManipular = { eixo, deslocamento ->
+                            val peca = pecas.firstOrNull { item -> item.id == selecionadaId }
+                            if (peca != null && !peca.bloqueada) {
+                                val atualizada = TransformadorGesto3D.aplicar(peca, modo, eixo, deslocamento)
                                 if (atualizada != peca) atualizarPeca(atualizada)
-                        }
-                    }
+                            }
+                        },
+                        aoIniciar = { iniciarGestoManipulacao() },
+                        aoFinalizar = { finalizarGestoManipulacao() }
+                    )
                 },
                 modifier = Modifier.fillMaxSize()
             )
