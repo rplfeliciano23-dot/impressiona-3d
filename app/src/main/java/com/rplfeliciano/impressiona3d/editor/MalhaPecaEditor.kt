@@ -132,6 +132,37 @@ object MalhaPecaEditor {
         malha.copy(faces = malha.faces.map { Face3D(it.a, it.c, it.b) })
 
     /**
+     * Corrige a orientação global somente quando a malha é fechada,
+     * manifold e possui orientação consistente. Retorna null quando não
+     * há base geométrica segura para decidir.
+     */
+    fun corrigirOrientacaoGlobal(malha: Malha3D): Malha3D? {
+        val dados = DadosMalha3D(
+            vertices = malha.vertices.flatMap { listOf(it.x, it.y, it.z) },
+            indices = malha.faces.flatMap { listOf(it.a, it.b, it.c) }
+        )
+        if (dados.diagnosticar().isNotEmpty()) return null
+
+        val problemasTopologicos = dados.diagnosticarTopologia()
+        val superficieFechadaOrientada = problemasTopologicos.none {
+            it.contains("aresta aberta", ignoreCase = true) ||
+                it.contains("arestas abertas", ignoreCase = true) ||
+                it.contains("compartilhada por mais", ignoreCase = true) ||
+                it.contains("orientação inconsistente", ignoreCase = true)
+        }
+        if (!superficieFechadaOrientada) return null
+
+        val volume = AnaliseAvancadaMalha.calcularVolumeAssinado(malha)
+        if (!volume.isFinite() || kotlin.math.abs(volume) < 1e-9) return null
+
+        return if (volume < 0.0) {
+            malha.copy(faces = malha.faces.map { Face3D(it.a, it.c, it.b) })
+        } else {
+            malha
+        }
+    }
+
+    /**
      * Produz um diagnóstico legível para o painel do editor.
      * Os indicadores são geométricos/topológicos e não substituem um fatiador.
      */
