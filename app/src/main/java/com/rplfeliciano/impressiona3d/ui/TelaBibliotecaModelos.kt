@@ -26,11 +26,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val BibliotecaFundo = Color(0xFF081710)
-private val BibliotecaCartao = Color(0xFF14291F)
-private val BibliotecaDestaque = Color(0xFF36E6A5)
-private val BibliotecaTexto = Color(0xFFF0FFF4)
-private val BibliotecaSecundario = Color(0xFFA7C3B1)
+private val BibliotecaFundo = Color(0xFF0A1019)
+private val BibliotecaCartao = Color(0xFF151F2D)
+private val BibliotecaDestaque = Color(0xFF43D8F2)
+private val BibliotecaTexto = Color(0xFFF2F6FC)
+private val BibliotecaSecundario = Color(0xFFA8B6C8)
 
 private data class ModeloBiblioteca(
     val nome: String,
@@ -118,7 +118,7 @@ fun TelaBibliotecaModelos(
                     colors = CardDefaults.cardColors(containerColor = BibliotecaCartao),
                     elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)) {
                     Column {
-                        Row(modifier = Modifier.fillMaxWidth().background(Color(0xFF10231B)).padding(12.dp),
+                        Row(modifier = Modifier.fillMaxWidth().background(Color(0xFF111D2B)).padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             PreviewGeometria(modelo.nome, modelo.cor, Modifier.size(width = 122.dp, height = 116.dp))
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
