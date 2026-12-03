@@ -2536,6 +2536,9 @@ private class Renderizador3D : GLSurfaceView.Renderer {
     private var elementoSelecionado: ResultadoSelecaoMalha? = null
 
     @Volatile
+    private var malhaElementoSelecionado: com.rplfeliciano.impressiona3d.models.Malha3D? = null
+
+    @Volatile
     private var direcaoArrastoTelaX = 1f
 
     @Volatile
@@ -2609,6 +2612,7 @@ private class Renderizador3D : GLSurfaceView.Renderer {
         Matrix.rotateM(matrizRotacaoGlobal, 0, rotacaoY, 0f, 1f, 0f)
         Matrix.multiplyMM(matrizCameraRotacionada, 0, matrizCamera, 0, matrizRotacaoGlobal, 0)
         var melhor: Pair<String, ResultadoSelecaoMalha>? = null
+        var melhorMalha: com.rplfeliciano.impressiona3d.models.Malha3D? = null
         var menorDistancia = Float.POSITIVE_INFINITY
         pecasVisiveis.forEach { peca ->
             val malha = malhaParaSelecao(peca)
@@ -2640,10 +2644,12 @@ private class Renderizador3D : GLSurfaceView.Renderer {
             if (resultado.distancia < menorDistancia) {
                 menorDistancia = resultado.distancia
                 melhor = peca.id to resultado
+                melhorMalha = malha
             }
         }
         idPecaElementoSelecionado = melhor?.first
         elementoSelecionado = melhor?.second
+        malhaElementoSelecionado = melhorMalha
         idPecaFaceSelecionada = melhor?.first?.takeIf { modo == ModoSelecaoMalha.FACE }
         indiceFaceSelecionada = melhor?.second?.indiceFace ?: -1
         return melhor
@@ -2651,6 +2657,10 @@ private class Renderizador3D : GLSurfaceView.Renderer {
 
     fun definirProjeto(novo: Projeto3D) {
         projeto = novo
+        val idSelecionado = idPecaElementoSelecionado
+        if (idSelecionado != null) {
+            malhaElementoSelecionado = novo.pecas.firstOrNull { it.id == idSelecionado }?.let(::malhaParaSelecao)
+        }
     }
 
     fun configurarGizmo(idSelecionado: String?, modo: String, eixo: String) {
@@ -3030,7 +3040,7 @@ private class Renderizador3D : GLSurfaceView.Renderer {
 
             if (peca.id == idPecaElementoSelecionado) {
                 val selecionado = elementoSelecionado
-                val malhaSelecao = malhaParaSelecao(peca)
+                val malhaSelecao = malhaElementoSelecionado ?: malhaParaSelecao(peca)
                 when (selecionado?.modo) {
                     ModoSelecaoMalha.VERTICE -> {
                         val indice = selecionado.indiceVertice
