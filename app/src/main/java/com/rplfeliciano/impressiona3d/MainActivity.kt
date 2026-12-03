@@ -2450,8 +2450,15 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
                 if (event.actionMasked == MotionEvent.ACTION_UP && modoManipulacao == "Selecionar" &&
                     kotlin.math.hypot((event.x - toqueInicialX).toDouble(), (event.y - toqueInicialY).toDouble()) < 12.0
                 ) {
-                    renderizador.selecionarFaceNaTela(event.x, event.y, width, height)?.let { (id, indice) ->
-                        onFaceSelecionada?.invoke(id, indice)
+                    queueEvent {
+                        val resultado = renderizador.selecionarFaceNaTela(
+                            event.x, event.y, width, height
+                        )
+                        post {
+                            resultado?.let { (id, indice) ->
+                                onFaceSelecionada?.invoke(id, indice)
+                            }
+                        }
                     }
                 }
                 distanciaAnterior = 0f
@@ -2943,8 +2950,14 @@ private class Renderizador3D : GLSurfaceView.Renderer {
             )
 
             if (peca.id == idPecaFaceSelecionada && indiceFaceSelecionada >= 0) {
-                val inicioFace = indiceFaceSelecionada * 18
-                if (inicioFace + 18 <= vertices.size) {
+                // A ordem de triângulos da malha-base do cubo é diferente
+                // da ordem usada pelo buffer OpenGL do cubo primitivo.
+                val trianguloRender = if (peca.malhaPersonalizada == null) {
+                    intArrayOf(2, 3, 0, 1, 6, 7, 4, 5, 8, 9, 10, 11)
+                        .getOrNull(indiceFaceSelecionada) ?: -1
+                } else indiceFaceSelecionada
+                val inicioFace = trianguloRender * 18
+                if (trianguloRender >= 0 && inicioFace + 18 <= vertices.size) {
                     val dadosFace = vertices.copyOfRange(inicioFace, inicioFace + 18)
                     val bufferFace = ByteBuffer.allocateDirect(dadosFace.size * 4)
                         .order(ByteOrder.nativeOrder()).asFloatBuffer()
