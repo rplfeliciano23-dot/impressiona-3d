@@ -3072,6 +3072,7 @@ private class Renderizador3D : GLSurfaceView.Renderer {
     fun ajustarZoom(fator: Float) {
         if (!fator.isFinite() || fator <= 0f) return
         zoom = (zoom * fator).coerceIn(1.5f, 12f)
+        if (projecaoOrtografica) atualizarMatrizProjecao()
     }
 
     fun definirVisaoCamera(orientacao: String) {
@@ -3090,6 +3091,7 @@ private class Renderizador3D : GLSurfaceView.Renderer {
         panCameraX = 0f
         panCameraY = 0f
         zoom = 3.2f
+        if (projecaoOrtografica) atualizarMatrizProjecao()
     }
 
     fun deslocarCamera(deltaX: Float, deltaY: Float, alturaViewport: Int) {
