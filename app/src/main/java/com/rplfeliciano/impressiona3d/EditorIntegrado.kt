@@ -80,6 +80,7 @@ fun EditorIntegrado(
     var booleanaEmAndamento by remember { mutableStateOf(false) }
     val escopoEditor = rememberCoroutineScope()
     val modelosBiblioteca = remember { modelosProntosBiblioteca() }
+    val visualizadorRef = remember { mutableStateOf<Visualizador3D?>(null) }
 
     val projetoAtual = remember(idProjeto, nomeProjeto, pecas) {
         Projeto3D(
@@ -264,7 +265,7 @@ fun EditorIntegrado(
         ) {
             AndroidView(
                 factory = { contexto ->
-                    Visualizador3D(contexto).apply {
+                    Visualizador3D(contexto).also { visualizadorRef.value = it }.apply {
                         definirProjeto(projetoAtual)
                         configurarGizmo(selecionadaId, modo, eixoGizmo)
                         configurarSelecaoDeMalha(modoSelecaoMalha) { id, elemento ->
@@ -288,6 +289,7 @@ fun EditorIntegrado(
                     }
                 },
                 update = {
+                    visualizadorRef.value = it
                     it.definirProjeto(projetoAtual)
                     it.configurarGizmo(selecionadaId, modo, eixoGizmo)
                     it.configurarSelecaoDeMalha(modoSelecaoMalha) { id, elemento ->
@@ -335,6 +337,27 @@ fun EditorIntegrado(
                     fontSize = 10.sp
                 )
             }
+        }
+
+
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("VISTA", color = EditorDestaque, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            listOf("Frente", "Trás", "Direita", "Esquerda", "Topo", "Base", "Isométrica").forEach { vista ->
+                TextButton(
+                    onClick = { visualizadorRef.value?.definirVisaoCamera(vista) },
+                    contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp)
+                ) {
+                    Text(vista, color = EditorTexto, fontSize = 10.sp)
+                }
+            }
+            TextButton(
+                onClick = { visualizadorRef.value?.definirVisaoCamera("Perspectiva") },
+                contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp)
+            ) { Text("↺ Reset", color = EditorDestaque, fontSize = 10.sp) }
         }
 
         Row(
@@ -425,6 +448,28 @@ fun EditorIntegrado(
                         }
                     }
                 }
+            }
+        }
+
+
+        if (selecionada != null) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = {
+                        registrarPecas(pecas.map { peca ->
+                            if (peca.id == selecionada.id) peca.copy(visivel = true) else peca.copy(visivel = false)
+                        })
+                        mensagem = "Objeto isolado. Use ‘Mostrar todos’ para restaurar a montagem."
+                    },
+                    modifier = Modifier.weight(1f)
+                ) { Text("Isolar selecionado") }
+                OutlinedButton(
+                    onClick = {
+                        registrarPecas(pecas.map { it.copy(visivel = true) })
+                        mensagem = "Todos os objetos foram exibidos."
+                    },
+                    modifier = Modifier.weight(1f)
+                ) { Text("Mostrar todos") }
             }
         }
 
