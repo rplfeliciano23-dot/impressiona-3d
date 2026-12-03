@@ -2408,6 +2408,10 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
         renderizador.definirVisaoCamera(orientacao)
     }
 
+    fun ajustarZoomCamera(fator: Float) {
+        renderizador.ajustarZoom(fator)
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         parent?.requestDisallowInterceptTouchEvent(
             event.actionMasked != MotionEvent.ACTION_UP &&
@@ -2586,7 +2590,9 @@ private class Renderizador3D : GLSurfaceView.Renderer {
     private var rotacaoY = 25f
 
     @Volatile
+    @Volatile
     private var zoom = 3.2f
+
     @Volatile
     private var panCameraX = 0f
 

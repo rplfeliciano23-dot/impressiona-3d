@@ -355,6 +355,14 @@ fun EditorIntegrado(
                 }
             }
             TextButton(
+                onClick = { visualizadorRef.value?.ajustarZoomCamera(1.2f) },
+                contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp)
+            ) { Text("＋ Zoom", color = EditorTexto, fontSize = 10.sp) }
+            TextButton(
+                onClick = { visualizadorRef.value?.ajustarZoomCamera(1f / 1.2f) },
+                contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp)
+            ) { Text("− Zoom", color = EditorTexto, fontSize = 10.sp) }
+            TextButton(
                 onClick = { visualizadorRef.value?.definirVisaoCamera("Perspectiva") },
                 contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp)
             ) { Text("↺ Reset", color = EditorDestaque, fontSize = 10.sp) }
