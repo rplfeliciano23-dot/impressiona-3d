@@ -87,9 +87,12 @@ class VisualizadorEscultura3D(
         }
     }
 
-    fun finalizarEscultura() {
+    fun finalizarEscultura(aoFinalizar: (() -> Unit)? = null) {
         queueEvent {
             renderizador.finalizarToque()
+            if (aoFinalizar != null) {
+                manipuladorPrincipal.post { aoFinalizar() }
+            }
         }
     }
 
