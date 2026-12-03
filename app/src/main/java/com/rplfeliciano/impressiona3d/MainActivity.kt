@@ -2329,6 +2329,7 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
     private var onManipulacaoIniciada: (() -> Unit)? = null
     private var onManipulacaoFinalizada: (() -> Unit)? = null
     private var onElementoSelecionado: ((String, ResultadoSelecaoMalha) -> Unit)? = null
+    @Volatile
     private var modoSelecaoMalha = ModoSelecaoMalha.FACE
     private var toqueInicialX = 0f
     private var toqueInicialY = 0f
@@ -2562,7 +2563,7 @@ private class Renderizador3D : GLSurfaceView.Renderer {
         Matrix.rotateM(matrizRotacaoGlobal, 0, rotacaoX, 1f, 0f, 0f)
         Matrix.rotateM(matrizRotacaoGlobal, 0, rotacaoY, 0f, 1f, 0f)
         Matrix.multiplyMM(matrizCameraRotacionada, 0, matrizCamera, 0, matrizRotacaoGlobal, 0)
-        var melhor: Pair<String, Int>? = null
+        var melhor: Pair<String, ResultadoSelecaoMalha>? = null
         var menorDistancia = Float.POSITIVE_INFINITY
         pecasVisiveis.forEach { peca ->
             val malha = peca.malhaPersonalizada?.let { MalhaPecaEditor.obterMalha(peca).let { m ->
