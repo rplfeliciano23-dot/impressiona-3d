@@ -49,6 +49,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.rplfeliciano.impressiona3d.importacao.importarModelo3D
 import com.rplfeliciano.impressiona3d.editor.AssistenteImpressaoDialog
 import com.rplfeliciano.impressiona3d.editor.CalculoRotacaoGizmo
+import com.rplfeliciano.impressiona3d.editor.PanCamera3D
 import com.rplfeliciano.impressiona3d.editor.MalhaPecaEditor
 import com.rplfeliciano.impressiona3d.editor.SeletorMalha3D
 import com.rplfeliciano.impressiona3d.editor.ModoSelecaoMalha
@@ -2346,6 +2347,9 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
     private var toqueX = 0f
     private var toqueY = 0f
     private var distanciaAnterior = 0f
+    private var centroAnteriorX = 0f
+    private var centroAnteriorY = 0f
+    private var centroAnteriorValido = false
     private var anguloGizmoAnterior: Float? = null
     private var modoManipulacao = "Selecionar"
     private var eixoManipulacao = "X"
@@ -2422,6 +2426,10 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
             MotionEvent.ACTION_POINTER_DOWN -> {
                 if (event.pointerCount >= 2) {
                     distanciaAnterior = distancia(event)
+                    val centro = centro(event)
+                    centroAnteriorX = centro.first
+                    centroAnteriorY = centro.second
+                    centroAnteriorValido = true
                 }
                 return true
             }
@@ -2429,11 +2437,22 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
             MotionEvent.ACTION_MOVE -> {
                 if (event.pointerCount >= 2) {
                     val nova = distancia(event)
+                    val centroAtual = centro(event)
+
+                    if (centroAnteriorValido) {
+                        renderizador.deslocarCamera(
+                            centroAtual.first - centroAnteriorX,
+                            centroAtual.second - centroAnteriorY,
+                            height
+                        )
+                    }
+                    centroAnteriorX = centroAtual.first
+                    centroAnteriorY = centroAtual.second
+                    centroAnteriorValido = true
 
                     if (distanciaAnterior > 0f && nova > 0f) {
                         renderizador.ajustarZoom(distanciaAnterior / nova)
                     }
-
                     distanciaAnterior = nova
                 } else {
                     val deltaX = event.x - toqueX
@@ -2467,8 +2486,12 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
                 distanciaAnterior = 0f
 
                 val indiceLiberado = event.actionIndex
-                val indiceRestante = if (indiceLiberado == 0) 1 else 0
+                val centroRestante = centro(event, indiceLiberado)
+                centroAnteriorX = centroRestante.first
+                centroAnteriorY = centroRestante.second
+                centroAnteriorValido = event.pointerCount > 2
 
+                val indiceRestante = if (indiceLiberado == 0) 1 else 0
                 if (indiceRestante < event.pointerCount) {
                     toqueX = event.getX(indiceRestante)
                     toqueY = event.getY(indiceRestante)
@@ -2494,6 +2517,7 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
                     }
                 }
                 distanciaAnterior = 0f
+                centroAnteriorValido = false
                 anguloGizmoAnterior = null
                 onManipulacaoFinalizada?.invoke()
                 return true
@@ -2510,6 +2534,20 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
         val dy = event.getY(0) - event.getY(1)
 
         return sqrt(dx * dx + dy * dy)
+    }
+
+    private fun centro(event: MotionEvent, ignorarIndice: Int = -1): Pair<Float, Float> {
+        var somaX = 0f
+        var somaY = 0f
+        var quantidade = 0
+        for (indice in 0 until event.pointerCount) {
+            if (indice == ignorarIndice) continue
+            somaX += event.getX(indice)
+            somaY += event.getY(indice)
+            quantidade++
+        }
+        if (quantidade == 0) return 0f to 0f
+        return (somaX / quantidade) to (somaY / quantidade)
     }
 }
 
@@ -2537,6 +2575,11 @@ private class Renderizador3D : GLSurfaceView.Renderer {
 
     @Volatile
     private var zoom = 3.2f
+    @Volatile
+    private var panCameraX = 0f
+
+    @Volatile
+    private var panCameraY = 0f
 
     @Volatile
     private var idPecaSelecionada: String? = null
@@ -2611,6 +2654,7 @@ private class Renderizador3D : GLSurfaceView.Renderer {
         val modeloLocal = FloatArray(16)
         Matrix.perspectiveM(projecaoLocal, 0, 42f, largura.toFloat() / altura.toFloat(), 0.1f, 200f)
         Matrix.setLookAtM(cameraLocal, 0, 0f, 0f, zoom, 0f, 0f, 0f, 0f, 1f, 0f)
+        aplicarPanCamera(cameraLocal)
         Matrix.setIdentityM(rotacaoGlobalLocal, 0)
         Matrix.rotateM(rotacaoGlobalLocal, 0, rotacaoX, 1f, 0f, 0f)
         Matrix.rotateM(rotacaoGlobalLocal, 0, rotacaoY, 0f, 1f, 0f)
@@ -2723,6 +2767,7 @@ private class Renderizador3D : GLSurfaceView.Renderer {
         val modelo = FloatArray(16)
         val mvp = FloatArray(16)
         Matrix.setLookAtM(camera, 0, 0f, 0f, zoom, 0f, 0f, 0f, 0f, 1f, 0f)
+        aplicarPanCamera(camera)
         Matrix.setIdentityM(rotacaoGlobal, 0)
         Matrix.rotateM(rotacaoGlobal, 0, rotacaoX, 1f, 0f, 0f)
         Matrix.rotateM(rotacaoGlobal, 0, rotacaoY, 0f, 1f, 0f)
@@ -2889,6 +2934,18 @@ private class Renderizador3D : GLSurfaceView.Renderer {
         zoom = (zoom * fator).coerceIn(1.5f, 12f)
     }
 
+    fun deslocarCamera(deltaX: Float, deltaY: Float, alturaViewport: Int) {
+        val novoPan = PanCamera3D.calcular(
+            panCameraX, panCameraY, deltaX, deltaY, alturaViewport, zoom
+        )
+        panCameraX = novoPan.first
+        panCameraY = novoPan.second
+    }
+
+    private fun aplicarPanCamera(matrizCamera: FloatArray) {
+        Matrix.translateM(matrizCamera, 0, panCameraX, panCameraY, 0f)
+    }
+
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
         GLES20.glClearColor(0.055f, 0.10f, 0.16f, 1f)
         GLES20.glEnable(GLES20.GL_DEPTH_TEST)
@@ -2939,6 +2996,7 @@ private class Renderizador3D : GLSurfaceView.Renderer {
             0f, 0f, 0f,
             0f, 1f, 0f
         )
+        aplicarPanCamera(matrizCamera)
 
         Matrix.setIdentityM(matrizRotacaoGlobal, 0)
 
