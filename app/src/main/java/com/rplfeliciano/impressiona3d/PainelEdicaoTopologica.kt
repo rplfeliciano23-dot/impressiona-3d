@@ -200,9 +200,24 @@ fun PainelEdicaoTopologica(
                             erro = "Informe uma tolerância positiva em milímetros."
                         } else {
                             runCatching {
-                                val normalizada = MalhaPecaEditor.paraUnidadesFisicas(malha, peca)
-                                val soldada = OperacoesMalha3D.fundirVerticesProximos(normalizada, tolerancia)
-                                val local = MalhaPecaEditor.paraUnidadesLocais(soldada, peca)
+                                require(peca.largura > 0f && peca.altura > 0f && peca.profundidade > 0f) {
+                                    "As dimensões da peça precisam ser positivas."
+                                }
+                                val fisica = malha.copy(vertices = malha.vertices.map { v ->
+                                    com.rplfeliciano.impressiona3d.models.Vertice3D(
+                                        v.x * peca.largura / 2f,
+                                        v.y * peca.altura / 2f,
+                                        v.z * peca.profundidade / 2f
+                                    )
+                                })
+                                val soldada = OperacoesMalha3D.fundirVerticesProximos(fisica, tolerancia)
+                                val local = soldada.copy(vertices = soldada.vertices.map { v ->
+                                    com.rplfeliciano.impressiona3d.models.Vertice3D(
+                                        v.x * 2f / peca.largura,
+                                        v.y * 2f / peca.altura,
+                                        v.z * 2f / peca.profundidade
+                                    )
+                                })
                                 aoAplicar(MalhaPecaEditor.salvarNaPeca(peca, local), "Vértices próximos soldados.")
                                 erro = null
                             }.onFailure { erro = it.message ?: "Não foi possível soldar os vértices." }
