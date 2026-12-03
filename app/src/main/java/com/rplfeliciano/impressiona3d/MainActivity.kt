@@ -2317,17 +2317,23 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
     private var eixoManipulacao = "X"
     private var objetoBloqueado = false
     private var onManipular: ((String, Float) -> Unit)? = null
+    private var onManipulacaoIniciada: (() -> Unit)? = null
+    private var onManipulacaoFinalizada: (() -> Unit)? = null
 
     fun configurarManipulacao(
         modo: String,
         eixo: String,
         bloqueado: Boolean,
-        aoManipular: (String, Float) -> Unit
+        aoManipular: (String, Float) -> Unit,
+        aoIniciar: () -> Unit = {},
+        aoFinalizar: () -> Unit = {}
     ) {
         modoManipulacao = modo
         eixoManipulacao = eixo
         objetoBloqueado = bloqueado
         onManipular = aoManipular
+        onManipulacaoIniciada = aoIniciar
+        onManipulacaoFinalizada = aoFinalizar
     }
 
     init {
@@ -2356,6 +2362,7 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
                 if (modoManipulacao != "Selecionar" && !objetoBloqueado) {
                     val eixoDetectado = renderizador.detectarEixoGizmo(event.x, event.y, width, height)
                     if (eixoDetectado != null) eixoManipulacao = eixoDetectado
+                    onManipulacaoIniciada?.invoke()
                 }
                 return true
             }
@@ -2410,6 +2417,7 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
             MotionEvent.ACTION_UP,
             MotionEvent.ACTION_CANCEL -> {
                 distanciaAnterior = 0f
+                onManipulacaoFinalizada?.invoke()
                 return true
             }
         }
