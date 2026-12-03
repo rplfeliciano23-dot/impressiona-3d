@@ -690,6 +690,30 @@ fun EditorIntegrado(
 
                         ) { Text("Inverter faces", fontSize = 10.sp) }
                     }
+                    OutlinedButton(
+                        onClick = {
+                            runCatching {
+                                val original = MalhaPecaEditor.obterMalha(selecionada)
+                                val corrigida = MalhaPecaEditor.corrigirOrientacaoGlobal(original)
+                                when {
+                                    corrigida == null -> {
+                                        mensagem = "Correção automática indisponível: a malha precisa ser fechada, manifold e ter orientação consistente."
+                                    }
+                                    corrigida == original -> {
+                                        mensagem = "A orientação global já está positiva. Nenhuma alteração foi necessária."
+                                    }
+                                    else -> {
+                                        atualizarPeca(MalhaPecaEditor.salvarNaPeca(selecionada, corrigida))
+                                        diagnosticoMalha = emptyList()
+                                        mensagem = "Orientação global corrigida: normais externas restauradas."
+                                    }
+                                }
+                            }.onFailure {
+                                mensagem = it.message ?: "Não foi possível corrigir a orientação."
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Corrigir orientação externa automaticamente") }
                     Text("ESPELHAR GEOMETRIA", color = EditorDestaque, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     Text(
                         "Reflete a malha pelo plano central do objeto e corrige a orientação das faces.",
