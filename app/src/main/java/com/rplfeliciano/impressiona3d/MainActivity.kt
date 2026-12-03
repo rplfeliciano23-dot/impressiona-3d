@@ -2408,6 +2408,23 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
         mostrarWireframe = wireframe
     }
 
+    fun definirProjecaoOrtografica(ativar: Boolean) {
+        projecaoOrtografica = ativar
+        atualizarMatrizProjecao()
+    }
+
+    private fun atualizarMatrizProjecao() {
+        val w = larguraViewport.coerceAtLeast(1)
+        val h = alturaViewport.coerceAtLeast(1)
+        val aspecto = w.toFloat() / h.toFloat()
+        if (projecaoOrtografica) {
+            val meiaAltura = (zoom * 0.78f).coerceIn(0.8f, 12f)
+            Matrix.orthoM(matrizProjecao, 0, -meiaAltura * aspecto, meiaAltura * aspecto, -meiaAltura, meiaAltura, 0.1f, 200f)
+        } else {
+            Matrix.perspectiveM(matrizProjecao, 0, 42f, aspecto, 0.1f, 200f)
+        }
+    }
+
     private fun desenharLinhasViewport(
         linhas: FloatArray,
         cor: FloatArray,
@@ -2477,6 +2494,10 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
 
     fun configurarExibicao(mostrarGrade: Boolean, mostrarEixos: Boolean, mostrarWireframe: Boolean) {
         queueEvent { renderizador.configurarExibicao(mostrarGrade, mostrarEixos, mostrarWireframe) }
+    }
+
+    fun definirProjecaoOrtografica(ativar: Boolean) {
+        queueEvent { renderizador.definirProjecaoOrtografica(ativar) }
     }
 
     fun configurarGizmo(idSelecionado: String?, modo: String, eixo: String) {
@@ -2668,6 +2689,12 @@ private class Renderizador3D : GLSurfaceView.Renderer {
     @Volatile
     private var mostrarWireframe = false
     @Volatile
+    private var projecaoOrtografica = false
+    @Volatile
+    private var larguraViewport = 1
+    @Volatile
+    private var alturaViewport = 1
+    @Volatile
     private var panCameraX = 0f
 
     @Volatile
@@ -2747,7 +2774,13 @@ private class Renderizador3D : GLSurfaceView.Renderer {
         val rotacaoGlobalLocal = FloatArray(16)
         val cameraRotacionadaLocal = FloatArray(16)
         val modeloLocal = FloatArray(16)
-        Matrix.perspectiveM(projecaoLocal, 0, 42f, largura.toFloat() / altura.toFloat(), 0.1f, 200f)
+        if (projecaoOrtografica) {
+            val meiaAltura = (zoom * 0.78f).coerceIn(0.8f, 12f)
+            val aspecto = largura.toFloat() / altura.toFloat()
+            Matrix.orthoM(projecaoLocal, 0, -meiaAltura * aspecto, meiaAltura * aspecto, -meiaAltura, meiaAltura, 0.1f, 200f)
+        } else {
+            Matrix.perspectiveM(projecaoLocal, 0, 42f, largura.toFloat() / altura.toFloat(), 0.1f, 200f)
+        }
         Matrix.setLookAtM(cameraLocal, 0, 0f, 0f, zoom, 0f, 0f, 0f, 0f, 1f, 0f)
         aplicarPanCamera(cameraLocal)
         Matrix.setIdentityM(rotacaoGlobalLocal, 0)
@@ -3081,19 +3114,10 @@ private class Renderizador3D : GLSurfaceView.Renderer {
     }
 
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
-        val w = width.coerceAtLeast(1)
-        val h = height.coerceAtLeast(1)
-
-        GLES20.glViewport(0, 0, w, h)
-
-        Matrix.perspectiveM(
-            matrizProjecao,
-            0,
-            42f,
-            w.toFloat() / h.toFloat(),
-            0.1f,
-            200f
-        )
+        larguraViewport = width.coerceAtLeast(1)
+        alturaViewport = height.coerceAtLeast(1)
+        GLES20.glViewport(0, 0, larguraViewport, alturaViewport)
+        atualizarMatrizProjecao()
     }
 
     override fun onDrawFrame(gl: GL10?) {
