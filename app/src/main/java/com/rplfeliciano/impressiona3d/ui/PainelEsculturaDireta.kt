@@ -48,10 +48,10 @@ fun PainelEsculturaDireta(
     peca: Peca3D,
     onSalvar: (Peca3D) -> Unit
 ) {
-    val controlador = remember(peca.id) {
+    val controlador = remember(peca.id, peca.malhaPersonalizada, peca.camadasEscultura, peca.largura, peca.altura, peca.profundidade) {
         var malhaBase = MalhaPecaEditor.obterMalha(peca)
         if (peca.malhaPersonalizada == null) {
-            repeat(2) { malhaBase = MalhaPecaEditor.subdividirTodas(malhaBase) }
+            repeat(3) { malhaBase = MalhaPecaEditor.subdividirTodas(malhaBase) }
         }
         ControladorEscultura(
             ConversorMalhaEscultura.paraEscultura(
