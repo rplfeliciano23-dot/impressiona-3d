@@ -89,11 +89,6 @@ fun PainelEdicaoTopologica(
                 fontSize = 10.sp
             )
             if (modoSelecao == ModoSelecaoMalha.FACE) {
-            Text(
-                "Toque em uma face no modelo para selecioná-la ou escolha pelo índice. As alterações entram no histórico do editor.",
-                color = TopologiaSecundario,
-                fontSize = 10.sp
-            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { menuFaces = true }, modifier = Modifier.weight(1f)) {
                     Text("Face ${if (malha.faces.isEmpty()) "0/0" else "${indiceFace + 1}/${malha.faces.size}"}")
