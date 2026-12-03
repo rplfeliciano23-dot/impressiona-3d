@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.rplfeliciano.impressiona3d.data.modelosProntosBiblioteca
 import com.rplfeliciano.impressiona3d.editor.TransformadorGesto3D
+import com.rplfeliciano.impressiona3d.editor.MalhaPecaEditor
 import com.rplfeliciano.impressiona3d.models.Peca3D
 import com.rplfeliciano.impressiona3d.models.Projeto3D
 import java.util.UUID
@@ -443,6 +444,95 @@ fun EditorIntegrado(
                                 enabled = !selecionada.bloqueada,
                                 modifier = Modifier.weight(1f)
                             ) { Text("Excluir") }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (selecionada != null && !selecionada.bloqueada) {
+            var diagnosticoMalha by remember(selecionada.id) { mutableStateOf<List<String>>(emptyList()) }
+            Card(
+                colors = CardDefaults.cardColors(containerColor = EditorCartao),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("EDIÇÃO DE MALHA", color = EditorDestaque, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        Text(
+                            if (selecionada.malhaPersonalizada == null) "Forma paramétrica" else "Malha personalizada",
+                            color = EditorSecundario,
+                            fontSize = 9.sp
+                        )
+                    }
+                    Text(
+                        "Converta a forma em geometria editável e refine a superfície. Cada operação entra no histórico de desfazer/refazer.",
+                        color = EditorSecundario,
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp
+                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                val malha = MalhaPecaEditor.obterMalha(selecionada)
+                                atualizarPeca(MalhaPecaEditor.salvarNaPeca(selecionada, malha))
+                                diagnosticoMalha = emptyList()
+                                mensagem = "Forma convertida em malha editável."
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text(if (selecionada.malhaPersonalizada == null) "Converter em malha" else "Recriar malha", fontSize = 10.sp) }
+                        OutlinedButton(
+                            onClick = {
+                                val malha = MalhaPecaEditor.subdividirTodas(MalhaPecaEditor.obterMalha(selecionada))
+                                atualizarPeca(MalhaPecaEditor.salvarNaPeca(selecionada, malha))
+                                diagnosticoMalha = emptyList()
+                                mensagem = "Superfície subdividida. Os pontos médios das arestas foram compartilhados."
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Subdividir", fontSize = 10.sp) }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                val malha = MalhaPecaEditor.suavizar(MalhaPecaEditor.obterMalha(selecionada))
+                                atualizarPeca(MalhaPecaEditor.salvarNaPeca(selecionada, malha))
+                                diagnosticoMalha = emptyList()
+                                mensagem = "Suavização aplicada à malha."
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Suavizar", fontSize = 10.sp) }
+                        OutlinedButton(
+                            onClick = {
+                                val malha = MalhaPecaEditor.inverterNormais(MalhaPecaEditor.obterMalha(selecionada))
+                                atualizarPeca(MalhaPecaEditor.salvarNaPeca(selecionada, malha))
+                                diagnosticoMalha = emptyList()
+                                mensagem = "Orientação das faces invertida."
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Inverter faces", fontSize = 10.sp) }
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            diagnosticoMalha = MalhaPecaEditor.diagnosticar(MalhaPecaEditor.obterMalha(selecionada))
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Analisar integridade da malha") }
+                    if (diagnosticoMalha.isNotEmpty()) {
+                        Column(
+                            Modifier.fillMaxWidth().background(Color(0xFF102219), RoundedCornerShape(10.dp)).padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text("RESULTADO DA ANÁLISE", color = EditorDestaque, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            diagnosticoMalha.forEach { item ->
+                                Text("• $item", color = EditorTexto, fontSize = 10.sp, lineHeight = 14.sp)
+                            }
                         }
                     }
                 }
