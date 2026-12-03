@@ -1,0 +1,56 @@
+name: Compilar Impressiona 3D
+# Build acionado para validar a interface, as ferramentas de malha e os testes.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - feature/editor-integrado
+      - feature/ferramentas-modelagem-avancadas
+  pull_request:
+    branches:
+      - main
+      - feature/camadas-escultura
+      - feature/editor-integrado
+
+concurrency:
+  group: impressiona3d-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Gerar APK Android
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+
+      - name: Instalar NDK e CMake
+        run: |
+          sdkmanager --install "ndk;27.2.12479018" "cmake;3.22.1"
+
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Compilar APK e executar testes
+        run: gradle testDebugUnitTest assembleDebug
+
+      - name: Publicar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Impressiona-3D-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
