@@ -50,12 +50,28 @@ jobs:
       - name: Compilar APK e testes instrumentados
         run: gradle testDebugUnitTest assembleDebug assembleDebugAndroidTest
 
-      # A ação android-emulator-runner instala o pacote emulator, a plataforma
-      # e a system image solicitadas. Não executar "emulator" antes dessa etapa.
+      # O emulador precisa de acesso de leitura e escrita a /dev/kvm.
+      # A existência do dispositivo, sozinha, não garante essa permissão.
+      - name: Habilitar aceleração de hardware KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -e /dev/kvm
+          sudo chmod 666 /dev/kvm
+          echo "===== USUÁRIO E GRUPOS ====="
+          id
+          echo "===== PERMISSÕES KVM ====="
+          ls -l /dev/kvm
+          test -r /dev/kvm
+          test -w /dev/kvm
+          echo "KVM acessível para leitura e escrita."
+
       - name: Diagnosticar ambiente de virtualização
         run: |
           echo "===== KVM ====="
-          ls -l /dev/kvm || true
+          ls -l /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
           echo "===== ADB ====="
           adb version
           adb devices -l || true
@@ -72,8 +88,7 @@ jobs:
           disable-animations: true
           script: gradle connectedDebugAndroidTest --stacktrace
 
-      # Esta etapa roda mesmo quando o boot do AVD falhar. A coleta anterior
-      # ficava antes da instalação do emulador e interrompia o job com 127.
+      # Coleta diagnósticos se o boot falhar, para não ocultar a causa real.
       - name: Diagnosticar falha do emulador
         if: failure()
         continue-on-error: true
@@ -85,8 +100,11 @@ jobs:
           emulator -version || true
           echo "===== PROCESSOS EMULATOR/QEMU ====="
           ps -ef | grep -E '[e]mulator|[q]emu' || true
-          echo "===== KVM ====="
+          echo "===== KVM E PERMISSÕES ====="
+          id
           ls -l /dev/kvm || true
+          test -r /dev/kvm && echo "KVM legível" || echo "KVM sem leitura"
+          test -w /dev/kvm && echo "KVM gravável" || echo "KVM sem escrita"
           echo "===== AVDs ====="
           ls -la "$HOME/.android/avd" || true
           echo "===== LOGS ANDROID ====="
