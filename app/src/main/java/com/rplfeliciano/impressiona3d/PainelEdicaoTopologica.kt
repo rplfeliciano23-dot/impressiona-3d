@@ -218,10 +218,64 @@ fun PainelEdicaoTopologica(
                 ) { Text("Mover vértice selecionado") }
             } else {
                 Text(
-                    "Aresta identificada. Na próxima etapa serão adicionados divisão, extrusão e operações de conexão de arestas.",
+                    "Desloque os dois extremos da aresta selecionada em milímetros, preservando sua conectividade.",
                     color = TopologiaSecundario,
-                    fontSize = 9.sp
+                    fontSize = 10.sp
                 )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(
+                        value = deslocamentoVerticeX,
+                        onValueChange = { deslocamentoVerticeX = it.replace(',', '.') },
+                        label = { Text("ΔX mm") },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = deslocamentoVerticeY,
+                        onValueChange = { deslocamentoVerticeY = it.replace(',', '.') },
+                        label = { Text("ΔY mm") },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = deslocamentoVerticeZ,
+                        onValueChange = { deslocamentoVerticeZ = it.replace(',', '.') },
+                        label = { Text("ΔZ mm") },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true
+                    )
+                }
+                Button(
+                    onClick = {
+                        val aresta = elementoSelecionado?.aresta
+                        val dx = deslocamentoVerticeX.toFloatOrNull()
+                        val dy = deslocamentoVerticeY.toFloatOrNull()
+                        val dz = deslocamentoVerticeZ.toFloatOrNull()
+                        if (aresta == null || dx == null || dy == null || dz == null ||
+                            !dx.isFinite() || !dy.isFinite() || !dz.isFinite()
+                        ) {
+                            erro = "Selecione uma aresta e informe deslocamentos válidos."
+                        } else {
+                            runCatching {
+                                require(peca.largura > 0f && peca.altura > 0f && peca.profundidade > 0f) {
+                                    "As dimensões da peça precisam ser positivas."
+                                }
+                                val atualizada = OperacoesMalha3D.deslocarAresta(
+                                    malha, aresta,
+                                    dx * 2f / peca.largura,
+                                    dy * 2f / peca.altura,
+                                    dz * 2f / peca.profundidade
+                                )
+                                aoAplicar(MalhaPecaEditor.salvarNaPeca(peca, atualizada), "Aresta deslocada.")
+                                erro = null
+                            }.onFailure { erro = it.message ?: "Não foi possível mover a aresta." }
+                        }
+                    },
+                    enabled = elementoSelecionado?.aresta?.let {
+                        it.first in malha.vertices.indices && it.second in malha.vertices.indices
+                    } == true,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Mover aresta selecionada") }
             }
         }
     }
