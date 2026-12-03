@@ -2613,7 +2613,11 @@ private class Renderizador3D : GLSurfaceView.Renderer {
             if (tamanho < 1e-7f) return@forEach
             val raio = RaioSelecao3D(perto[0], perto[1], perto[2], dx / tamanho, dy / tamanho, dz / tamanho)
             val resultado = SeletorMalha3D.selecionar(malha, raio, modo) ?: return@forEach
-            if (resultado.distancia < menorDistancia) {
+            val melhorResultado = melhor?.second
+            if (melhorResultado == null || resultado.distancia < menorDistancia - 1e-6f ||
+                (kotlin.math.abs(resultado.distancia - menorDistancia) <= 1e-6f &&
+                    resultado.profundidade < melhorResultado.profundidade)
+            ) {
                 menorDistancia = resultado.distancia
                 melhor = peca.id to resultado
                 melhorMalha = malha
