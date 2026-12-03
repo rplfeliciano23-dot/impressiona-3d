@@ -154,11 +154,30 @@ object OperacoesMalha3D {
             Face3D(face.b, face.c, c), Face3D(face.b, c, b),
             Face3D(face.c, face.a, a), Face3D(face.c, a, c)
         )
-        val facesSemBase = malha.faces.filterIndexed { indice, _ -> indice != indiceFace }
+        val arestasDaFace = listOf(
+            minOf(face.a, face.b) to maxOf(face.a, face.b),
+            minOf(face.b, face.c) to maxOf(face.b, face.c),
+            minOf(face.c, face.a) to maxOf(face.c, face.a)
+        )
+        val incidencias = malha.faces.flatMap { f ->
+            listOf(
+                minOf(f.a, f.b) to maxOf(f.a, f.b),
+                minOf(f.b, f.c) to maxOf(f.b, f.c),
+                minOf(f.c, f.a) to maxOf(f.c, f.a)
+            )
+        }.groupingBy { it }.eachCount()
+        require(arestasDaFace.all { (incidencias[it] ?: 0) <= 2 }) {
+            "Não é possível extrudar uma face ligada a uma aresta não-manifold."
+        }
+        // Em uma casca fechada, a face original vira uma superfície interna e deve sair.
+        // Em uma superfície aberta/isolada, ela é mantida como base do volume extrudado.
+        val faceBaseDeveSerMantida = arestasDaFace.any { (incidencias[it] ?: 0) < 2 }
+        val facesBase = if (faceBaseDeveSerMantida) malha.faces else
+            malha.faces.filterIndexed { indice, _ -> indice != indiceFace }
         return malha.copy(
             nome = malha.nome,
             vertices = novos,
-            faces = facesSemBase + Face3D(a, b, c) + paredes
+            faces = facesBase + Face3D(a, b, c) + paredes
         )
     }
 
