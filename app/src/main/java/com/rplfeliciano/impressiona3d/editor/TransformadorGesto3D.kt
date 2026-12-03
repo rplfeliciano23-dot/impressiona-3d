@@ -28,9 +28,9 @@ object TransformadorGesto3D {
                 else -> peca
             }
             "Girar" -> when (eixo) {
-                "X" -> peca.copy(rotacaoX = normalizarAngulo(peca.rotacaoX + delta))
-                "Y" -> peca.copy(rotacaoY = normalizarAngulo(peca.rotacaoY + delta))
-                "Z" -> peca.copy(rotacaoZ = normalizarAngulo(peca.rotacaoZ + delta))
+                "X" -> peca.copy(rotacaoX = peca.rotacaoX + delta)
+                "Y" -> peca.copy(rotacaoY = peca.rotacaoY + delta)
+                "Z" -> peca.copy(rotacaoZ = peca.rotacaoZ + delta)
                 else -> peca
             }
             "Escalar" -> when (eixo) {
@@ -43,8 +43,4 @@ object TransformadorGesto3D {
         }
     }
 
-    private fun normalizarAngulo(valor: Float): Float {
-        val normalizado = valor % 360f
-        return if (normalizado < 0f) normalizado + 360f else normalizado
-    }
 }
