@@ -2645,8 +2645,8 @@ private class Renderizador3D : GLSurfaceView.Renderer {
             Matrix.setIdentityM(modeloLocal, 0)
             Matrix.translateM(modeloLocal, 0, peca.x / extensao * 2f, peca.y / extensao * 2f, peca.z / extensao * 2f)
             Matrix.rotateM(modeloLocal, 0, peca.rotacaoX, 1f, 0f, 0f)
-            Matrix.rotateM(matrizModelo, 0, peca.rotacaoY, 0f, 1f, 0f)
-            Matrix.rotateM(matrizModelo, 0, peca.rotacaoZ, 0f, 0f, 1f)
+            Matrix.rotateM(modeloLocal, 0, peca.rotacaoY, 0f, 1f, 0f)
+            Matrix.rotateM(modeloLocal, 0, peca.rotacaoZ, 0f, 0f, 1f)
             Matrix.scaleM(modeloLocal, 0, peca.largura / extensao * 2f, peca.altura / extensao * 2f, peca.profundidade / extensao * 2f)
             val verticesMundo = malhaLocal.vertices.map { vertice ->
                 val transformado = FloatArray(4)
