@@ -317,7 +317,7 @@ fun EditorIntegrado(
                 shape = RoundedCornerShape(9.dp)
             ) {
                 Text(
-                    if (modo == "Selecionar") "Arraste para girar • pinça para zoom" else "Arraste no viewport: $modo • eixo $eixoGizmo",
+                    if (modo == "Selecionar") "1 dedo: girar • 2 dedos: mover visão e pinça: zoom" else "Arraste no gizmo: $modo • 2 dedos: mover visão/zoom",
                     Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
                     color = EditorSecundario,
                     fontSize = 10.sp
