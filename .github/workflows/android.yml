@@ -50,16 +50,26 @@ jobs:
       - name: Compilar APK e testes instrumentados
         run: gradle testDebugUnitTest assembleDebug assembleDebugAndroidTest
 
+      - name: Diagnosticar ambiente de virtualização
+        run: |
+          echo "===== KVM ====="
+          ls -l /dev/kvm || true
+          echo "===== EMULATOR ====="
+          emulator -version
+          emulator -accel-check || true
+          echo "===== ADB ====="
+          adb version
+
       - name: Executar testes JNI no emulador Android
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          # API 30 é a imagem x86_64 mais estável para CI neste projeto.
+          api-level: 30
           arch: x86_64
-          target: google_apis
-          emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          target: default
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          # Não forçar TCG: runners hospedados podem oferecer KVM.
           script: gradle connectedDebugAndroidTest --stacktrace
 
       - name: Publicar APK
