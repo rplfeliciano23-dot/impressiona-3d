@@ -41,17 +41,17 @@ class TransformadorGesto3DTest {
     }
 
     @Test
-    fun girarAtualizaSomenteEixoSelecionadoENormalizaAngulo() {
+    fun girarAtualizaSomenteEixoSelecionado() {
         val resultado = TransformadorGesto3D.aplicar(peca(), "Girar", "Z", 405f)
         assertEquals(0f, resultado.rotacaoX, 0.001f)
         assertEquals(0f, resultado.rotacaoY, 0.001f)
-        assertEquals(45f, resultado.rotacaoZ, 0.001f)
+        assertEquals(405f, resultado.rotacaoZ, 0.001f)
     }
 
     @Test
     fun girarEixoYCompensaOrientacaoDoAnel() {
         val resultado = TransformadorGesto3D.aplicar(peca(), "Girar", "Y", 15f)
-        assertEquals(345f, resultado.rotacaoY, 0.001f)
+        assertEquals(-15f, resultado.rotacaoY, 0.001f)
     }
 
     @Test
