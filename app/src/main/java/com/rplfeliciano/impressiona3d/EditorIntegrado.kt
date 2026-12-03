@@ -29,6 +29,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.rplfeliciano.impressiona3d.editor.OperacaoBooleana3D
 import com.rplfeliciano.impressiona3d.editor.OperacoesBooleanasProjeto
+import com.rplfeliciano.impressiona3d.editor.OperacoesMalha3D
 
 private val EditorFundo = Color(0xFF081710)
 private val EditorCartao = Color(0xFF14291F)
@@ -684,7 +685,37 @@ fun EditorIntegrado(
                                 mensagem = "Orientação das faces invertida."
                             },
                             modifier = Modifier.weight(1f)
+
                         ) { Text("Inverter faces", fontSize = 10.sp) }
+                    }
+                    Text("ESPELHAR GEOMETRIA", color = EditorDestaque, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Reflete a malha pelo plano central do objeto e corrige a orientação das faces.",
+                        color = EditorSecundario,
+                        fontSize = 9.sp
+                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(
+                            "X" to OperacoesMalha3D.Eixo.X,
+                            "Y" to OperacoesMalha3D.Eixo.Y,
+                            "Z" to OperacoesMalha3D.Eixo.Z
+                        ).forEach { (rotulo, eixo) ->
+                            OutlinedButton(
+                                onClick = {
+                                    runCatching {
+                                        val malha = OperacoesMalha3D.espelharMalha(
+                                            MalhaPecaEditor.obterMalha(selecionada), eixo
+                                        )
+                                        atualizarPeca(MalhaPecaEditor.salvarNaPeca(selecionada, malha))
+                                        diagnosticoMalha = emptyList()
+                                        mensagem = "Geometria espelhada no eixo $rotulo."
+                                    }.onFailure {
+                                        mensagem = it.message ?: "Não foi possível espelhar a geometria."
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) { Text("Espelhar $rotulo", fontSize = 10.sp) }
+                        }
                     }
                     OutlinedButton(
                         onClick = {

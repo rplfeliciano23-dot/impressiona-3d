@@ -255,4 +255,21 @@ class OperacoesMalha3DTest {
     }
 
 
+
+    @Test
+    fun espelhamentoNosTresEixosPreservaIndicesEInverteOrientacao() {
+        val original = FabricaMalhas3D.criarCubo()
+        listOf(OperacoesMalha3D.Eixo.X, OperacoesMalha3D.Eixo.Y, OperacoesMalha3D.Eixo.Z).forEach { eixo ->
+            val resultado = OperacoesMalha3D.espelharMalha(original, eixo)
+            assertEquals(original.vertices.size, resultado.vertices.size)
+            assertEquals(original.faces.size, resultado.faces.size)
+            resultado.faces.forEachIndexed { i, face ->
+                assertEquals(original.faces[i].a, face.a)
+                assertEquals(original.faces[i].b, face.c)
+                assertEquals(original.faces[i].c, face.b)
+            }
+        }
+    }
+
+
 }
