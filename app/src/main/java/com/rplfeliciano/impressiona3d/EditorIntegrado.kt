@@ -78,6 +78,9 @@ fun EditorIntegrado(
     var mostrarMenuBooleana by remember { mutableStateOf(false) }
     var idPecaBooleana by remember(pecas, selecionadaId) { mutableStateOf(pecas.firstOrNull { it.id != selecionadaId && it.visivel && !it.bloqueada }?.id) }
     var booleanaEmAndamento by remember { mutableStateOf(false) }
+    var mostrarGradeViewport by remember { mutableStateOf(true) }
+    var mostrarEixosViewport by remember { mutableStateOf(true) }
+    var mostrarWireframeViewport by remember { mutableStateOf(false) }
     val escopoEditor = rememberCoroutineScope()
     val modelosBiblioteca = remember { modelosProntosBiblioteca() }
     val visualizadorRef = remember { mutableStateOf<Visualizador3D?>(null) }
@@ -369,6 +372,37 @@ fun EditorIntegrado(
                 onClick = { visualizadorRef.value?.definirVisaoCamera("Perspectiva") },
                 contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp)
             ) { Text("↺ Reset", color = EditorDestaque, fontSize = 10.sp) }
+        }
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("EXIBIÇÃO", color = EditorDestaque, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            FilterChip(
+                selected = mostrarGradeViewport,
+                onClick = {
+                    mostrarGradeViewport = !mostrarGradeViewport
+                    visualizadorRef.value?.configurarExibicao(mostrarGradeViewport, mostrarEixosViewport, mostrarWireframeViewport)
+                },
+                label = { Text("Grade") }
+            )
+            FilterChip(
+                selected = mostrarEixosViewport,
+                onClick = {
+                    mostrarEixosViewport = !mostrarEixosViewport
+                    visualizadorRef.value?.configurarExibicao(mostrarGradeViewport, mostrarEixosViewport, mostrarWireframeViewport)
+                },
+                label = { Text("Eixos") }
+            )
+            FilterChip(
+                selected = mostrarWireframeViewport,
+                onClick = {
+                    mostrarWireframeViewport = !mostrarWireframeViewport
+                    visualizadorRef.value?.configurarExibicao(mostrarGradeViewport, mostrarEixosViewport, mostrarWireframeViewport)
+                },
+                label = { Text("Wireframe") }
+            )
         }
 
         Row(
