@@ -68,9 +68,54 @@ data class ResultadoAnaliseImpressao(
     val cabeNaMesa: Boolean
 )
 
-private data class DimensoesPeca(val largura: Float, val profundidade: Float, val altura: Float)
+private data class LimitesPecaMundo(
+    val minimoX: Float,
+    val maximoX: Float,
+    val minimoY: Float,
+    val maximoY: Float,
+    val minimoZ: Float,
+    val maximoZ: Float
+)
 
-private fun dimensoesRotacionadas(peca: Peca3D): DimensoesPeca {
+/**
+ * Calcula os limites físicos reais da geometria. Malhas personalizadas usam
+ * coordenadas normalizadas: cada unidade local corresponde à metade da
+ * dimensão física da peça. Todos os vértices são transformados com a mesma
+ * ordem de rotação usada pelo editor (X, Y, Z).
+ */
+private fun calcularLimitesPecaMundo(peca: Peca3D): LimitesPecaMundo {
+    val verticesLocais: List<Triple<Float, Float, Float>> =
+        peca.malhaPersonalizada?.let { malha ->
+            require(malha.vertices.isNotEmpty() && malha.vertices.size % 3 == 0) {
+                "A malha personalizada de ${peca.nome} não possui coordenadas XYZ válidas."
+            }
+            require(malha.indices.isNotEmpty() && malha.indices.size % 3 == 0 &&
+                malha.indices.all { it in 0 until malha.vertices.size / 3 }
+            ) {
+                "A malha personalizada de ${peca.nome} não possui triângulos válidos."
+            }
+            require(malha.vertices.all { it.isFinite() }) {
+                "A malha personalizada de ${peca.nome} contém coordenadas não finitas."
+            }
+            malha.vertices.chunked(3).map { v ->
+                Triple(
+                    v[0] * 0.5f * peca.largura,
+                    v[1] * 0.5f * peca.altura,
+                    v[2] * 0.5f * peca.profundidade
+                )
+            }
+        } ?: run {
+            val x = peca.largura / 2f
+            val y = peca.altura / 2f
+            val z = peca.profundidade / 2f
+            listOf(
+                Triple(-x, -y, -z), Triple(x, -y, -z),
+                Triple(-x, y, -z), Triple(x, y, -z),
+                Triple(-x, -y, z), Triple(x, -y, z),
+                Triple(-x, y, z), Triple(x, y, z)
+            )
+        }
+
     val rx = Math.toRadians(peca.rotacaoX.toDouble())
     val ry = Math.toRadians(peca.rotacaoY.toDouble())
     val rz = Math.toRadians(peca.rotacaoZ.toDouble())
@@ -80,6 +125,7 @@ private fun dimensoesRotacionadas(peca: Peca3D): DimensoesPeca {
     val cy = cos(ry).toFloat()
     val sz = sin(rz).toFloat()
     val cz = cos(rz).toFloat()
+
     val m00 = cz * cy
     val m01 = cz * sy * sx - sz * cx
     val m02 = cz * sy * cx + sz * sx
@@ -89,14 +135,27 @@ private fun dimensoesRotacionadas(peca: Peca3D): DimensoesPeca {
     val m20 = -sy
     val m21 = cy * sx
     val m22 = cy * cx
-    val w = peca.largura
-    val h = peca.altura
-    val d = peca.profundidade
-    return DimensoesPeca(
-        largura = abs(m00) * w + abs(m01) * h + abs(m02) * d,
-        profundidade = abs(m20) * w + abs(m21) * h + abs(m22) * d,
-        altura = abs(m10) * w + abs(m11) * h + abs(m12) * d
-    )
+
+    var minX = Float.POSITIVE_INFINITY
+    var maxX = Float.NEGATIVE_INFINITY
+    var minY = Float.POSITIVE_INFINITY
+    var maxY = Float.NEGATIVE_INFINITY
+    var minZ = Float.POSITIVE_INFINITY
+    var maxZ = Float.NEGATIVE_INFINITY
+
+    verticesLocais.forEach { (x, y, z) ->
+        val mundoX = peca.x + m00 * x + m01 * y + m02 * z
+        val mundoY = peca.y + m10 * x + m11 * y + m12 * z
+        val mundoZ = peca.z + m20 * x + m21 * y + m22 * z
+        require(mundoX.isFinite() && mundoY.isFinite() && mundoZ.isFinite()) {
+            "A geometria transformada de ${peca.nome} excede a faixa numérica suportada."
+        }
+        minX = minOf(minX, mundoX); maxX = maxOf(maxX, mundoX)
+        minY = minOf(minY, mundoY); maxY = maxOf(maxY, mundoY)
+        minZ = minOf(minZ, mundoZ); maxZ = maxOf(maxZ, mundoZ)
+    }
+
+    return LimitesPecaMundo(minX, maxX, minY, maxY, minZ, maxZ)
 }
 
 fun analisarProjetoParaImpressao(
@@ -123,7 +182,8 @@ fun analisarProjetoParaImpressao(
     }
     val pecasInvalidas = pecasVisiveis.filter { peca ->
         listOf(peca.largura, peca.altura, peca.profundidade).any { !it.isFinite() || it <= 0f } ||
-            listOf(peca.x, peca.y, peca.z, peca.rotacaoX, peca.rotacaoY, peca.rotacaoZ).any { !it.isFinite() }
+            listOf(peca.x, peca.y, peca.z, peca.rotacaoX, peca.rotacaoY, peca.rotacaoZ).any { !it.isFinite() } ||
+            peca.malhaPersonalizada?.diagnosticar()?.isNotEmpty() == true
     }
     if (pecasInvalidas.isNotEmpty()) {
         return ResultadoAnaliseImpressao(
@@ -133,17 +193,19 @@ fun analisarProjetoParaImpressao(
             false
         )
     }
-    val caixas = pecasVisiveis.map { peca ->
-        val d = dimensoesRotacionadas(peca)
-        listOf(
-            floatArrayOf(peca.x - d.largura / 2f, peca.x + d.largura / 2f),
-            floatArrayOf(peca.y - d.altura / 2f, peca.y + d.altura / 2f),
-            floatArrayOf(peca.z - d.profundidade / 2f, peca.z + d.profundidade / 2f)
+    val caixas = try {
+        pecasVisiveis.map(::calcularLimitesPecaMundo)
+    } catch (falha: IllegalArgumentException) {
+        return ResultadoAnaliseImpressao(
+            0f, 0f, 0f,
+            listOf(falha.message ?: "Não foi possível calcular as dimensões reais da geometria."),
+            emptyList(),
+            false
         )
     }
-    val largura = (caixas.maxOf { it[0][1] } - caixas.minOf { it[0][0] }).coerceAtLeast(0f)
-    val altura = (caixas.maxOf { it[1][1] } - caixas.minOf { it[1][0] }).coerceAtLeast(0f)
-    val profundidade = (caixas.maxOf { it[2][1] } - caixas.minOf { it[2][0] }).coerceAtLeast(0f)
+    val largura = (caixas.maxOf { it.maximoX } - caixas.minOf { it.minimoX }).coerceAtLeast(0f)
+    val altura = (caixas.maxOf { it.maximoY } - caixas.minOf { it.minimoY }).coerceAtLeast(0f)
+    val profundidade = (caixas.maxOf { it.maximoZ } - caixas.minOf { it.minimoZ }).coerceAtLeast(0f)
 
     val avisos = mutableListOf<String>()
     val cabe = largura <= perfil.larguraMesaMm && profundidade <= perfil.profundidadeMesaMm && altura <= perfil.alturaMaximaMm
