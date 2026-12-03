@@ -34,6 +34,21 @@ class SeletorMalha3DTest {
         assertEquals(0, resultado?.indiceVertice)
     }
 
+    @Test fun priorizaVerticeMaisProximoQuandoDoisEstaoNaMesmaLinhaDeVisao() {
+        val malha = Malha3D(
+            nome = "Profundidade",
+            vertices = listOf(
+                Vertice3D(0.02f, 0f, 0f),
+                Vertice3D(0.02f, 0f, 1f)
+            ),
+            faces = emptyList()
+        )
+        val resultado = SeletorMalha3D.selecionar(
+            malha, raio(), ModoSelecaoMalha.VERTICE, tolerancia = 0.1f
+        )
+        assertEquals(1, resultado?.indiceVertice)
+    }
+
     @Test fun selecionaArestaProximaAoRaio() {
         val malha = Malha3D(
             nome = "Aresta",
