@@ -1,10 +1,23 @@
 package com.rplfeliciano.impressiona3d.editor
 
+import com.rplfeliciano.impressiona3d.models.DadosMalha3D
 import com.rplfeliciano.impressiona3d.models.Peca3D
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MalhaPecaEditorTest {
+    @Test
+    fun naoSubstituiMalhaPersonalizadaVaziaPorCuboPrimitivo() {
+        val peca = Peca3D(
+            nome = "Malha corrompida",
+            tipo = "Cubo",
+            malhaPersonalizada = DadosMalha3D(emptyList(), emptyList())
+        )
+        val erro = runCatching { MalhaPecaEditor.obterMalha(peca) }.exceptionOrNull()
+        assertTrue(erro is IllegalArgumentException)
+        assertTrue(erro?.message?.contains("malha personalizada") == true)
+    }
+
     @Test
     fun cilindroPrimitivoPossuiOrientacaoExternaConsistente() {
         val malha = MalhaPecaEditor.obterMalha(
