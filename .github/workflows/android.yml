@@ -50,20 +50,20 @@ jobs:
       - name: Compilar APK e testes instrumentados
         run: gradle testDebugUnitTest assembleDebug assembleDebugAndroidTest
 
+      # A ação android-emulator-runner instala o pacote emulator, a plataforma
+      # e a system image solicitadas. Não executar "emulator" antes dessa etapa.
       - name: Diagnosticar ambiente de virtualização
         run: |
           echo "===== KVM ====="
           ls -l /dev/kvm || true
-          echo "===== EMULATOR ====="
-          emulator -version
-          emulator -accel-check || true
           echo "===== ADB ====="
           adb version
+          adb devices -l || true
 
       - name: Executar testes JNI no emulador Android
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          # API 30 é a imagem x86_64 mais estável para CI neste projeto.
+          # API 30 x86_64: imagem escolhida para validar o JNI deste projeto.
           api-level: 30
           arch: x86_64
           target: default
@@ -72,7 +72,30 @@ jobs:
           disable-animations: true
           script: gradle connectedDebugAndroidTest --stacktrace
 
+      # Esta etapa roda mesmo quando o boot do AVD falhar. A coleta anterior
+      # ficava antes da instalação do emulador e interrompia o job com 127.
+      - name: Diagnosticar falha do emulador
+        if: failure()
+        continue-on-error: true
+        run: |
+          echo "===== ADB DEVICES ====="
+          adb devices -l || true
+          echo "===== EMULATOR BINARIO ====="
+          command -v emulator || true
+          emulator -version || true
+          echo "===== PROCESSOS EMULATOR/QEMU ====="
+          ps -ef | grep -E '[e]mulator|[q]emu' || true
+          echo "===== KVM ====="
+          ls -l /dev/kvm || true
+          echo "===== AVDs ====="
+          ls -la "$HOME/.android/avd" || true
+          echo "===== LOGS ANDROID ====="
+          find "$HOME/.android" -maxdepth 5 -type f \( -name '*.log' -o -name 'emu-launch-params.txt' \) -print -exec tail -n 150 {} \; 2>/dev/null || true
+          echo "===== LOG DE KERNEL (SE PERMITIDO) ====="
+          dmesg | tail -n 80 || true
+
       - name: Publicar APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: Impressiona-3D-APK
