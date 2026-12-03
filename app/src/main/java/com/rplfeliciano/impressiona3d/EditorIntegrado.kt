@@ -81,6 +81,7 @@ fun EditorIntegrado(
     var mostrarGradeViewport by remember { mutableStateOf(true) }
     var mostrarEixosViewport by remember { mutableStateOf(true) }
     var mostrarWireframeViewport by remember { mutableStateOf(false) }
+    var usarOrtograficaViewport by remember { mutableStateOf(false) }
     val escopoEditor = rememberCoroutineScope()
     val modelosBiblioteca = remember { modelosProntosBiblioteca() }
     val visualizadorRef = remember { mutableStateOf<Visualizador3D?>(null) }
@@ -402,6 +403,14 @@ fun EditorIntegrado(
                     visualizadorRef.value?.configurarExibicao(mostrarGradeViewport, mostrarEixosViewport, mostrarWireframeViewport)
                 },
                 label = { Text("Wireframe") }
+            )
+            FilterChip(
+                selected = usarOrtograficaViewport,
+                onClick = {
+                    usarOrtograficaViewport = !usarOrtograficaViewport
+                    visualizadorRef.value?.definirProjecaoOrtografica(usarOrtograficaViewport)
+                },
+                label = { Text("Ortográfica") }
             )
         }
 
