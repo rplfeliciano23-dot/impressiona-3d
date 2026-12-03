@@ -34,8 +34,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
-private val FundoAbertura = Color(0xFF07111F)
-private val CianoAbertura = Color(0xFF36D6E8)
+private val FundoAbertura = Color(0xFF0A1019)
+private val CianoAbertura = Color(0xFF43D8F2)
 private val LaranjaAbertura = Color(0xFFFF963F)
 private val BrancoAbertura = Color(0xFFF4F7FC)
 private val MutedAbertura = Color(0xFF91A4B8)
