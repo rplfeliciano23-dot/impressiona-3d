@@ -230,6 +230,31 @@ object OperacoesMalha3D {
         return malha.copy(faces = malha.faces + Face3D(a, b, c))
     }
 
+    /** Extruda a face ao longo de sua normal geométrica unitária. */
+    fun extrudarFacePelaNormal(malha: Malha3D, indiceFace: Int, distancia: Float): Malha3D {
+        require(indiceFace in malha.faces.indices) { "Face não encontrada." }
+        require(distancia.isFinite() && kotlin.math.abs(distancia) > 1e-6f) {
+            "A distância de extrusão precisa ser válida e diferente de zero."
+        }
+        val face = malha.faces[indiceFace]
+        val a = malha.vertices[face.a]
+        val b = malha.vertices[face.b]
+        val c = malha.vertices[face.c]
+        val ux = b.x - a.x; val uy = b.y - a.y; val uz = b.z - a.z
+        val vx = c.x - a.x; val vy = c.y - a.y; val vz = c.z - a.z
+        val nx = uy * vz - uz * vy
+        val ny = uz * vx - ux * vz
+        val nz = ux * vy - uy * vx
+        val comprimento = kotlin.math.sqrt(nx * nx + ny * ny + nz * nz)
+        require(comprimento.isFinite() && comprimento > 1e-8f) { "A face não possui uma normal válida." }
+        return extrudarFace(
+            malha, indiceFace,
+            nx / comprimento * distancia,
+            ny / comprimento * distancia,
+            nz / comprimento * distancia
+        )
+    }
+
     /** Remove somente a face selecionada. A abertura resultante é intencional. */
     fun removerFace(malha: Malha3D, indiceFace: Int): Malha3D {
         require(indiceFace in malha.faces.indices) { "Face não encontrada." }
