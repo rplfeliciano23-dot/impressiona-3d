@@ -76,8 +76,12 @@ object SeletorMalha3D {
             val t = parametroMaisProximo(raio, v.x, v.y, v.z)
             if (t < 0f || t > maximo) return@forEachIndexed
             val distancia = distanciaPontoRaio(raio, v.x, v.y, v.z, t)
-            if (distancia <= tolerancia && (melhor == null || distancia < melhor!!.distancia ||
-                (abs(distancia - melhor!!.distancia) <= 1e-6f && t < melhor!!.profundidade))) {
+            if (distancia <= tolerancia && (
+                    melhor == null ||
+                        t < melhor!!.profundidade - 1e-6f ||
+                        (abs(t - melhor!!.profundidade) <= 1e-6f && distancia < melhor!!.distancia)
+                )
+            ) {
                 melhor = ResultadoSelecaoMalha(ModoSelecaoMalha.VERTICE, indiceVertice = indice, distancia = distancia, profundidade = t)
             }
         }
@@ -93,8 +97,9 @@ object SeletorMalha3D {
             val b = malha.vertices[aresta.fim]
             val (distancia, t) = distanciaRaioSegmento(raio, a, b)
             if (t >= 0f && t <= maximo && distancia <= tolerancia &&
-                (melhor == null || distancia < melhor!!.distancia ||
-                    (abs(distancia - melhor!!.distancia) <= 1e-6f && t < melhor!!.profundidade))
+                (melhor == null ||
+                    t < melhor!!.profundidade - 1e-6f ||
+                    (abs(t - melhor!!.profundidade) <= 1e-6f && distancia < melhor!!.distancia))
             ) {
                 val chave = min(aresta.inicio, aresta.fim) to max(aresta.inicio, aresta.fim)
                 melhor = ResultadoSelecaoMalha(ModoSelecaoMalha.ARESTA, aresta = chave, distancia = distancia, profundidade = t)
