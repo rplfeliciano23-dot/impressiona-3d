@@ -2461,25 +2461,12 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
         Matrix.multiplyMM(matrizMvp, 0, matrizProjecao, 0, matrizMvp, 0)
 
         if (mostrarGrade) {
-            val linhas = ArrayList<Float>()
-            val limite = 2.5f
-            val passo = 0.25f
-            var p = -limite
-            while (p <= limite + 0.0001f) {
-                // Plano de trabalho XZ, ligeiramente abaixo do centro do modelo.
-                linhas.addAll(listOf(-limite, -1.02f, p, 0f, 1f, 0f, limite, -1.02f, p, 0f, 1f, 0f))
-                linhas.addAll(listOf(p, -1.02f, -limite, 0f, 1f, 0f, p, -1.02f, limite, 0f, 1f, 0f))
-                p += passo
-            }
-            desenharLinhasViewport(linhas.toFloatArray(), floatArrayOf(0.25f, 0.39f, 0.34f, 0.48f), atributoPosicao, atributoNormal, uniformeMvp)
+            desenharLinhasViewport(geometriaGradeViewport, floatArrayOf(0.25f, 0.39f, 0.34f, 0.48f), atributoPosicao, atributoNormal, uniformeMvp)
         }
         if (mostrarEixos) {
-            val eixoX = floatArrayOf(-2.7f, 0f, 0f, 0f, 0f, 1f, 2.7f, 0f, 0f, 0f, 0f, 1f)
-            val eixoY = floatArrayOf(0f, -2.7f, 0f, 0f, 0f, 1f, 0f, 2.7f, 0f, 0f, 0f, 1f)
-            val eixoZ = floatArrayOf(0f, 0f, -2.7f, 0f, 0f, 1f, 0f, 0f, 2.7f, 0f, 0f, 1f)
-            desenharLinhasViewport(eixoX, floatArrayOf(1f, 0.25f, 0.22f, 1f), atributoPosicao, atributoNormal, uniformeMvp)
-            desenharLinhasViewport(eixoY, floatArrayOf(0.25f, 0.9f, 0.4f, 1f), atributoPosicao, atributoNormal, uniformeMvp)
-            desenharLinhasViewport(eixoZ, floatArrayOf(0.25f, 0.55f, 1f, 1f), atributoPosicao, atributoNormal, uniformeMvp)
+            desenharLinhasViewport(geometriaEixoX, floatArrayOf(1f, 0.25f, 0.22f, 1f), atributoPosicao, atributoNormal, uniformeMvp)
+            desenharLinhasViewport(geometriaEixoY, floatArrayOf(0.25f, 0.9f, 0.4f, 1f), atributoPosicao, atributoNormal, uniformeMvp)
+            desenharLinhasViewport(geometriaEixoZ, floatArrayOf(0.25f, 0.55f, 1f, 1f), atributoPosicao, atributoNormal, uniformeMvp)
         }
     }
 
@@ -2745,6 +2732,22 @@ private class Renderizador3D : GLSurfaceView.Renderer {
     private val geometriaCubo by lazy { criarCubo() }
     private val geometriaCilindro by lazy { criarCilindro() }
     private val geometriasPersonalizadas = HashMap<String, FloatArray>()
+    private val geometriaGradeViewport by lazy {
+        val dados = FloatArray(21 * 2 * 2 * 6)
+        var indice = 0
+        for (passo in 0..20) {
+            val p = -2.5f + passo * 0.25f
+            val linha = floatArrayOf(
+                -2.5f, -1.02f, p, 0f, 1f, 0f, 2.5f, -1.02f, p, 0f, 1f, 0f,
+                p, -1.02f, -2.5f, 0f, 1f, 0f, p, -1.02f, 2.5f, 0f, 1f, 0f
+            )
+            linha.forEach { dados[indice++] = it }
+        }
+        dados
+    }
+    private val geometriaEixoX = floatArrayOf(-2.7f, 0f, 0f, 0f, 0f, 1f, 2.7f, 0f, 0f, 0f, 0f, 1f)
+    private val geometriaEixoY = floatArrayOf(0f, -2.7f, 0f, 0f, 0f, 1f, 0f, 2.7f, 0f, 0f, 0f, 1f)
+    private val geometriaEixoZ = floatArrayOf(0f, 0f, -2.7f, 0f, 0f, 1f, 0f, 0f, 2.7f, 0f, 0f, 1f)
 
     private fun malhaParaSelecao(peca: Peca3D): com.rplfeliciano.impressiona3d.models.Malha3D =
         when {
@@ -3261,7 +3264,7 @@ private class Renderizador3D : GLSurfaceView.Renderer {
             )
 
             if (mostrarWireframe) {
-                val linhas = FloatArray((vertices.size / 6) * 12 * 6)
+                val linhas = FloatArray((vertices.size / 18) * 36)
                 var cursor = 0
                 var indiceVertice = 0
                 while (indiceVertice + 17 < vertices.size) {
