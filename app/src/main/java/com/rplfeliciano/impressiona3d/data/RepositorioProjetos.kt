@@ -30,6 +30,17 @@ private fun escreverMalha(malha: DadosMalha3D): JSONObject =
         .put("vertices", JSONArray(malha.vertices))
         .put("indices", JSONArray(malha.indices))
 
+private fun lerEspecificacao(json: JSONObject?): Map<String, String> {
+    if (json == null) return emptyMap()
+    return buildMap {
+        val chaves = json.keys()
+        while (chaves.hasNext()) {
+            val chave = chaves.next()
+            put(chave, json.optString(chave, ""))
+        }
+    }
+}
+
 fun carregarProjetos(contexto: Context): List<Projeto3D> {
     val texto = contexto.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         .getString(CHAVE, null) ?: return emptyList()
@@ -111,7 +122,8 @@ fun carregarProjetos(contexto: Context): List<Projeto3D> {
                                 }
                             }
                         }.orEmpty(),
-                        naBiblioteca = item.optBoolean("naBiblioteca", true)
+                        naBiblioteca = item.optBoolean("naBiblioteca", true),
+                        especificacao = lerEspecificacao(item.optJSONObject("especificacao"))
                     ))
                 }
             }
@@ -163,6 +175,7 @@ fun salvarProjetos(contexto: Context, projetos: List<Projeto3D>) {
                 .put("fotoReferenciaUri", projeto.fotoReferenciaUri)
                 .put("fotosReferenciaUris", JSONArray(projeto.fotosReferenciaUris))
                 .put("naBiblioteca", projeto.naBiblioteca)
+                .put("especificacao", JSONObject(projeto.especificacao))
                 .put("pecas", pecasJson)
         )
     }
