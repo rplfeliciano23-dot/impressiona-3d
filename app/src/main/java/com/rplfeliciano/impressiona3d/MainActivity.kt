@@ -2404,14 +2404,6 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
         renderizador.configurarGizmo(idSelecionado, modo, eixo)
     }
 
-    fun definirVisaoCamera(orientacao: String) {
-        renderizador.definirVisaoCamera(orientacao)
-    }
-
-    fun ajustarZoomCamera(fator: Float) {
-        renderizador.ajustarZoom(fator)
-    }
-
     override fun onTouchEvent(event: MotionEvent): Boolean {
         parent?.requestDisallowInterceptTouchEvent(
             event.actionMasked != MotionEvent.ACTION_UP &&
@@ -2583,16 +2575,13 @@ private class Renderizador3D : GLSurfaceView.Renderer {
     )
 
     @Volatile
-    @Volatile
     private var rotacaoX = -20f
 
     @Volatile
     private var rotacaoY = 25f
 
     @Volatile
-    @Volatile
     private var zoom = 3.2f
-
     @Volatile
     private var panCameraX = 0f
 
@@ -2960,27 +2949,6 @@ private class Renderizador3D : GLSurfaceView.Renderer {
     fun girar(dx: Float, dy: Float) {
         rotacaoY += dx * 0.6f
         rotacaoX = (rotacaoX + dy * 0.6f).coerceIn(-89f, 89f)
-    }
-
-    /**
-     * Define vistas ortográficas aproximadas usando a câmera em perspectiva
-     * atual. Cada troca limpa o pan anterior para manter o enquadramento previsível.
-     */
-    fun definirVisaoCamera(orientacao: String) {
-        val angulos = when (orientacao) {
-            "Frente" -> 0f to 0f
-            "Trás" -> 0f to 180f
-            "Direita" -> 0f to 90f
-            "Esquerda" -> 0f to -90f
-            "Topo" -> -89f to 0f
-            "Base" -> 89f to 0f
-            else -> -20f to 25f
-        }
-        rotacaoX = angulos.first
-        rotacaoY = angulos.second
-        panCameraX = 0f
-        panCameraY = 0f
-        zoom = 3.2f
     }
 
     fun ajustarZoom(fator: Float) {

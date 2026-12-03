@@ -81,6 +81,9 @@ fun EditorIntegrado(
     val escopoEditor = rememberCoroutineScope()
     val modelosBiblioteca = remember { modelosProntosBiblioteca() }
     val visualizadorRef = remember { mutableStateOf<Visualizador3D?>(null) }
+    val visibilidadeAntesIsolar = remember(projetoInicial, tipoInicial) {
+        mutableStateOf<Map<String, Boolean>?>(null)
+    }
 
     val projetoAtual = remember(idProjeto, nomeProjeto, pecas) {
         Projeto3D(
@@ -464,20 +467,28 @@ fun EditorIntegrado(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = {
+                        if (visibilidadeAntesIsolar.value == null) {
+                            visibilidadeAntesIsolar.value = pecas.associate { it.id to it.visivel }
+                        }
                         registrarPecas(pecas.map { peca ->
-                            if (peca.id == selecionada.id) peca.copy(visivel = true) else peca.copy(visivel = false)
+                            peca.copy(visivel = peca.id == selecionada.id)
                         })
-                        mensagem = "Objeto isolado. Use ‘Mostrar todos’ para restaurar a montagem."
+                        mensagem = "Objeto isolado. A visibilidade anterior foi guardada."
                     },
                     modifier = Modifier.weight(1f)
                 ) { Text("Isolar selecionado") }
                 OutlinedButton(
                     onClick = {
-                        registrarPecas(pecas.map { it.copy(visivel = true) })
-                        mensagem = "Todos os objetos foram exibidos."
+                        val anterior = visibilidadeAntesIsolar.value
+                        registrarPecas(pecas.map { peca ->
+                            peca.copy(visivel = anterior?.get(peca.id) ?: peca.visivel)
+                        })
+                        visibilidadeAntesIsolar.value = null
+                        mensagem = "Visibilidade anterior restaurada."
                     },
+                    enabled = visibilidadeAntesIsolar.value != null,
                     modifier = Modifier.weight(1f)
-                ) { Text("Mostrar todos") }
+                ) { Text("Restaurar visibilidade") }
             }
         }
 
