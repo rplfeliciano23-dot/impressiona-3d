@@ -147,6 +147,13 @@ class OperacoesMalha3DTest {
         assertTrue(OperacoesMalha3D.validarMalha(extrudida).isEmpty())
     }
 
+    @Test fun extrusaoEmSolidoFechadoRemoveFaceInternaOriginal() {
+        val cubo = FabricaMalhas3D.criarCubo()
+        val resultado = OperacoesMalha3D.extrudarFacePelaNormal(cubo, 0, 0.5f)
+        assertEquals(cubo.faces.size + 6, resultado.faces.size)
+        assertTrue(OperacoesMalha3D.validarMalha(resultado).isEmpty())
+    }
+
     @Test fun removerFaceDeixaAberturaSemAlterarVertices() {
         val cubo = FabricaMalhas3D.criarCubo()
         val resultado = OperacoesMalha3D.removerFace(cubo, 0)
