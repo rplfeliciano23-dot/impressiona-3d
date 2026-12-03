@@ -2530,6 +2530,12 @@ private class Renderizador3D : GLSurfaceView.Renderer {
     private var indiceFaceSelecionada: Int = -1
 
     @Volatile
+    private var idPecaElementoSelecionado: String? = null
+
+    @Volatile
+    private var elementoSelecionado: ResultadoSelecaoMalha? = null
+
+    @Volatile
     private var direcaoArrastoTelaX = 1f
 
     @Volatile
@@ -2577,6 +2583,15 @@ private class Renderizador3D : GLSurfaceView.Renderer {
         )
     }
 
+    private fun malhaParaSelecao(peca: Peca3D): com.rplfeliciano.impressiona3d.models.Malha3D =
+        when {
+            peca.malhaPersonalizada != null -> MalhaPecaEditor.obterMalha(peca).let { m ->
+                m.copy(vertices = m.vertices.map { Vertice3D(it.x * 0.5f, it.y * 0.5f, it.z * 0.5f) })
+            }
+            peca.tipo == "Cilindro" -> malhaCilindroSelecao
+            else -> FabricaMalhas3D.criarCubo(nome = peca.nome, largura = 1f, altura = 1f, profundidade = 1f)
+        }
+
     fun selecionarElementoNaTela(
         x: Float, y: Float, largura: Int, altura: Int, modo: ModoSelecaoMalha
     ): Pair<String, ResultadoSelecaoMalha>? {
@@ -2596,13 +2611,7 @@ private class Renderizador3D : GLSurfaceView.Renderer {
         var melhor: Pair<String, ResultadoSelecaoMalha>? = null
         var menorDistancia = Float.POSITIVE_INFINITY
         pecasVisiveis.forEach { peca ->
-            val malha = when {
-                peca.malhaPersonalizada != null -> MalhaPecaEditor.obterMalha(peca).let { m ->
-                    m.copy(vertices = m.vertices.map { Vertice3D(it.x * 0.5f, it.y * 0.5f, it.z * 0.5f) })
-                }
-                peca.tipo == "Cilindro" -> malhaCilindroSelecao
-                else -> FabricaMalhas3D.criarCubo(nome = peca.nome, largura = 1f, altura = 1f, profundidade = 1f)
-            }
+            val malha = malhaParaSelecao(peca)
             Matrix.setIdentityM(matrizModelo, 0)
             Matrix.translateM(matrizModelo, 0, peca.x / extensao * 2f, peca.y / extensao * 2f, peca.z / extensao * 2f)
             Matrix.rotateM(matrizModelo, 0, peca.rotacaoX, 1f, 0f, 0f)
@@ -2633,6 +2642,8 @@ private class Renderizador3D : GLSurfaceView.Renderer {
                 melhor = peca.id to resultado
             }
         }
+        idPecaElementoSelecionado = melhor?.first
+        elementoSelecionado = melhor?.second
         idPecaFaceSelecionada = melhor?.first?.takeIf { modo == ModoSelecaoMalha.FACE }
         indiceFaceSelecionada = melhor?.second?.indiceFace ?: -1
         return melhor
@@ -3017,6 +3028,50 @@ private class Renderizador3D : GLSurfaceView.Renderer {
                 }
             }
 
+            if (peca.id == idPecaElementoSelecionado) {
+                val selecionado = elementoSelecionado
+                val malhaSelecao = malhaParaSelecao(peca)
+                when (selecionado?.modo) {
+                    ModoSelecaoMalha.VERTICE -> {
+                        val indice = selecionado.indiceVertice
+                        val vertice = indice?.let { malhaSelecao.vertices.getOrNull(it) }
+                        if (vertice != null) {
+                            val marcador = floatArrayOf(vertice.x, vertice.y, vertice.z, 0f, 0f, 1f)
+                            val bufferMarcador = ByteBuffer.allocateDirect(marcador.size * 4)
+                                .order(ByteOrder.nativeOrder()).asFloatBuffer()
+                                .apply { put(marcador); position(0) }
+                            GLES20.glUniform4f(localCor, 1f, 0.35f, 0.12f, 1f)
+                            GLES20.glVertexAttribPointer(posicao, 3, GLES20.GL_FLOAT, false, 24, bufferMarcador)
+                            bufferMarcador.position(3)
+                            GLES20.glVertexAttribPointer(normal, 3, GLES20.GL_FLOAT, false, 24, bufferMarcador)
+                            GLES20.glDrawArrays(GLES20.GL_POINTS, 0, 1)
+                        }
+                    }
+                    ModoSelecaoMalha.ARESTA -> {
+                        val aresta = selecionado.aresta
+                        val a = aresta?.first?.let { malhaSelecao.vertices.getOrNull(it) }
+                        val b = aresta?.second?.let { malhaSelecao.vertices.getOrNull(it) }
+                        if (a != null && b != null) {
+                            val linha = floatArrayOf(
+                                a.x, a.y, a.z, 0f, 0f, 1f,
+                                b.x, b.y, b.z, 0f, 0f, 1f
+                            )
+                            val bufferLinha = ByteBuffer.allocateDirect(linha.size * 4)
+                                .order(ByteOrder.nativeOrder()).asFloatBuffer()
+                                .apply { put(linha); position(0) }
+                            GLES20.glUniform4f(localCor, 1f, 0.72f, 0.08f, 1f)
+                            GLES20.glLineWidth(4f)
+                            GLES20.glVertexAttribPointer(posicao, 3, GLES20.GL_FLOAT, false, 24, bufferLinha)
+                            bufferLinha.position(3)
+                            GLES20.glVertexAttribPointer(normal, 3, GLES20.GL_FLOAT, false, 24, bufferLinha)
+                            GLES20.glDrawArrays(GLES20.GL_LINES, 0, 2)
+                            GLES20.glLineWidth(1f)
+                        }
+                    }
+                    else -> Unit
+                }
+            }
+
             GLES20.glDisableVertexAttribArray(posicao)
             GLES20.glDisableVertexAttribArray(normal)
 
@@ -3348,6 +3403,7 @@ private class Renderizador3D : GLSurfaceView.Renderer {
 
             void main() {
                 gl_Position = uMVP * vec4(aPosition, 1.0);
+                gl_PointSize = 18.0;
                 vec3 lightDirection = normalize(vec3(0.4, 0.8, 0.7));
                 vLight = 0.35 + 0.65 *
                     max(dot(normalize(aNormal), lightDirection), 0.0);
