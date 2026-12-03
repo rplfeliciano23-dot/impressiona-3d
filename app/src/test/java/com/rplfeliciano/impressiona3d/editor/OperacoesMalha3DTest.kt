@@ -110,6 +110,21 @@ class OperacoesMalha3DTest {
         assertEquals(listOf(Face3D(0, 1, 2)), resultado.faces)
     }
 
+    @Test fun extrudarFacePelaNormalDeslocaNoEixoGeometricoCorreto() {
+        val malha = Malha3D(
+            nome = "Triângulo vertical",
+            vertices = listOf(
+                Vertice3D(0f, 0f, 0f),
+                Vertice3D(0f, 1f, 0f),
+                Vertice3D(0f, 0f, 1f)
+            ),
+            faces = listOf(Face3D(0, 1, 2))
+        )
+        val resultado = OperacoesMalha3D.extrudarFacePelaNormal(malha, 0, 2f)
+        assertEquals(6, resultado.vertices.size)
+        assertTrue(resultado.vertices.takeLast(3).all { kotlin.math.abs(it.x - 2f) < 0.001f })
+    }
+
     @Test fun malhaGeradaContinuaValidaDepoisDeDeslocar() {
         val cubo = FabricaMalhas3D.criarCubo()
         val movido = OperacoesMalha3D.deslocarMalha(cubo, 4f, -2f, 8f)
