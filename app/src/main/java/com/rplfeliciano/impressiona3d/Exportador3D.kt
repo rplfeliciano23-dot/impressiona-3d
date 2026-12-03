@@ -6,6 +6,9 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 import java.util.Locale
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 /* Exportação de montagens 3D para OBJ e STL ASCII. */
 
@@ -58,7 +61,10 @@ private fun triangulosDaPeca(peca: Peca3D): List<Triangulo3D> {
     }
 
     val malha = peca.malhaPersonalizada
-    if (malha != null && malha.validar()) {
+    if (malha != null) {
+        require(malha.validar()) {
+            "A peça ${peca.nome} possui uma malha inválida. Corrija o diagnóstico antes de exportar."
+        }
         fun ponto(indice: Int): Vetor3 {
             val offset = indice * 3
             return Vetor3(
@@ -139,13 +145,33 @@ private fun triangulosDaPeca(peca: Peca3D): List<Triangulo3D> {
         )
     }
 
-    return resultado.map {
+    val transformados = resultado.map {
         Triangulo3D(
             transformarPonto(it.a, peca),
             transformarPonto(it.b, peca),
             transformarPonto(it.c, peca)
         )
     }
+    transformados.forEachIndexed { indice, triangulo ->
+        val pontos = listOf(triangulo.a, triangulo.b, triangulo.c)
+        require(pontos.all { it.x.isFinite() && it.y.isFinite() && it.z.isFinite() }) {
+            "A peça ${peca.nome} gerou coordenadas não finitas no triângulo $indice."
+        }
+        val ux = triangulo.b.x - triangulo.a.x
+        val uy = triangulo.b.y - triangulo.a.y
+        val uz = triangulo.b.z - triangulo.a.z
+        val vx = triangulo.c.x - triangulo.a.x
+        val vy = triangulo.c.y - triangulo.a.y
+        val vz = triangulo.c.z - triangulo.a.z
+        val nx = uy * vz - uz * vy
+        val ny = uz * vx - ux * vz
+        val nz = ux * vy - uy * vx
+        require((nx * nx + ny * ny + nz * nz).isFinite() &&
+            (nx * nx + ny * ny + nz * nz) > 1e-12f) {
+            "A peça ${peca.nome} contém o triângulo degenerado $indice."
+        }
+    }
+    return transformados
 }
 
 fun exportarObj(projeto: Projeto3D): String {
@@ -154,15 +180,28 @@ fun exportarObj(projeto: Projeto3D): String {
         appendLine("# Impressiona 3D")
         appendLine("# Projeto: ${projeto.nome.replace(Regex("[\\r\\n]"), " ")}")
         var indiceGlobal = 1
-        projeto.pecas.forEach { peca ->
+        val pecasVisiveis = projeto.pecas.filter { it.visivel }
+        require(pecasVisiveis.isNotEmpty()) { "Não há peças visíveis para exportar." }
+        pecasVisiveis.forEach { peca ->
             appendLine("o ${peca.nome.replace(Regex("[^A-Za-z0-9_-]"), "_")}")
-            triangulosDaPeca(peca).forEach { triangulo ->
-                appendLine("v ${triangulo.a.x.objFormato()} ${triangulo.a.y.objFormato()} ${triangulo.a.z.objFormato()}")
-                appendLine("v ${triangulo.b.x.objFormato()} ${triangulo.b.y.objFormato()} ${triangulo.b.z.objFormato()}")
-                appendLine("v ${triangulo.c.x.objFormato()} ${triangulo.c.y.objFormato()} ${triangulo.c.z.objFormato()}")
-                appendLine("f $indiceGlobal ${indiceGlobal + 1} ${indiceGlobal + 2}")
-                indiceGlobal += 3
+            val vertices = mutableListOf<Vetor3>()
+            val indices = linkedMapOf<Triple<Int, Int, Int>, Int>()
+            val faces = mutableListOf<Triple<Int, Int, Int>>()
+            fun indice(ponto: Vetor3): Int {
+                val chave = Triple(ponto.x.toBits(), ponto.y.toBits(), ponto.z.toBits())
+                return indices.getOrPut(chave) {
+                    vertices += ponto
+                    vertices.lastIndex + indiceGlobal
+                }
             }
+            triangulosDaPeca(peca).forEach { t ->
+                faces += Triple(indice(t.a), indice(t.b), indice(t.c))
+            }
+            vertices.forEach { v ->
+                appendLine("v ${v.x.objFormato()} ${v.y.objFormato()} ${v.z.objFormato()}")
+            }
+            faces.forEach { (a, b, c) -> appendLine("f $a $b $c") }
+            indiceGlobal += vertices.size
         }
     }
 }
@@ -204,7 +243,9 @@ fun exportarStlAscii(projeto: Projeto3D): String {
     return buildString {
         appendLine("solid $nome")
 
-        projeto.pecas.forEach { peca ->
+        val pecasVisiveis = projeto.pecas.filter { it.visivel }
+        require(pecasVisiveis.isNotEmpty()) { "Não há peças visíveis para exportar." }
+        pecasVisiveis.forEach { peca ->
             triangulosDaPeca(peca).forEach { t ->
                 val n = normal(t)
 
@@ -228,4 +269,91 @@ fun exportarStlAscii(projeto: Projeto3D): String {
 
         appendLine("endsolid $nome")
     }
+}
+
+/**
+ * Exporta uma montagem como pacote 3MF básico (Core), com unidades em milímetros.
+ * As peças são combinadas em um único objeto de malha, preservando coordenadas
+ * e triângulos. Materiais e hierarquia de montagem não são serializados nesta versão.
+ */
+fun exportar3mf(projeto: Projeto3D): ByteArray {
+    require(projeto.pecas.isNotEmpty()) { "O projeto não possui peças para exportar." }
+    val pecasVisiveis = projeto.pecas.filter { it.visivel }
+    require(pecasVisiveis.isNotEmpty()) { "Não há peças visíveis para exportar." }
+    val triangulosPorPeca = pecasVisiveis.map(::triangulosDaPeca)
+    val quantidadeTriangulos = triangulosPorPeca.sumOf { it.size }
+    require(quantidadeTriangulos > 0) { "O projeto não possui triângulos para exportar." }
+    require(quantidadeTriangulos <= 250_000) { "O projeto excede o limite de 250 mil triângulos para exportação 3MF." }
+    val verticesUnicos = mutableListOf<Vetor3>()
+    val triangulosIndexados = mutableListOf<Triple<Int, Int, Int>>()
+    // A deduplicação é local a cada peça: sólidos diferentes não podem virar
+    // uma única topologia apenas porque encostam nas mesmas coordenadas.
+    pecasVisiveis.zip(triangulosPorPeca).forEach { (peca, triangulosDaPeca) ->
+        val indicesDaPeca = linkedMapOf<Triple<Int, Int, Int>, Int>()
+        fun indice(ponto: Vetor3): Int {
+            val chave = Triple(
+                if (ponto.x == 0f) 0f.toBits() else ponto.x.toBits(),
+                if (ponto.y == 0f) 0f.toBits() else ponto.y.toBits(),
+                if (ponto.z == 0f) 0f.toBits() else ponto.z.toBits()
+            )
+            return indicesDaPeca.getOrPut(chave) {
+                verticesUnicos += ponto
+                verticesUnicos.lastIndex
+            }
+        }
+        triangulosDaPeca.forEach { triangulo ->
+            triangulosIndexados += Triple(indice(triangulo.a), indice(triangulo.b), indice(triangulo.c))
+        }
+    }
+    fun xml(texto: String): String = texto
+        .replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("\"", "&quot;")
+        .replace("'", "&apos;")
+    fun Float.formato3mf(): String = String.format(Locale.US, "%.6f", this)
+    val modelo = buildString {
+        appendLine("<?xml version=\"1.0\" encoding=\"UTF-8\"?>")
+        appendLine("<model unit=\"millimeter\" xml:lang=\"pt-BR\" xmlns=\"http://schemas.microsoft.com/3dmanufacturing/core/2015/02\">")
+        appendLine("  <metadata name=\"Title\">${xml(projeto.nome)}</metadata>")
+        appendLine("  <resources>")
+        appendLine("    <object id=\"1\" type=\"model\" name=\"${xml(projeto.nome)}\">")
+        appendLine("      <mesh>")
+        appendLine("        <vertices>")
+        verticesUnicos.forEach { v ->
+            appendLine("          <vertex x=\"${v.x.formato3mf()}\" y=\"${v.y.formato3mf()}\" z=\"${v.z.formato3mf()}\"/>")
+        }
+        appendLine("        </vertices>")
+        appendLine("        <triangles>")
+        triangulosIndexados.forEach { (a, b, c) ->
+            appendLine("          <triangle v1=\"$a\" v2=\"$b\" v3=\"$c\"/>")
+        }
+        appendLine("        </triangles>")
+        appendLine("      </mesh>")
+        appendLine("    </object>")
+        appendLine("  </resources>")
+        appendLine("  <build><item objectid=\"1\"/></build>")
+        appendLine("</model>")
+    }
+    val tipos = """<?xml version="1.0" encoding="UTF-8"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>
+</Types>"""
+    val relacionamentos = """<?xml version="1.0" encoding="UTF-8"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>
+</Relationships>"""
+    val output = ByteArrayOutputStream()
+    ZipOutputStream(output).use { zip ->
+        fun adicionar(caminho: String, conteudo: String) {
+            zip.putNextEntry(ZipEntry(caminho))
+            zip.write(conteudo.toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+        }
+        adicionar("[Content_Types].xml", tipos)
+        adicionar("_rels/.rels", relacionamentos)
+        adicionar("3D/3dmodel.model", modelo)
+    }
+    return output.toByteArray()
 }

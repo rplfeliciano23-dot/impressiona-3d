@@ -18,9 +18,19 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.rplfeliciano.impressiona3d.data.modelosProntosBiblioteca
 import com.rplfeliciano.impressiona3d.editor.TransformadorGesto3D
+import com.rplfeliciano.impressiona3d.editor.MalhaPecaEditor
+import com.rplfeliciano.impressiona3d.editor.ModoSelecaoMalha
+import com.rplfeliciano.impressiona3d.editor.ResultadoSelecaoMalha
 import com.rplfeliciano.impressiona3d.models.Peca3D
 import com.rplfeliciano.impressiona3d.models.Projeto3D
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.rplfeliciano.impressiona3d.editor.OperacaoBooleana3D
+import com.rplfeliciano.impressiona3d.editor.OperacoesBooleanasProjeto
+import com.rplfeliciano.impressiona3d.editor.OperacoesMalha3D
+import com.rplfeliciano.impressiona3d.editor.FerramentasTopologicas3D
 
 private val EditorFundo = Color(0xFF081710)
 private val EditorCartao = Color(0xFF14291F)
@@ -63,8 +73,24 @@ fun EditorIntegrado(
     var eixoGizmo by remember { mutableStateOf("X") }
     var mostrarAdicionar by remember { mutableStateOf(false) }
     var mensagem by remember { mutableStateOf<String?>(null) }
+    var faceSelecionadaViewport by remember(selecionadaId) { mutableIntStateOf(-1) }
+    var modoSelecaoMalha by remember { mutableStateOf(ModoSelecaoMalha.FACE) }
+    var elementoSelecionadoViewport by remember(selecionadaId) { mutableStateOf<ResultadoSelecaoMalha?>(null) }
+    var selecaoMultiplaMalha by remember(selecionadaId) { mutableStateOf<FerramentasTopologicas3D.Selecao?>(null) }
     var buscaBiblioteca by remember { mutableStateOf("") }
+    var mostrarMenuBooleana by remember { mutableStateOf(false) }
+    var idPecaBooleana by remember(pecas, selecionadaId) { mutableStateOf(pecas.firstOrNull { it.id != selecionadaId && it.visivel && !it.bloqueada }?.id) }
+    var booleanaEmAndamento by remember { mutableStateOf(false) }
+    var mostrarGradeViewport by remember { mutableStateOf(true) }
+    var mostrarEixosViewport by remember { mutableStateOf(true) }
+    var mostrarWireframeViewport by remember { mutableStateOf(false) }
+    var usarOrtograficaViewport by remember { mutableStateOf(false) }
+    val escopoEditor = rememberCoroutineScope()
     val modelosBiblioteca = remember { modelosProntosBiblioteca() }
+    val visualizadorRef = remember { mutableStateOf<Visualizador3D?>(null) }
+    val visibilidadeAntesIsolar = remember(projetoInicial, tipoInicial) {
+        mutableStateOf<Map<String, Boolean>?>(null)
+    }
 
     val projetoAtual = remember(idProjeto, nomeProjeto, pecas) {
         Projeto3D(
@@ -121,6 +147,41 @@ fun EditorIntegrado(
     }
 
     val selecionada = pecas.firstOrNull { it.id == selecionadaId }
+
+    fun executarBooleana(operacao: OperacaoBooleana3D) {
+        val primeira = selecionada
+        val segundaId = idPecaBooleana
+        if (primeira == null || segundaId == null || booleanaEmAndamento) {
+            mensagem = "Escolha dois objetos visíveis e desbloqueados."
+            return
+        }
+        val projetoNoInicio = projetoAtual
+        val pecasNoInicio = pecas.toList()
+        val idsAntes = pecasNoInicio.map { it.id }.toSet()
+        booleanaEmAndamento = true
+        mensagem = "Calculando geometria. Isso pode levar alguns instantes..."
+        escopoEditor.launch {
+            try {
+                val resultado = withContext(Dispatchers.Default) {
+                    OperacoesBooleanasProjeto.executar(projetoNoInicio, primeira.id, segundaId, operacao)
+                }
+                if (pecas != pecasNoInicio) {
+                    mensagem = "O projeto mudou durante o cálculo. O resultado foi descartado para proteger suas alterações. Execute a operação novamente."
+                    return@launch
+                }
+                val novaPeca = resultado.pecas.firstOrNull { it.id !in idsAntes }
+                registrarPecas(resultado.pecas)
+                selecionadaId = novaPeca?.id
+                mensagem = "Operação ${operacao.name.lowercase()} concluída. As duas peças foram substituídas pelo sólido resultante."
+            } catch (falha: LinkageError) {
+                mensagem = "O motor geométrico nativo não está disponível nesta instalação. Reinstale uma versão compilada com a biblioteca nativa. Detalhe: ${falha.message ?: falha.javaClass.simpleName}"
+            } catch (falha: Exception) {
+                mensagem = falha.message ?: "Não foi possível concluir a operação booleana."
+            } finally {
+                booleanaEmAndamento = false
+            }
+        }
+    }
 
     fun atualizarPeca(atualizada: Peca3D) {
         val indice = pecas.indexOfFirst { it.id == atualizada.id }
@@ -214,9 +275,15 @@ fun EditorIntegrado(
         ) {
             AndroidView(
                 factory = { contexto ->
-                    Visualizador3D(contexto).apply {
+                    Visualizador3D(contexto).also { visualizadorRef.value = it }.apply {
                         definirProjeto(projetoAtual)
                         configurarGizmo(selecionadaId, modo, eixoGizmo)
+                        configurarSelecaoDeMalha(modoSelecaoMalha) { id, elemento ->
+                            if (id == selecionadaId) {
+                                elementoSelecionadoViewport = elemento
+                                faceSelecionadaViewport = elemento.indiceFace ?: -1
+                            }
+                        }
                         configurarManipulacao(
                             modo, eixoGizmo, selecionada?.bloqueada != false,
                             aoManipular = { eixo, deslocamento ->
@@ -232,8 +299,15 @@ fun EditorIntegrado(
                     }
                 },
                 update = {
+                    visualizadorRef.value = it
                     it.definirProjeto(projetoAtual)
                     it.configurarGizmo(selecionadaId, modo, eixoGizmo)
+                    it.configurarSelecaoDeMalha(modoSelecaoMalha) { id, elemento ->
+                        if (id == selecionadaId) {
+                            elementoSelecionadoViewport = elemento
+                            faceSelecionadaViewport = elemento.indiceFace ?: -1
+                        }
+                    }
                     it.configurarManipulacao(
                         modo, eixoGizmo, selecionada?.bloqueada != false,
                         aoManipular = { eixo, deslocamento ->
@@ -255,7 +329,7 @@ fun EditorIntegrado(
                 shape = RoundedCornerShape(9.dp)
             ) {
                 Text(
-                    if (modo == "Selecionar") "Arraste para girar • pinça para zoom" else "Arraste no viewport: $modo • eixo $eixoGizmo",
+                    if (modo == "Selecionar") "1 dedo: girar • 2 dedos: mover visão e pinça: zoom" else "Arraste no gizmo: $modo • 2 dedos: mover visão/zoom",
                     Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
                     color = EditorSecundario,
                     fontSize = 10.sp
@@ -273,6 +347,74 @@ fun EditorIntegrado(
                     fontSize = 10.sp
                 )
             }
+        }
+
+
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("VISTA", color = EditorDestaque, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            listOf("Frente", "Trás", "Direita", "Esquerda", "Topo", "Base", "Isométrica").forEach { vista ->
+                TextButton(
+                    onClick = { visualizadorRef.value?.definirVisaoCamera(vista) },
+                    contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp)
+                ) {
+                    Text(vista, color = EditorTexto, fontSize = 10.sp)
+                }
+            }
+            TextButton(
+                onClick = { visualizadorRef.value?.ajustarZoomCamera(1.2f) },
+                contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp)
+            ) { Text("＋ Zoom", color = EditorTexto, fontSize = 10.sp) }
+            TextButton(
+                onClick = { visualizadorRef.value?.ajustarZoomCamera(1f / 1.2f) },
+                contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp)
+            ) { Text("− Zoom", color = EditorTexto, fontSize = 10.sp) }
+            TextButton(
+                onClick = { visualizadorRef.value?.definirVisaoCamera("Perspectiva") },
+                contentPadding = PaddingValues(horizontal = 7.dp, vertical = 3.dp)
+            ) { Text("↺ Reset", color = EditorDestaque, fontSize = 10.sp) }
+        }
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("EXIBIÇÃO", color = EditorDestaque, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            FilterChip(
+                selected = mostrarGradeViewport,
+                onClick = {
+                    mostrarGradeViewport = !mostrarGradeViewport
+                    visualizadorRef.value?.configurarExibicao(mostrarGradeViewport, mostrarEixosViewport, mostrarWireframeViewport)
+                },
+                label = { Text("Grade") }
+            )
+            FilterChip(
+                selected = mostrarEixosViewport,
+                onClick = {
+                    mostrarEixosViewport = !mostrarEixosViewport
+                    visualizadorRef.value?.configurarExibicao(mostrarGradeViewport, mostrarEixosViewport, mostrarWireframeViewport)
+                },
+                label = { Text("Eixos") }
+            )
+            FilterChip(
+                selected = mostrarWireframeViewport,
+                onClick = {
+                    mostrarWireframeViewport = !mostrarWireframeViewport
+                    visualizadorRef.value?.configurarExibicao(mostrarGradeViewport, mostrarEixosViewport, mostrarWireframeViewport)
+                },
+                label = { Text("Wireframe") }
+            )
+            FilterChip(
+                selected = usarOrtograficaViewport,
+                onClick = {
+                    usarOrtograficaViewport = !usarOrtograficaViewport
+                    visualizadorRef.value?.definirProjecaoOrtografica(usarOrtograficaViewport)
+                },
+                label = { Text("Ortográfica") }
+            )
         }
 
         Row(
@@ -366,6 +508,36 @@ fun EditorIntegrado(
             }
         }
 
+
+        if (selecionada != null) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = {
+                        if (visibilidadeAntesIsolar.value == null) {
+                            visibilidadeAntesIsolar.value = pecas.associate { it.id to it.visivel }
+                        }
+                        registrarPecas(pecas.map { peca ->
+                            peca.copy(visivel = peca.id == selecionada.id)
+                        })
+                        mensagem = "Objeto isolado. A visibilidade anterior foi guardada."
+                    },
+                    modifier = Modifier.weight(1f)
+                ) { Text("Isolar selecionado") }
+                OutlinedButton(
+                    onClick = {
+                        val anterior = visibilidadeAntesIsolar.value
+                        registrarPecas(pecas.map { peca ->
+                            peca.copy(visivel = anterior?.get(peca.id) ?: peca.visivel)
+                        })
+                        visibilidadeAntesIsolar.value = null
+                        mensagem = "Visibilidade anterior restaurada."
+                    },
+                    enabled = visibilidadeAntesIsolar.value != null,
+                    modifier = Modifier.weight(1f)
+                ) { Text("Restaurar visibilidade") }
+            }
+        }
+
         if (selecionada != null) {
             Card(
                 colors = CardDefaults.cardColors(containerColor = EditorCartao),
@@ -449,6 +621,211 @@ fun EditorIntegrado(
             }
         }
 
+        if (selecionada != null && !selecionada.bloqueada) {
+            var diagnosticoMalha by remember(selecionada.id) { mutableStateOf<List<String>>(emptyList()) }
+            Card(
+                colors = CardDefaults.cardColors(containerColor = EditorCartao),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("EDIÇÃO DE MALHA", color = EditorDestaque, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        Text(
+                            if (selecionada.malhaPersonalizada == null) "Forma paramétrica" else "Malha personalizada",
+                            color = EditorSecundario,
+                            fontSize = 9.sp
+                        )
+                    }
+                    Text(
+                        "Converta a forma em geometria editável e refine a superfície. Cada operação entra no histórico de desfazer/refazer.",
+                        color = EditorSecundario,
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp
+                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                val malha = MalhaPecaEditor.obterMalha(selecionada)
+                                atualizarPeca(MalhaPecaEditor.salvarNaPeca(selecionada, malha))
+                                diagnosticoMalha = emptyList()
+                                mensagem = "Forma convertida em malha editável."
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text(if (selecionada.malhaPersonalizada == null) "Converter em malha" else "Recriar malha", fontSize = 10.sp) }
+                        OutlinedButton(
+                            onClick = {
+                                val malha = MalhaPecaEditor.subdividirTodas(MalhaPecaEditor.obterMalha(selecionada))
+                                atualizarPeca(MalhaPecaEditor.salvarNaPeca(selecionada, malha))
+                                diagnosticoMalha = emptyList()
+                                mensagem = "Superfície subdividida. Os pontos médios das arestas foram compartilhados."
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Subdividir", fontSize = 10.sp) }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                val malha = MalhaPecaEditor.suavizar(MalhaPecaEditor.obterMalha(selecionada))
+                                atualizarPeca(MalhaPecaEditor.salvarNaPeca(selecionada, malha))
+                                diagnosticoMalha = emptyList()
+                                mensagem = "Suavização aplicada à malha."
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Suavizar", fontSize = 10.sp) }
+                        OutlinedButton(
+                            onClick = {
+                                val malha = MalhaPecaEditor.inverterNormais(MalhaPecaEditor.obterMalha(selecionada))
+                                atualizarPeca(MalhaPecaEditor.salvarNaPeca(selecionada, malha))
+                                diagnosticoMalha = emptyList()
+                                mensagem = "Orientação das faces invertida."
+                            },
+                            modifier = Modifier.weight(1f)
+
+                        ) { Text("Inverter faces", fontSize = 10.sp) }
+                    }
+                    Text("ESPELHAR GEOMETRIA", color = EditorDestaque, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        "Reflete a malha pelo plano central do objeto e corrige a orientação das faces.",
+                        color = EditorSecundario,
+                        fontSize = 9.sp
+                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(
+                            "X" to OperacoesMalha3D.Eixo.X,
+                            "Y" to OperacoesMalha3D.Eixo.Y,
+                            "Z" to OperacoesMalha3D.Eixo.Z
+                        ).forEach { (rotulo, eixo) ->
+                            OutlinedButton(
+                                onClick = {
+                                    runCatching {
+                                        val malha = OperacoesMalha3D.espelharMalha(
+                                            MalhaPecaEditor.obterMalha(selecionada), eixo
+                                        )
+                                        atualizarPeca(MalhaPecaEditor.salvarNaPeca(selecionada, malha))
+                                        diagnosticoMalha = emptyList()
+                                        mensagem = "Geometria espelhada no eixo $rotulo."
+                                    }.onFailure {
+                                        mensagem = it.message ?: "Não foi possível espelhar a geometria."
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) { Text("Espelhar $rotulo", fontSize = 10.sp) }
+                        }
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            runCatching {
+                                val malhaAtual = MalhaPecaEditor.obterMalha(selecionada)
+                                val componentes = FerramentasTopologicas3D.separarComponentesConectados(malhaAtual)
+                                if (componentes.size <= 1) {
+                                    mensagem = "A malha possui apenas um componente conectado."
+                                } else if (pecas.size + componentes.size - 1 > 100) {
+                                    mensagem = "A separação ultrapassaria o limite de 100 objetos."
+                                } else {
+                                    val principal = MalhaPecaEditor.salvarNaPeca(selecionada, componentes.first())
+                                    val novas = componentes.drop(1).mapIndexed { indice, componente ->
+                                        val dados = MalhaPecaEditor.salvarNaPeca(selecionada, componente)
+                                        selecionada.copy(
+                                            id = UUID.randomUUID().toString(),
+                                            nome = "${selecionada.nome} - Parte ${indice + 2}",
+                                            malhaPersonalizada = dados.malhaPersonalizada
+                                        )
+                                    }
+                                    registrarPecas(pecas.map { if (it.id == selecionada.id) principal else it } + novas)
+                                    mensagem = "${componentes.size} componentes separados em objetos independentes."
+                                }
+                            }.onFailure { mensagem = it.message ?: "Não foi possível separar os componentes." }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Separar componentes desconectados") }
+
+                    OutlinedButton(
+                        onClick = {
+                            diagnosticoMalha = MalhaPecaEditor.diagnosticar(MalhaPecaEditor.obterMalha(selecionada))
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Analisar integridade da malha") }
+                    if (diagnosticoMalha.isNotEmpty()) {
+                        Column(
+                            Modifier.fillMaxWidth().background(Color(0xFF102219), RoundedCornerShape(10.dp)).padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text("RESULTADO DA ANÁLISE", color = EditorDestaque, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                            diagnosticoMalha.forEach { item ->
+                                Text("• $item", color = EditorTexto, fontSize = 10.sp, lineHeight = 14.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (selecionada != null && !selecionada.bloqueada) {
+            PainelEdicaoTopologica(
+                peca = selecionada,
+                faceSelecionadaViewport = faceSelecionadaViewport,
+                modoSelecao = modoSelecaoMalha,
+                elementoSelecionado = elementoSelecionadoViewport,
+                selecaoMultipla = selecaoMultiplaMalha,
+                aoAlterarSelecaoMultipla = { selecaoMultiplaMalha = it; mensagem = "Conjunto selecionado: ${it.arestas.size} aresta(s), ${it.vertices.size} vértice(s)." },
+                aoAlterarModoSelecao = { modoSelecaoMalha = it; elementoSelecionadoViewport = null; selecaoMultiplaMalha = null; faceSelecionadaViewport = -1 },
+                aoAplicar = { atualizada, texto ->
+                    atualizarPeca(atualizada)
+                    // Operações topológicas podem mudar os índices. Limpa a seleção antiga.
+                    elementoSelecionadoViewport = null
+                    selecaoMultiplaMalha = null
+                    faceSelecionadaViewport = -1
+                    mensagem = texto
+                }
+            )
+        }
+
+        if (selecionada != null && pecas.count { it.id != selecionada.id && it.visivel && !it.bloqueada } > 0) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = EditorCartao),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("OPERAÇÕES BOOLEANAS", color = EditorDestaque, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("Combine sólidos fechados para criar uma nova geometria.", color = EditorSecundario, fontSize = 10.sp)
+                    Box {
+                        OutlinedButton(
+                            onClick = { mostrarMenuBooleana = true },
+                            enabled = !booleanaEmAndamento,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(pecas.firstOrNull { it.id == idPecaBooleana }?.nome ?: "Escolher segundo objeto")
+                        }
+                        DropdownMenu(expanded = mostrarMenuBooleana, onDismissRequest = { mostrarMenuBooleana = false }) {
+                            pecas.filter { it.id != selecionada.id && it.visivel && !it.bloqueada }.forEach { peca ->
+                                DropdownMenuItem(
+                                    text = { Text(peca.nome) },
+                                    onClick = { idPecaBooleana = peca.id; mostrarMenuBooleana = false }
+                                )
+                            }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(onClick = { executarBooleana(OperacaoBooleana3D.UNIAO) }, enabled = !booleanaEmAndamento && idPecaBooleana != null, modifier = Modifier.weight(1f)) { Text("União") }
+                        OutlinedButton(onClick = { executarBooleana(OperacaoBooleana3D.DIFERENCA) }, enabled = !booleanaEmAndamento && idPecaBooleana != null, modifier = Modifier.weight(1f)) { Text("Diferença") }
+                        OutlinedButton(onClick = { executarBooleana(OperacaoBooleana3D.INTERSECAO) }, enabled = !booleanaEmAndamento && idPecaBooleana != null, modifier = Modifier.weight(1f)) { Text("Interseção") }
+                    }
+                    if (booleanaEmAndamento) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth(), color = EditorDestaque)
+                    }
+                }
+            }
+        }
+
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { onImportarModelo(projetoAtual) }, modifier = Modifier.weight(1f)) { Text("Importar modelo") }
             OutlinedButton(onClick = { onCriarPelaFoto(projetoAtual) }, modifier = Modifier.weight(1f)) { Text("Criar pela foto") }
@@ -457,7 +834,7 @@ fun EditorIntegrado(
         mensagemImportacao?.let { Text(it, color = EditorDestaque, fontSize = 11.sp) }
         mensagem?.let { Text(it, color = EditorDestaque, fontSize = 11.sp) }
         Text(
-            "Esta é a primeira etapa do editor integrado. As ferramentas disponíveis alteram os dados reais das peças e atualizam a visualização. Recursos geométricos avançados serão conectados nas próximas etapas.",
+            "O editor integrado reúne modelagem por objetos, seleção topológica, operações booleanas, escultura, importação e preparação para impressão. Recursos que dependem de validação externa, como fatiamento real, são identificados como recomendações.",
             color = EditorSecundario,
             fontSize = 10.sp,
             lineHeight = 14.sp

@@ -49,6 +49,14 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.rplfeliciano.impressiona3d.importacao.importarModelo3D
 import com.rplfeliciano.impressiona3d.editor.AssistenteImpressaoDialog
 import com.rplfeliciano.impressiona3d.editor.CalculoRotacaoGizmo
+import com.rplfeliciano.impressiona3d.editor.PanCamera3D
+import com.rplfeliciano.impressiona3d.editor.MalhaPecaEditor
+import com.rplfeliciano.impressiona3d.editor.SeletorMalha3D
+import com.rplfeliciano.impressiona3d.editor.ModoSelecaoMalha
+import com.rplfeliciano.impressiona3d.editor.RaioSelecao3D
+import com.rplfeliciano.impressiona3d.editor.ResultadoSelecaoMalha
+import com.rplfeliciano.impressiona3d.models.FabricaMalhas3D
+import com.rplfeliciano.impressiona3d.models.Vertice3D
 import com.rplfeliciano.impressiona3d.editor.decodificarFotoParaRelevo
 import com.rplfeliciano.impressiona3d.editor.importarFotoReferencia
 import com.rplfeliciano.impressiona3d.editor.removerFundoDaFoto
@@ -1541,6 +1549,21 @@ fun TelaVisualizacao(
         }
     }
 
+    val exportador3mf = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("model/3mf")
+    ) { uri ->
+        if (uri == null) {
+            mensagem = "Exportação 3MF cancelada."
+        } else {
+            mensagem = runCatching {
+                val stream = contexto.contentResolver.openOutputStream(uri)
+                    ?: error("Não foi possível abrir o arquivo.")
+                stream.use { it.write(exportar3mf(projeto)) }
+                "Arquivo 3MF exportado com sucesso."
+            }.getOrElse { "Falha ao exportar 3MF: ${it.message}" }
+        }
+    }
+
     val exportador = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("model/stl")
     ) { uri ->
@@ -1658,6 +1681,16 @@ fun TelaVisualizacao(
             ) {
                 Text("Exportar STL", color = Fundo, fontWeight = FontWeight.Bold)
             }
+        }
+        OutlinedButton(
+            onClick = {
+                val nome = projeto.nome.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "projeto_3d" }
+                exportador3mf.launch("$nome.3mf")
+            },
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+            shape = RoundedCornerShape(13.dp)
+        ) {
+            Text("Exportar 3MF")
         }
         mensagem?.let { Text(it, color = Destaque, fontSize = 12.sp) }
     }
@@ -2314,6 +2347,12 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
     private var toqueX = 0f
     private var toqueY = 0f
     private var distanciaAnterior = 0f
+    private var centroAnteriorX = 0f
+    private var centroAnteriorY = 0f
+    private var centroAnteriorValido = false
+    // Depois que um segundo dedo entra, o restante do gesto pertence à câmera.
+    // Isso impede que o dedo remanescente transforme o objeto ao terminar o pinch/pan.
+    private var gestoMultitoque = false
     private var anguloGizmoAnterior: Float? = null
     private var modoManipulacao = "Selecionar"
     private var eixoManipulacao = "X"
@@ -2321,6 +2360,19 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
     private var onManipular: ((String, Float) -> Unit)? = null
     private var onManipulacaoIniciada: (() -> Unit)? = null
     private var onManipulacaoFinalizada: (() -> Unit)? = null
+    private var onElementoSelecionado: ((String, ResultadoSelecaoMalha) -> Unit)? = null
+    @Volatile
+    private var modoSelecaoMalha = ModoSelecaoMalha.FACE
+    private var toqueInicialX = 0f
+    private var toqueInicialY = 0f
+
+    fun configurarSelecaoDeMalha(
+        modo: ModoSelecaoMalha,
+        aoSelecionar: (String, ResultadoSelecaoMalha) -> Unit
+    ) {
+        modoSelecaoMalha = modo
+        onElementoSelecionado = aoSelecionar
+    }
 
     fun configurarManipulacao(
         modo: String,
@@ -2348,6 +2400,23 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
         renderizador.definirProjeto(projeto)
     }
 
+    fun definirVisaoCamera(orientacao: String) {
+        queueEvent { renderizador.definirVisaoCamera(orientacao) }
+    }
+
+    fun ajustarZoomCamera(fator: Float) {
+        if (!fator.isFinite() || fator <= 0f) return
+        queueEvent { renderizador.ajustarZoom(fator) }
+    }
+
+    fun configurarExibicao(mostrarGrade: Boolean, mostrarEixos: Boolean, mostrarWireframe: Boolean) {
+        queueEvent { renderizador.configurarExibicao(mostrarGrade, mostrarEixos, mostrarWireframe) }
+    }
+
+    fun definirProjecaoOrtografica(ativar: Boolean) {
+        queueEvent { renderizador.definirProjecaoOrtografica(ativar) }
+    }
+
     fun configurarGizmo(idSelecionado: String?, modo: String, eixo: String) {
         renderizador.configurarGizmo(idSelecionado, modo, eixo)
     }
@@ -2359,8 +2428,11 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
         )
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                gestoMultitoque = false
                 toqueX = event.x
                 toqueY = event.y
+                toqueInicialX = event.x
+                toqueInicialY = event.y
                 if (modoManipulacao != "Selecionar" && !objetoBloqueado) {
                     val eixoDetectado = renderizador.detectarEixoGizmo(event.x, event.y, width, height)
                     if (eixoDetectado != null) eixoManipulacao = eixoDetectado
@@ -2374,7 +2446,13 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
 
             MotionEvent.ACTION_POINTER_DOWN -> {
                 if (event.pointerCount >= 2) {
+                    gestoMultitoque = true
+                    anguloGizmoAnterior = null
                     distanciaAnterior = distancia(event)
+                    val centro = centro(event)
+                    centroAnteriorX = centro.first
+                    centroAnteriorY = centro.second
+                    centroAnteriorValido = true
                 }
                 return true
             }
@@ -2382,16 +2460,27 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
             MotionEvent.ACTION_MOVE -> {
                 if (event.pointerCount >= 2) {
                     val nova = distancia(event)
+                    val centroAtual = centro(event)
+
+                    if (centroAnteriorValido) {
+                        renderizador.deslocarCamera(
+                            centroAtual.first - centroAnteriorX,
+                            centroAtual.second - centroAnteriorY,
+                            height
+                        )
+                    }
+                    centroAnteriorX = centroAtual.first
+                    centroAnteriorY = centroAtual.second
+                    centroAnteriorValido = true
 
                     if (distanciaAnterior > 0f && nova > 0f) {
                         renderizador.ajustarZoom(distanciaAnterior / nova)
                     }
-
                     distanciaAnterior = nova
                 } else {
                     val deltaX = event.x - toqueX
                     val deltaY = event.y - toqueY
-                    if (modoManipulacao != "Selecionar" && !objetoBloqueado) {
+                    if (!gestoMultitoque && modoManipulacao != "Selecionar" && !objetoBloqueado) {
                         val deslocamento = if (modoManipulacao == "Girar") {
                             val anguloAtual = renderizador.anguloNoAnel(
                                 eixoManipulacao, event.x, event.y, width, height
@@ -2402,10 +2491,10 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
                                 CalculoRotacaoGizmo.diferencaAngular(anterior, anguloAtual)
                             } else 0f
                         } else {
-                            renderizador.projetarDeslocamentoNoEixo(deltaX, deltaY)
+                            renderizador.calcularDeslocamentoFisicoNoEixo(deltaX, deltaY)
                         }
                         onManipular?.invoke(eixoManipulacao, deslocamento)
-                    } else if (modoManipulacao == "Selecionar") {
+                    } else if (!gestoMultitoque && modoManipulacao == "Selecionar") {
                         renderizador.girar(deltaX, deltaY)
                     }
 
@@ -2420,8 +2509,12 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
                 distanciaAnterior = 0f
 
                 val indiceLiberado = event.actionIndex
-                val indiceRestante = if (indiceLiberado == 0) 1 else 0
+                val centroRestante = centro(event, indiceLiberado)
+                centroAnteriorX = centroRestante.first
+                centroAnteriorY = centroRestante.second
+                centroAnteriorValido = event.pointerCount > 2
 
+                val indiceRestante = if (indiceLiberado == 0) 1 else 0
                 if (indiceRestante < event.pointerCount) {
                     toqueX = event.getX(indiceRestante)
                     toqueY = event.getY(indiceRestante)
@@ -2432,7 +2525,23 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
 
             MotionEvent.ACTION_UP,
             MotionEvent.ACTION_CANCEL -> {
+                if (event.actionMasked == MotionEvent.ACTION_UP && !gestoMultitoque && modoManipulacao == "Selecionar" &&
+                    kotlin.math.hypot((event.x - toqueInicialX).toDouble(), (event.y - toqueInicialY).toDouble()) < 12.0
+                ) {
+                    queueEvent {
+                        val resultado = renderizador.selecionarElementoNaTela(
+                            event.x, event.y, width, height, modoSelecaoMalha
+                        )
+                        post {
+                            resultado?.let { (id, elemento) ->
+                                onElementoSelecionado?.invoke(id, elemento)
+                            }
+                        }
+                    }
+                }
                 distanciaAnterior = 0f
+                centroAnteriorValido = false
+                gestoMultitoque = false
                 anguloGizmoAnterior = null
                 onManipulacaoFinalizada?.invoke()
                 return true
@@ -2449,6 +2558,20 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
         val dy = event.getY(0) - event.getY(1)
 
         return sqrt(dx * dx + dy * dy)
+    }
+
+    private fun centro(event: MotionEvent, ignorarIndice: Int = -1): Pair<Float, Float> {
+        var somaX = 0f
+        var somaY = 0f
+        var quantidade = 0
+        for (indice in 0 until event.pointerCount) {
+            if (indice == ignorarIndice) continue
+            somaX += event.getX(indice)
+            somaY += event.getY(indice)
+            quantidade++
+        }
+        if (quantidade == 0) return 0f to 0f
+        return (somaX / quantidade) to (somaY / quantidade)
     }
 }
 
@@ -2476,6 +2599,26 @@ private class Renderizador3D : GLSurfaceView.Renderer {
 
     @Volatile
     private var zoom = 3.2f
+    @Volatile
+    private var mostrarGrade = true
+    @Volatile
+    private var mostrarEixos = true
+    @Volatile
+    private var mostrarWireframe = false
+    @Volatile
+    private var projecaoOrtografica = false
+    @Volatile
+    private var larguraViewport = 1
+    @Volatile
+    private var alturaViewport = 1
+    @Volatile
+    private var panCameraX = 0f
+
+    @Volatile
+    private var panCameraY = 0f
+
+    @Volatile
+    private var milimetrosPorPixelArrasto = 0.1f
 
     @Volatile
     private var idPecaSelecionada: String? = null
@@ -2485,6 +2628,21 @@ private class Renderizador3D : GLSurfaceView.Renderer {
 
     @Volatile
     private var eixoGizmo = "X"
+
+    @Volatile
+    private var idPecaFaceSelecionada: String? = null
+
+    @Volatile
+    private var indiceFaceSelecionada: Int = -1
+
+    @Volatile
+    private var idPecaElementoSelecionado: String? = null
+
+    @Volatile
+    private var elementoSelecionado: ResultadoSelecaoMalha? = null
+
+    @Volatile
+    private var malhaElementoSelecionado: com.rplfeliciano.impressiona3d.models.Malha3D? = null
 
     @Volatile
     private var direcaoArrastoTelaX = 1f
@@ -2504,9 +2662,144 @@ private class Renderizador3D : GLSurfaceView.Renderer {
     private val geometriaCubo by lazy { criarCubo() }
     private val geometriaCilindro by lazy { criarCilindro() }
     private val geometriasPersonalizadas = HashMap<String, FloatArray>()
+    private val geometriaGradeViewport by lazy {
+        val dados = FloatArray(21 * 2 * 2 * 6)
+        var indice = 0
+        for (passo in 0..20) {
+            val p = -2.5f + passo * 0.25f
+            val linha = floatArrayOf(
+                -2.5f, -1.02f, p, 0f, 1f, 0f, 2.5f, -1.02f, p, 0f, 1f, 0f,
+                p, -1.02f, -2.5f, 0f, 1f, 0f, p, -1.02f, 2.5f, 0f, 1f, 0f
+            )
+            linha.forEach { dados[indice++] = it }
+        }
+        dados
+    }
+    private val geometriaEixoX = floatArrayOf(-2.7f, 0f, 0f, 0f, 0f, 1f, 2.7f, 0f, 0f, 0f, 0f, 1f)
+    private val geometriaEixoY = floatArrayOf(0f, -2.7f, 0f, 0f, 0f, 1f, 0f, 2.7f, 0f, 0f, 0f, 1f)
+    private val geometriaEixoZ = floatArrayOf(0f, 0f, -2.7f, 0f, 0f, 1f, 0f, 0f, 2.7f, 0f, 0f, 1f)
+
+    private fun malhaParaSelecao(peca: Peca3D): com.rplfeliciano.impressiona3d.models.Malha3D =
+        when {
+            peca.malhaPersonalizada != null -> MalhaPecaEditor.obterMalha(peca).let { m ->
+                m.copy(vertices = m.vertices.map { Vertice3D(it.x * 0.5f, it.y * 0.5f, it.z * 0.5f) })
+            }
+            peca.tipo == "Cilindro" -> MalhaPecaEditor.obterMalha(peca).let { m ->
+                m.copy(vertices = m.vertices.map { Vertice3D(it.x * 0.5f, it.y * 0.5f, it.z * 0.5f) })
+            }
+            else -> FabricaMalhas3D.criarCubo(nome = peca.nome, largura = 1f, altura = 1f, profundidade = 1f)
+        }
+
+    fun selecionarElementoNaTela(
+        x: Float, y: Float, largura: Int, altura: Int, modo: ModoSelecaoMalha
+    ): Pair<String, ResultadoSelecaoMalha>? {
+        if (largura <= 0 || altura <= 0) return null
+        val pecasVisiveis = projeto.pecas.filter { it.visivel }
+        if (pecasVisiveis.isEmpty()) return null
+        val extensao = pecasVisiveis.maxOf {
+            maxOf(it.largura + kotlin.math.abs(it.x) * 2f,
+                it.profundidade + kotlin.math.abs(it.z) * 2f,
+                it.altura + kotlin.math.abs(it.y) * 2f)
+        }.coerceAtLeast(20f)
+        // Matrizes locais evitam disputa com a thread OpenGL durante o toque.
+        val projecaoLocal = FloatArray(16)
+        val cameraLocal = FloatArray(16)
+        val rotacaoGlobalLocal = FloatArray(16)
+        val cameraRotacionadaLocal = FloatArray(16)
+        val modeloLocal = FloatArray(16)
+        if (projecaoOrtografica) {
+            val meiaAltura = (zoom * 0.78f).coerceIn(0.8f, 12f)
+            val aspecto = largura.toFloat() / altura.toFloat()
+            Matrix.orthoM(projecaoLocal, 0, -meiaAltura * aspecto, meiaAltura * aspecto, -meiaAltura, meiaAltura, 0.1f, 200f)
+        } else {
+            Matrix.perspectiveM(projecaoLocal, 0, 42f, largura.toFloat() / altura.toFloat(), 0.1f, 200f)
+        }
+        Matrix.setLookAtM(cameraLocal, 0, 0f, 0f, zoom, 0f, 0f, 0f, 0f, 1f, 0f)
+        aplicarPanCamera(cameraLocal)
+        Matrix.setIdentityM(rotacaoGlobalLocal, 0)
+        Matrix.rotateM(rotacaoGlobalLocal, 0, rotacaoX, 1f, 0f, 0f)
+        Matrix.rotateM(rotacaoGlobalLocal, 0, rotacaoY, 0f, 1f, 0f)
+        Matrix.multiplyMM(cameraRotacionadaLocal, 0, cameraLocal, 0, rotacaoGlobalLocal, 0)
+        val matrizVistaProjecao = FloatArray(16)
+        Matrix.multiplyMM(matrizVistaProjecao, 0, projecaoLocal, 0, cameraRotacionadaLocal, 0)
+        val inversaVistaProjecao = FloatArray(16)
+        if (!Matrix.invertM(inversaVistaProjecao, 0, matrizVistaProjecao, 0)) return null
+        val ndcX = 2f * x / largura - 1f
+        val ndcY = 1f - 2f * y / altura
+        fun pontoMundo(z: Float): FloatArray? {
+            val saida = FloatArray(4)
+            Matrix.multiplyMV(saida, 0, inversaVistaProjecao, 0, floatArrayOf(ndcX, ndcY, z, 1f), 0)
+            if (kotlin.math.abs(saida[3]) < 1e-7f) return null
+            return floatArrayOf(saida[0] / saida[3], saida[1] / saida[3], saida[2] / saida[3])
+        }
+        val perto = pontoMundo(-1f) ?: return null
+        val longe = pontoMundo(1f) ?: return null
+        val dxRaio = longe[0] - perto[0]
+        val dyRaio = longe[1] - perto[1]
+        val dzRaio = longe[2] - perto[2]
+        val tamanhoRaio = sqrt(dxRaio * dxRaio + dyRaio * dyRaio + dzRaio * dzRaio)
+        if (tamanhoRaio < 1e-7f) return null
+        val raioMundo = RaioSelecao3D(
+            perto[0], perto[1], perto[2],
+            dxRaio / tamanhoRaio, dyRaio / tamanhoRaio, dzRaio / tamanhoRaio
+        )
+        var melhor: Pair<String, ResultadoSelecaoMalha>? = null
+        var melhorMalha: com.rplfeliciano.impressiona3d.models.Malha3D? = null
+        pecasVisiveis.forEach { peca ->
+            val malhaLocal = malhaParaSelecao(peca)
+            Matrix.setIdentityM(modeloLocal, 0)
+            Matrix.translateM(modeloLocal, 0, peca.x / extensao * 2f, peca.y / extensao * 2f, peca.z / extensao * 2f)
+            Matrix.rotateM(modeloLocal, 0, peca.rotacaoX, 1f, 0f, 0f)
+            Matrix.rotateM(modeloLocal, 0, peca.rotacaoY, 0f, 1f, 0f)
+            Matrix.rotateM(modeloLocal, 0, peca.rotacaoZ, 0f, 0f, 1f)
+            Matrix.scaleM(modeloLocal, 0, peca.largura / extensao * 2f, peca.altura / extensao * 2f, peca.profundidade / extensao * 2f)
+            val verticesMundo = malhaLocal.vertices.map { vertice ->
+                val transformado = FloatArray(4)
+                Matrix.multiplyMV(
+                    transformado, 0, modeloLocal, 0,
+                    floatArrayOf(vertice.x, vertice.y, vertice.z, 1f), 0
+                )
+                val w = if (kotlin.math.abs(transformado[3]) < 1e-7f) 1f else transformado[3]
+                Vertice3D(transformado[0] / w, transformado[1] / w, transformado[2] / w)
+            }
+            val malhaMundo = malhaLocal.copy(vertices = verticesMundo)
+            val resultado = SeletorMalha3D.selecionar(malhaMundo, raioMundo, modo) ?: return@forEach
+            val anterior = melhor?.second
+            if (anterior == null ||
+                resultado.profundidade < anterior.profundidade - 1e-6f ||
+                (kotlin.math.abs(resultado.profundidade - anterior.profundidade) <= 1e-6f &&
+                    resultado.distancia < anterior.distancia)
+            ) {
+                melhor = peca.id to resultado
+                melhorMalha = malhaLocal
+            }
+        }
+        idPecaElementoSelecionado = melhor?.first
+        elementoSelecionado = melhor?.second
+        malhaElementoSelecionado = melhorMalha
+        idPecaFaceSelecionada = melhor?.first?.takeIf { modo == ModoSelecaoMalha.FACE }
+        indiceFaceSelecionada = melhor?.second?.indiceFace ?: -1
+        return melhor
+    }
 
     fun definirProjeto(novo: Projeto3D) {
         projeto = novo
+        val idSelecionado = idPecaElementoSelecionado
+        if (idSelecionado != null) {
+            val novaMalha = novo.pecas.firstOrNull { it.id == idSelecionado }?.let(::malhaParaSelecao)
+            val malhaAnterior = malhaElementoSelecionado
+            val topologiaMudou = malhaAnterior != null && novaMalha != null &&
+                (malhaAnterior.vertices != novaMalha.vertices || malhaAnterior.faces != novaMalha.faces)
+            if (topologiaMudou || novaMalha == null) {
+                idPecaElementoSelecionado = null
+                elementoSelecionado = null
+                idPecaFaceSelecionada = null
+                indiceFaceSelecionada = -1
+                malhaElementoSelecionado = null
+            } else {
+                malhaElementoSelecionado = novaMalha
+            }
+        }
     }
 
     fun configurarGizmo(idSelecionado: String?, modo: String, eixo: String) {
@@ -2522,7 +2815,8 @@ private class Renderizador3D : GLSurfaceView.Renderer {
     fun detectarEixoGizmo(telaX: Float, telaY: Float, larguraTela: Int, alturaTela: Int): String? {
         val peca = projeto.pecas.firstOrNull { it.id == idPecaSelecionada && it.visivel } ?: return null
         if (larguraTela <= 0 || alturaTela <= 0) return null
-        val extensao = projeto.pecas.maxOfOrNull {
+        val pecasVisiveis = projeto.pecas.filter { it.visivel }
+        val extensao = pecasVisiveis.maxOfOrNull {
             maxOf(it.largura + kotlin.math.abs(it.x) * 2f,
                 it.profundidade + kotlin.math.abs(it.z) * 2f,
                 it.altura + kotlin.math.abs(it.y) * 2f)
@@ -2534,6 +2828,7 @@ private class Renderizador3D : GLSurfaceView.Renderer {
         val modelo = FloatArray(16)
         val mvp = FloatArray(16)
         Matrix.setLookAtM(camera, 0, 0f, 0f, zoom, 0f, 0f, 0f, 0f, 1f, 0f)
+        aplicarPanCamera(camera)
         Matrix.setIdentityM(rotacaoGlobal, 0)
         Matrix.rotateM(rotacaoGlobal, 0, rotacaoX, 1f, 0f, 0f)
         Matrix.rotateM(rotacaoGlobal, 0, rotacaoY, 0f, 1f, 0f)
@@ -2615,16 +2910,26 @@ private class Renderizador3D : GLSurfaceView.Renderer {
             if (comprimento > 0.5f) {
                 direcaoArrastoTelaX = dx / comprimento
                 direcaoArrastoTelaY = dy / comprimento
+                // O comprimento projetado do gizmo converte pixels em milímetros
+                // reais, levando em conta zoom, perspectiva e escala da cena.
+                milimetrosPorPixelArrasto = (
+                    0.95f * 0.82f * extensao * 0.5f / comprimento
+                ).coerceIn(0.001f, 25f)
             } else {
                 direcaoArrastoTelaX = if (eixoParaArrasto == "Y") 0f else 1f
                 direcaoArrastoTelaY = if (eixoParaArrasto == "Y") -1f else 0f
+                // Próximo de uma vista de ponta, o eixo quase não tem projeção.
+                // Mantém uma sensibilidade conservadora para evitar saltos.
+                milimetrosPorPixelArrasto = 0.1f
             }
         }
         return eixoEscolhido
     }
 
-    fun projetarDeslocamentoNoEixo(deltaX: Float, deltaY: Float): Float {
-        return deltaX * direcaoArrastoTelaX + deltaY * direcaoArrastoTelaY
+    fun calcularDeslocamentoFisicoNoEixo(deltaX: Float, deltaY: Float): Float {
+        val deslocamentoNaTela = deltaX * direcaoArrastoTelaX + deltaY * direcaoArrastoTelaY
+        val deslocamentoMm = deslocamentoNaTela * milimetrosPorPixelArrasto
+        return deslocamentoMm.takeIf { it.isFinite() } ?: 0f
     }
     /**
      * Retorna o parâmetro angular do ponto mais próximo no anel projetado.
@@ -2633,7 +2938,8 @@ private class Renderizador3D : GLSurfaceView.Renderer {
     fun anguloNoAnel(eixo: String, telaX: Float, telaY: Float, larguraTela: Int, alturaTela: Int): Float? {
         val peca = projeto.pecas.firstOrNull { it.id == idPecaSelecionada && it.visivel } ?: return null
         if (larguraTela <= 0 || alturaTela <= 0) return null
-        val extensao = projeto.pecas.maxOfOrNull {
+        val pecasVisiveis = projeto.pecas.filter { it.visivel }
+        val extensao = pecasVisiveis.maxOfOrNull {
             maxOf(it.largura + kotlin.math.abs(it.x) * 2f,
                 it.profundidade + kotlin.math.abs(it.z) * 2f,
                 it.altura + kotlin.math.abs(it.y) * 2f)
@@ -2644,6 +2950,7 @@ private class Renderizador3D : GLSurfaceView.Renderer {
         val modelo = FloatArray(16)
         val mvp = FloatArray(16)
         Matrix.setLookAtM(camera, 0, 0f, 0f, zoom, 0f, 0f, 0f, 0f, 1f, 0f)
+        aplicarPanCamera(camera)
         Matrix.setIdentityM(rotacaoGlobal, 0)
         Matrix.rotateM(rotacaoGlobal, 0, rotacaoX, 1f, 0f, 0f)
         Matrix.rotateM(rotacaoGlobal, 0, rotacaoY, 0f, 1f, 0f)
@@ -2696,7 +3003,108 @@ private class Renderizador3D : GLSurfaceView.Renderer {
     }
 
     fun ajustarZoom(fator: Float) {
+        if (!fator.isFinite() || fator <= 0f) return
         zoom = (zoom * fator).coerceIn(1.5f, 12f)
+        if (projecaoOrtografica) atualizarMatrizProjecao()
+    }
+
+    fun configurarExibicao(grade: Boolean, eixos: Boolean, wireframe: Boolean) {
+        mostrarGrade = grade
+        mostrarEixos = eixos
+        mostrarWireframe = wireframe
+    }
+
+    fun definirProjecaoOrtografica(ativar: Boolean) {
+        projecaoOrtografica = ativar
+        atualizarMatrizProjecao()
+    }
+
+    private fun atualizarMatrizProjecao() {
+        val w = larguraViewport.coerceAtLeast(1)
+        val h = alturaViewport.coerceAtLeast(1)
+        val aspecto = w.toFloat() / h.toFloat()
+        if (projecaoOrtografica) {
+            val meiaAltura = (zoom * 0.78f).coerceIn(0.8f, 12f)
+            Matrix.orthoM(matrizProjecao, 0, -meiaAltura * aspecto, meiaAltura * aspecto, -meiaAltura, meiaAltura, 0.1f, 200f)
+        } else {
+            Matrix.perspectiveM(matrizProjecao, 0, 42f, aspecto, 0.1f, 200f)
+        }
+    }
+
+    private fun desenharLinhasViewport(
+        linhas: FloatArray,
+        cor: FloatArray,
+        atributoPosicao: Int,
+        atributoNormal: Int,
+        uniformeMvp: Int
+    ) {
+        if (linhas.isEmpty()) return
+        val buffer = ByteBuffer.allocateDirect(linhas.size * 4)
+            .order(ByteOrder.nativeOrder()).asFloatBuffer()
+            .apply { put(linhas); position(0) }
+        GLES20.glUniformMatrix4fv(uniformeMvp, 1, false, matrizMvp, 0)
+        val corUniforme = GLES20.glGetUniformLocation(programa, "uColor")
+        GLES20.glUniform4f(corUniforme, cor[0], cor[1], cor[2], cor[3])
+        GLES20.glEnableVertexAttribArray(atributoPosicao)
+        GLES20.glEnableVertexAttribArray(atributoNormal)
+        buffer.position(0)
+        GLES20.glVertexAttribPointer(atributoPosicao, 3, GLES20.GL_FLOAT, false, 24, buffer)
+        buffer.position(3)
+        GLES20.glVertexAttribPointer(atributoNormal, 3, GLES20.GL_FLOAT, false, 24, buffer)
+        GLES20.glLineWidth(1f)
+        GLES20.glDrawArrays(GLES20.GL_LINES, 0, linhas.size / 6)
+        GLES20.glDisableVertexAttribArray(atributoPosicao)
+        GLES20.glDisableVertexAttribArray(atributoNormal)
+    }
+
+    private fun desenharGradeEixos(
+        atributoPosicao: Int,
+        atributoNormal: Int,
+        uniformeMvp: Int
+    ) {
+        Matrix.setIdentityM(matrizModelo, 0)
+        Matrix.multiplyMM(matrizMvp, 0, matrizCameraRotacionada, 0, matrizModelo, 0)
+        Matrix.multiplyMM(matrizMvp, 0, matrizProjecao, 0, matrizMvp, 0)
+
+        if (mostrarGrade) {
+            desenharLinhasViewport(geometriaGradeViewport, floatArrayOf(0.25f, 0.39f, 0.34f, 0.48f), atributoPosicao, atributoNormal, uniformeMvp)
+        }
+        if (mostrarEixos) {
+            desenharLinhasViewport(geometriaEixoX, floatArrayOf(1f, 0.25f, 0.22f, 1f), atributoPosicao, atributoNormal, uniformeMvp)
+            desenharLinhasViewport(geometriaEixoY, floatArrayOf(0.25f, 0.9f, 0.4f, 1f), atributoPosicao, atributoNormal, uniformeMvp)
+            desenharLinhasViewport(geometriaEixoZ, floatArrayOf(0.25f, 0.55f, 1f, 1f), atributoPosicao, atributoNormal, uniformeMvp)
+        }
+    }
+
+    fun definirVisaoCamera(orientacao: String) {
+        val angulos = when (orientacao.trim().lowercase(Locale.ROOT)) {
+            "frente" -> 0f to 0f
+            "trás", "tras" -> 0f to 180f
+            "direita" -> 0f to 90f
+            "esquerda" -> 0f to -90f
+            "topo" -> -89f to 0f
+            "base" -> 89f to 0f
+            "isométrica", "isometrica", "perspectiva" -> -20f to 25f
+            else -> return
+        }
+        rotacaoX = angulos.first
+        rotacaoY = angulos.second
+        panCameraX = 0f
+        panCameraY = 0f
+        zoom = 3.2f
+        if (projecaoOrtografica) atualizarMatrizProjecao()
+    }
+
+    fun deslocarCamera(deltaX: Float, deltaY: Float, alturaViewport: Int) {
+        val novoPan = PanCamera3D.calcular(
+            panCameraX, panCameraY, deltaX, deltaY, alturaViewport, zoom
+        )
+        panCameraX = novoPan.first
+        panCameraY = novoPan.second
+    }
+
+    private fun aplicarPanCamera(matrizCamera: FloatArray) {
+        Matrix.translateM(matrizCamera, 0, panCameraX, panCameraY, 0f)
     }
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
@@ -2709,19 +3117,10 @@ private class Renderizador3D : GLSurfaceView.Renderer {
     }
 
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
-        val w = width.coerceAtLeast(1)
-        val h = height.coerceAtLeast(1)
-
-        GLES20.glViewport(0, 0, w, h)
-
-        Matrix.perspectiveM(
-            matrizProjecao,
-            0,
-            42f,
-            w.toFloat() / h.toFloat(),
-            0.1f,
-            200f
-        )
+        larguraViewport = width.coerceAtLeast(1)
+        alturaViewport = height.coerceAtLeast(1)
+        GLES20.glViewport(0, 0, larguraViewport, alturaViewport)
+        atualizarMatrizProjecao()
     }
 
     override fun onDrawFrame(gl: GL10?) {
@@ -2731,10 +3130,10 @@ private class Renderizador3D : GLSurfaceView.Renderer {
 
         if (programa == 0) return
 
-        val pecas = projeto.pecas
-        if (pecas.isEmpty()) return
+        val pecasVisiveis = projeto.pecas.filter { it.visivel }
+        if (pecasVisiveis.isEmpty()) return
 
-        val extensao = pecas.maxOf {
+        val extensao = pecasVisiveis.maxOf {
             maxOf(
                 it.largura + kotlin.math.abs(it.x) * 2f,
                 it.profundidade + kotlin.math.abs(it.z) * 2f,
@@ -2749,6 +3148,7 @@ private class Renderizador3D : GLSurfaceView.Renderer {
             0f, 0f, 0f,
             0f, 1f, 0f
         )
+        aplicarPanCamera(matrizCamera)
 
         Matrix.setIdentityM(matrizRotacaoGlobal, 0)
 
@@ -2771,7 +3171,9 @@ private class Renderizador3D : GLSurfaceView.Renderer {
         val localMvp = GLES20.glGetUniformLocation(programa, "uMVP")
         val localCor = GLES20.glGetUniformLocation(programa, "uColor")
 
-        pecas.filter { it.visivel }.forEachIndexed { indice, peca ->
+        desenharGradeEixos(posicao, normal, localMvp)
+
+        pecasVisiveis.forEachIndexed { indice, peca ->
             val vertices = when {
                 peca.malhaPersonalizada != null ->
                     geometriasPersonalizadas.getOrPut(
@@ -2858,6 +3260,104 @@ private class Renderizador3D : GLSurfaceView.Renderer {
                 0,
                 vertices.size / 6
             )
+
+            if (mostrarWireframe) {
+                val linhas = FloatArray((vertices.size / 18) * 36)
+                var cursor = 0
+                var indiceVertice = 0
+                while (indiceVertice + 17 < vertices.size) {
+                    val offsets = intArrayOf(0, 6, 6, 12, 12, 0)
+                    offsets.forEach { deslocamento ->
+                        for (componente in 0 until 3) linhas[cursor++] = vertices[indiceVertice + deslocamento + componente]
+                        for (componente in 3 until 6) linhas[cursor++] = vertices[indiceVertice + deslocamento + componente]
+                    }
+                    indiceVertice += 18
+                }
+                val bufferLinhas = ByteBuffer.allocateDirect(cursor * 4)
+                    .order(ByteOrder.nativeOrder()).asFloatBuffer()
+                    .apply { put(linhas, 0, cursor); position(0) }
+                GLES20.glUniform4f(localCor, 0.025f, 0.055f, 0.045f, 1f)
+                GLES20.glLineWidth(1.2f)
+                GLES20.glEnableVertexAttribArray(posicao)
+                GLES20.glEnableVertexAttribArray(normal)
+                bufferLinhas.position(0)
+                GLES20.glVertexAttribPointer(posicao, 3, GLES20.GL_FLOAT, false, 24, bufferLinhas)
+                bufferLinhas.position(3)
+                GLES20.glVertexAttribPointer(normal, 3, GLES20.GL_FLOAT, false, 24, bufferLinhas)
+                GLES20.glDrawArrays(GLES20.GL_LINES, 0, cursor / 6)
+                GLES20.glDisableVertexAttribArray(posicao)
+                GLES20.glDisableVertexAttribArray(normal)
+                GLES20.glLineWidth(1f)
+            }
+
+            if (peca.id == idPecaFaceSelecionada && indiceFaceSelecionada >= 0) {
+                // A ordem de triângulos da malha-base do cubo é diferente
+                // da ordem usada pelo buffer OpenGL do cubo primitivo.
+                val trianguloRender = if (peca.malhaPersonalizada == null && peca.tipo != "Cilindro") {
+                    intArrayOf(2, 3, 0, 1, 6, 7, 4, 5, 8, 9, 10, 11)
+                        .getOrNull(indiceFaceSelecionada) ?: -1
+                } else indiceFaceSelecionada
+                val inicioFace = trianguloRender * 18
+                if (trianguloRender >= 0 && inicioFace + 18 <= vertices.size) {
+                    val dadosFace = vertices.copyOfRange(inicioFace, inicioFace + 18)
+                    val bufferFace = ByteBuffer.allocateDirect(dadosFace.size * 4)
+                        .order(ByteOrder.nativeOrder()).asFloatBuffer()
+                        .apply { put(dadosFace); position(0) }
+                    GLES20.glUniform4f(localCor, 1f, 0.78f, 0.12f, 1f)
+                    GLES20.glEnable(GLES20.GL_POLYGON_OFFSET_FILL)
+                    GLES20.glPolygonOffset(-1f, -1f)
+                    bufferFace.position(0)
+                    GLES20.glVertexAttribPointer(posicao, 3, GLES20.GL_FLOAT, false, 24, bufferFace)
+                    bufferFace.position(3)
+                    GLES20.glVertexAttribPointer(normal, 3, GLES20.GL_FLOAT, false, 24, bufferFace)
+                    GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, 3)
+                    GLES20.glDisable(GLES20.GL_POLYGON_OFFSET_FILL)
+                }
+            }
+
+            if (peca.id == idPecaElementoSelecionado) {
+                val selecionado = elementoSelecionado
+                val malhaSelecao = malhaElementoSelecionado ?: malhaParaSelecao(peca)
+                when (selecionado?.modo) {
+                    ModoSelecaoMalha.VERTICE -> {
+                        val indice = selecionado.indiceVertice
+                        val vertice = indice?.let { malhaSelecao.vertices.getOrNull(it) }
+                        if (vertice != null) {
+                            val marcador = floatArrayOf(vertice.x, vertice.y, vertice.z, 0f, 0f, 1f)
+                            val bufferMarcador = ByteBuffer.allocateDirect(marcador.size * 4)
+                                .order(ByteOrder.nativeOrder()).asFloatBuffer()
+                                .apply { put(marcador); position(0) }
+                            GLES20.glUniform4f(localCor, 1f, 0.35f, 0.12f, 1f)
+                            GLES20.glVertexAttribPointer(posicao, 3, GLES20.GL_FLOAT, false, 24, bufferMarcador)
+                            bufferMarcador.position(3)
+                            GLES20.glVertexAttribPointer(normal, 3, GLES20.GL_FLOAT, false, 24, bufferMarcador)
+                            GLES20.glDrawArrays(GLES20.GL_POINTS, 0, 1)
+                        }
+                    }
+                    ModoSelecaoMalha.ARESTA -> {
+                        val aresta = selecionado.aresta
+                        val a = aresta?.first?.let { malhaSelecao.vertices.getOrNull(it) }
+                        val b = aresta?.second?.let { malhaSelecao.vertices.getOrNull(it) }
+                        if (a != null && b != null) {
+                            val linha = floatArrayOf(
+                                a.x, a.y, a.z, 0f, 0f, 1f,
+                                b.x, b.y, b.z, 0f, 0f, 1f
+                            )
+                            val bufferLinha = ByteBuffer.allocateDirect(linha.size * 4)
+                                .order(ByteOrder.nativeOrder()).asFloatBuffer()
+                                .apply { put(linha); position(0) }
+                            GLES20.glUniform4f(localCor, 1f, 0.72f, 0.08f, 1f)
+                            GLES20.glLineWidth(4f)
+                            GLES20.glVertexAttribPointer(posicao, 3, GLES20.GL_FLOAT, false, 24, bufferLinha)
+                            bufferLinha.position(3)
+                            GLES20.glVertexAttribPointer(normal, 3, GLES20.GL_FLOAT, false, 24, bufferLinha)
+                            GLES20.glDrawArrays(GLES20.GL_LINES, 0, 2)
+                            GLES20.glLineWidth(1f)
+                        }
+                    }
+                    else -> Unit
+                }
+            }
 
             GLES20.glDisableVertexAttribArray(posicao)
             GLES20.glDisableVertexAttribArray(normal)
@@ -3121,21 +3621,23 @@ private class Renderizador3D : GLSurfaceView.Renderer {
             val x2 = .5f * cos(a2)
             val z2 = .5f * sin(a2)
 
+            // Faces laterais em sentido anti-horário visto pelo exterior.
             v(x1, -.5f, z1, cos(a1), 0f, sin(a1))
-            v(x2, -.5f, z2, cos(a2), 0f, sin(a2))
-            v(x2, .5f, z2, cos(a2), 0f, sin(a2))
-
-            v(x1, -.5f, z1, cos(a1), 0f, sin(a1))
-            v(x2, .5f, z2, cos(a2), 0f, sin(a2))
             v(x1, .5f, z1, cos(a1), 0f, sin(a1))
+            v(x2, .5f, z2, cos(a2), 0f, sin(a2))
 
+            v(x1, -.5f, z1, cos(a1), 0f, sin(a1))
+            v(x2, .5f, z2, cos(a2), 0f, sin(a2))
+            v(x2, -.5f, z2, cos(a2), 0f, sin(a2))
+
+            // Tampas com normais externas +Y e -Y.
             v(0f, .5f, 0f, 0f, 1f, 0f)
-            v(x1, .5f, z1, 0f, 1f, 0f)
             v(x2, .5f, z2, 0f, 1f, 0f)
+            v(x1, .5f, z1, 0f, 1f, 0f)
 
             v(0f, -.5f, 0f, 0f, -1f, 0f)
-            v(x2, -.5f, z2, 0f, -1f, 0f)
             v(x1, -.5f, z1, 0f, -1f, 0f)
+            v(x2, -.5f, z2, 0f, -1f, 0f)
         }
 
         return r.toFloatArray()
@@ -3190,6 +3692,7 @@ private class Renderizador3D : GLSurfaceView.Renderer {
 
             void main() {
                 gl_Position = uMVP * vec4(aPosition, 1.0);
+                gl_PointSize = 18.0;
                 vec3 lightDirection = normalize(vec3(0.4, 0.8, 0.7));
                 vLight = 0.35 + 0.65 *
                     max(dot(normalize(aNormal), lightDirection), 0.0);

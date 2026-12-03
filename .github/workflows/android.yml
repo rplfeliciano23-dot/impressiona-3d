@@ -1,4 +1,5 @@
 name: Compilar Impressiona 3D
+# Build acionado para validar a interface, as ferramentas de malha e os testes.
 
 on:
   workflow_dispatch:
@@ -6,10 +7,12 @@ on:
     branches:
       - main
       - feature/editor-integrado
+      - feature/ferramentas-modelagem-avancadas
   pull_request:
     branches:
       - main
       - feature/camadas-escultura
+      - feature/editor-integrado
 
 concurrency:
   group: impressiona3d-${{ github.ref }}

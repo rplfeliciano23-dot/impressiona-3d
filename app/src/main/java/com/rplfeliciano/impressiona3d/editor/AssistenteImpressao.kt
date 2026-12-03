@@ -68,9 +68,54 @@ data class ResultadoAnaliseImpressao(
     val cabeNaMesa: Boolean
 )
 
-private data class DimensoesPeca(val largura: Float, val profundidade: Float, val altura: Float)
+private data class LimitesPecaMundo(
+    val minimoX: Float,
+    val maximoX: Float,
+    val minimoY: Float,
+    val maximoY: Float,
+    val minimoZ: Float,
+    val maximoZ: Float
+)
 
-private fun dimensoesRotacionadas(peca: Peca3D): DimensoesPeca {
+/**
+ * Calcula os limites físicos reais da geometria. Malhas personalizadas usam
+ * coordenadas normalizadas: cada unidade local corresponde à metade da
+ * dimensão física da peça. Todos os vértices são transformados com a mesma
+ * ordem de rotação usada pelo editor (X, Y, Z).
+ */
+private fun calcularLimitesPecaMundo(peca: Peca3D): LimitesPecaMundo {
+    val verticesLocais: List<Triple<Float, Float, Float>> =
+        peca.malhaPersonalizada?.let { malha ->
+            require(malha.vertices.isNotEmpty() && malha.vertices.size % 3 == 0) {
+                "A malha personalizada de ${peca.nome} não possui coordenadas XYZ válidas."
+            }
+            require(malha.indices.isNotEmpty() && malha.indices.size % 3 == 0 &&
+                malha.indices.all { it in 0 until malha.vertices.size / 3 }
+            ) {
+                "A malha personalizada de ${peca.nome} não possui triângulos válidos."
+            }
+            require(malha.vertices.all { it.isFinite() }) {
+                "A malha personalizada de ${peca.nome} contém coordenadas não finitas."
+            }
+            malha.vertices.chunked(3).map { v ->
+                Triple(
+                    v[0] * 0.5f * peca.largura,
+                    v[1] * 0.5f * peca.altura,
+                    v[2] * 0.5f * peca.profundidade
+                )
+            }
+        } ?: run {
+            val x = peca.largura / 2f
+            val y = peca.altura / 2f
+            val z = peca.profundidade / 2f
+            listOf(
+                Triple(-x, -y, -z), Triple(x, -y, -z),
+                Triple(-x, y, -z), Triple(x, y, -z),
+                Triple(-x, -y, z), Triple(x, -y, z),
+                Triple(-x, y, z), Triple(x, y, z)
+            )
+        }
+
     val rx = Math.toRadians(peca.rotacaoX.toDouble())
     val ry = Math.toRadians(peca.rotacaoY.toDouble())
     val rz = Math.toRadians(peca.rotacaoZ.toDouble())
@@ -80,6 +125,7 @@ private fun dimensoesRotacionadas(peca: Peca3D): DimensoesPeca {
     val cy = cos(ry).toFloat()
     val sz = sin(rz).toFloat()
     val cz = cos(rz).toFloat()
+
     val m00 = cz * cy
     val m01 = cz * sy * sx - sz * cx
     val m02 = cz * sy * cx + sz * sx
@@ -89,14 +135,27 @@ private fun dimensoesRotacionadas(peca: Peca3D): DimensoesPeca {
     val m20 = -sy
     val m21 = cy * sx
     val m22 = cy * cx
-    val w = peca.largura
-    val h = peca.altura
-    val d = peca.profundidade
-    return DimensoesPeca(
-        largura = abs(m00) * w + abs(m01) * h + abs(m02) * d,
-        profundidade = abs(m20) * w + abs(m21) * h + abs(m22) * d,
-        altura = abs(m10) * w + abs(m11) * h + abs(m12) * d
-    )
+
+    var minX = Float.POSITIVE_INFINITY
+    var maxX = Float.NEGATIVE_INFINITY
+    var minY = Float.POSITIVE_INFINITY
+    var maxY = Float.NEGATIVE_INFINITY
+    var minZ = Float.POSITIVE_INFINITY
+    var maxZ = Float.NEGATIVE_INFINITY
+
+    verticesLocais.forEach { (x, y, z) ->
+        val mundoX = peca.x + m00 * x + m01 * y + m02 * z
+        val mundoY = peca.y + m10 * x + m11 * y + m12 * z
+        val mundoZ = peca.z + m20 * x + m21 * y + m22 * z
+        require(mundoX.isFinite() && mundoY.isFinite() && mundoZ.isFinite()) {
+            "A geometria transformada de ${peca.nome} excede a faixa numérica suportada."
+        }
+        minX = minOf(minX, mundoX); maxX = maxOf(maxX, mundoX)
+        minY = minOf(minY, mundoY); maxY = maxOf(maxY, mundoY)
+        minZ = minOf(minZ, mundoZ); maxZ = maxOf(maxZ, mundoZ)
+    }
+
+    return LimitesPecaMundo(minX, maxX, minY, maxY, minZ, maxZ)
 }
 
 fun analisarProjetoParaImpressao(
@@ -108,20 +167,53 @@ fun analisarProjetoParaImpressao(
     preenchimento: Int,
     uso: String
 ): ResultadoAnaliseImpressao {
-    if (projeto.pecas.isEmpty()) {
-        return ResultadoAnaliseImpressao(0f, 0f, 0f, listOf("O projeto não possui peças."), emptyList(), false)
-    }
-    val caixas = projeto.pecas.map { peca ->
-        val d = dimensoesRotacionadas(peca)
-        listOf(
-            floatArrayOf(peca.x - d.largura / 2f, peca.x + d.largura / 2f),
-            floatArrayOf(peca.y - d.altura / 2f, peca.y + d.altura / 2f),
-            floatArrayOf(peca.z - d.profundidade / 2f, peca.z + d.profundidade / 2f)
+    val pecasVisiveis = projeto.pecas.filter { it.visivel }
+    if (pecasVisiveis.isEmpty()) {
+        return ResultadoAnaliseImpressao(
+            0f, 0f, 0f,
+            listOf(if (projeto.pecas.isEmpty()) "O projeto não possui peças." else "Não há peças visíveis para analisar."),
+            emptyList(),
+            false
         )
     }
-    val largura = (caixas.maxOf { it[0][1] } - caixas.minOf { it[0][0] }).coerceAtLeast(0f)
-    val altura = (caixas.maxOf { it[1][1] } - caixas.minOf { it[1][0] }).coerceAtLeast(0f)
-    val profundidade = (caixas.maxOf { it[2][1] } - caixas.minOf { it[2][0] }).coerceAtLeast(0f)
+    val dimensoesPerfil = listOf(perfil.larguraMesaMm, perfil.profundidadeMesaMm, perfil.alturaMaximaMm)
+    if (dimensoesPerfil.any { !it.isFinite() || it <= 0f }) {
+        return ResultadoAnaliseImpressao(0f, 0f, 0f, listOf("As dimensões do perfil da impressora precisam ser positivas e válidas."), emptyList(), false)
+    }
+    val pecasInvalidas = pecasVisiveis.filter { peca ->
+        listOf(peca.largura, peca.altura, peca.profundidade).any { !it.isFinite() || it <= 0f } ||
+            listOf(peca.x, peca.y, peca.z, peca.rotacaoX, peca.rotacaoY, peca.rotacaoZ).any { !it.isFinite() } ||
+            peca.malhaPersonalizada?.diagnosticar()?.isNotEmpty() == true
+    }
+    if (pecasInvalidas.isNotEmpty()) {
+        val detalhes = pecasInvalidas.flatMap { peca ->
+            val problemasMalha = peca.malhaPersonalizada?.diagnosticar().orEmpty()
+            if (problemasMalha.isNotEmpty()) {
+                problemasMalha.map { "${peca.nome}: $it" }
+            } else {
+                listOf("${peca.nome}: dimensões, posição ou rotação inválidas.")
+            }
+        }
+        return ResultadoAnaliseImpressao(
+            0f, 0f, 0f,
+            listOf("Há dados que impedem a análise de impressão.") + detalhes,
+            emptyList(),
+            false
+        )
+    }
+    val caixas = try {
+        pecasVisiveis.map(::calcularLimitesPecaMundo)
+    } catch (falha: IllegalArgumentException) {
+        return ResultadoAnaliseImpressao(
+            0f, 0f, 0f,
+            listOf(falha.message ?: "Não foi possível calcular as dimensões reais da geometria."),
+            emptyList(),
+            false
+        )
+    }
+    val largura = (caixas.maxOf { it.maximoX } - caixas.minOf { it.minimoX }).coerceAtLeast(0f)
+    val altura = (caixas.maxOf { it.maximoY } - caixas.minOf { it.minimoY }).coerceAtLeast(0f)
+    val profundidade = (caixas.maxOf { it.maximoZ } - caixas.minOf { it.minimoZ }).coerceAtLeast(0f)
 
     val avisos = mutableListOf<String>()
     val cabe = largura <= perfil.larguraMesaMm && profundidade <= perfil.profundidadeMesaMm && altura <= perfil.alturaMaximaMm
@@ -130,7 +222,7 @@ fun analisarProjetoParaImpressao(
     } else {
         avisos.add("O volume delimitador nominal cabe nas dimensões informadas. Isso não garante que a malha esteja pronta para fatiar.")
     }
-    val pecasComMalha = projeto.pecas.filter { it.malhaPersonalizada != null }
+    val pecasComMalha = pecasVisiveis.filter { it.malhaPersonalizada != null }
     if (pecasComMalha.isNotEmpty()) {
         avisos.add("DIAGNÓSTICO DE MALHA:")
         pecasComMalha.forEach { peca ->
@@ -140,11 +232,38 @@ fun analisarProjetoParaImpressao(
         }
         avisos.add("Mesmo uma malha aprovada nesta verificação básica deve ser conferida no fatiador antes da impressão.")
     }
-    if (projeto.pecas.size > 1) {
+    if (pecasVisiveis.size > 1) {
         avisos.add("A análise considera a caixa delimitadora da montagem. Verifique folgas, contato entre peças e se deseja imprimir separado ou montado.")
     }
-    if (bicoMm <= 0f || camadaMm < bicoMm * 0.25f || camadaMm > bicoMm * 0.8f) {
-        avisos.add("A altura de camada escolhida está fora da faixa prática aproximada de 25% a 80% do diâmetro do bico.")
+    if (pecasVisiveis.size > 1) {
+        val sobreposicoes = mutableListOf<Pair<Int, Int>>()
+        for (i in caixas.indices) {
+            for (j in i + 1 until caixas.size) {
+                val a = caixas[i]
+                val b = caixas[j]
+                val sobrepoeX = minOf(a.maximoX, b.maximoX) - maxOf(a.minimoX, b.minimoX)
+                val sobrepoeY = minOf(a.maximoY, b.maximoY) - maxOf(a.minimoY, b.minimoY)
+                val sobrepoeZ = minOf(a.maximoZ, b.maximoZ) - maxOf(a.minimoZ, b.minimoZ)
+                if (sobrepoeX > 0.01f && sobrepoeY > 0.01f && sobrepoeZ > 0.01f) {
+                    sobreposicoes += (i + 1) to (j + 1)
+                }
+            }
+        }
+        if (sobreposicoes.isNotEmpty()) {
+            avisos.add("SOBREPOSIÇÃO DE CAIXAS: " + sobreposicoes.joinToString { "peças ${it.first} e ${it.second}" } +
+                ". Isso é uma triagem por caixas delimitadoras, não uma prova de colisão entre as superfícies.")
+        }
+    }
+    if (!bicoMm.isFinite() || bicoMm <= 0f) {
+        avisos.add("O diâmetro do bico precisa ser positivo e válido.")
+    }
+    if (!camadaMm.isFinite() || camadaMm <= 0f ||
+        (bicoMm.isFinite() && bicoMm > 0f && (camadaMm < bicoMm * 0.25f || camadaMm > bicoMm * 0.8f))
+    ) {
+        avisos.add("A altura de camada precisa ser positiva e, como referência inicial, ficar entre 25% e 80% do diâmetro do bico.")
+    }
+    if (preenchimento !in 0..100) {
+        avisos.add("O preenchimento precisa estar entre 0% e 100%.")
     }
 
     val paredes = if (uso == "Funcional") 4 else 3
@@ -189,9 +308,14 @@ fun AssistenteImpressaoDialog(projeto: Projeto3D, onFechar: () -> Unit) {
     var mesaY by remember(contexto) { mutableStateOf(preferencias.getString("mesa_y", "220") ?: "220") }
     var mesaZ by remember(contexto) { mutableStateOf(preferencias.getString("mesa_z", "250") ?: "250") }
     var material by remember(contexto) { mutableStateOf(preferencias.getString("material", "PLA") ?: "PLA") }
-    var bico by remember(contexto) { mutableFloatStateOf(preferencias.getFloat("bico", 0.4f)) }
-    var camada by remember(contexto) { mutableFloatStateOf(preferencias.getFloat("camada", 0.2f)) }
-    var preenchimento by remember(contexto) { mutableFloatStateOf(preferencias.getFloat("preenchimento", 20f)) }
+    var bico by remember(contexto) { mutableFloatStateOf(preferencias.getFloat("bico", 0.4f).takeIf { it.isFinite() }?.coerceIn(0.2f, 0.8f) ?: 0.4f) }
+    var camada by remember(contexto) {
+        val salva = preferencias.getFloat("camada", 0.2f)
+        mutableFloatStateOf(
+            salva.takeIf { it.isFinite() }?.coerceIn(bico * 0.25f, bico * 0.8f) ?: bico * 0.5f
+        )
+    }
+    var preenchimento by remember(contexto) { mutableFloatStateOf(preferencias.getFloat("preenchimento", 20f).takeIf { it.isFinite() }?.coerceIn(0f, 100f) ?: 20f) }
     var uso by remember(contexto) { mutableStateOf(preferencias.getString("uso", "Geral") ?: "Geral") }
 
     SideEffect {

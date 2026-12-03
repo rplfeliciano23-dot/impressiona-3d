@@ -1,5 +1,9 @@
 package com.rplfeliciano.impressiona3d.importacao
 
+import com.rplfeliciano.impressiona3d.exportar3mf
+import com.rplfeliciano.impressiona3d.models.Peca3D
+import com.rplfeliciano.impressiona3d.models.Projeto3D
+
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
@@ -112,6 +116,21 @@ class ImportadorModelos3DTest {
         val projeto = importarModelo3D(ByteArrayInputStream(bytes), "modelo.3mf")
         assertEquals(10f, projeto.pecas.single().largura, 0.001f)
         assertTrue(projeto.pecas.single().malhaPersonalizada!!.validar())
+    }
+
+    @Test
+    fun exportaEImporta3mfPreservandoDimensoesDaMontagem() {
+        val original = Projeto3D(
+            nome = "Cubo de teste",
+            pecas = listOf(Peca3D(nome = "Cubo", tipo = "Cubo", largura = 12f, profundidade = 8f, altura = 6f))
+        )
+        val arquivo = exportar3mf(original)
+        val reimportado = importarModelo3D(ByteArrayInputStream(arquivo), "roundtrip.3mf")
+        val peca = reimportado.pecas.single()
+        assertEquals(12f, peca.largura, 0.001f)
+        assertEquals(8f, peca.profundidade, 0.001f)
+        assertEquals(6f, peca.altura, 0.001f)
+        assertTrue(peca.malhaPersonalizada?.validar() == true)
     }
 
     @Test
