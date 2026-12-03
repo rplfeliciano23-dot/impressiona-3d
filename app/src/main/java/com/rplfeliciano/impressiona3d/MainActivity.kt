@@ -53,6 +53,7 @@ import com.rplfeliciano.impressiona3d.editor.MalhaPecaEditor
 import com.rplfeliciano.impressiona3d.editor.SeletorMalha3D
 import com.rplfeliciano.impressiona3d.editor.ModoSelecaoMalha
 import com.rplfeliciano.impressiona3d.editor.RaioSelecao3D
+import com.rplfeliciano.impressiona3d.editor.ResultadoSelecaoMalha
 import com.rplfeliciano.impressiona3d.models.FabricaMalhas3D
 import com.rplfeliciano.impressiona3d.models.Vertice3D
 import com.rplfeliciano.impressiona3d.editor.decodificarFotoParaRelevo
@@ -2327,12 +2328,17 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
     private var onManipular: ((String, Float) -> Unit)? = null
     private var onManipulacaoIniciada: (() -> Unit)? = null
     private var onManipulacaoFinalizada: (() -> Unit)? = null
-    private var onFaceSelecionada: ((String, Int) -> Unit)? = null
+    private var onElementoSelecionado: ((String, ResultadoSelecaoMalha) -> Unit)? = null
+    private var modoSelecaoMalha = ModoSelecaoMalha.FACE
     private var toqueInicialX = 0f
     private var toqueInicialY = 0f
 
-    fun configurarSelecaoDeFace(aoSelecionar: (String, Int) -> Unit) {
-        onFaceSelecionada = aoSelecionar
+    fun configurarSelecaoDeMalha(
+        modo: ModoSelecaoMalha,
+        aoSelecionar: (String, ResultadoSelecaoMalha) -> Unit
+    ) {
+        modoSelecaoMalha = modo
+        onElementoSelecionado = aoSelecionar
     }
 
     fun configurarManipulacao(
@@ -2451,12 +2457,12 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
                     kotlin.math.hypot((event.x - toqueInicialX).toDouble(), (event.y - toqueInicialY).toDouble()) < 12.0
                 ) {
                     queueEvent {
-                        val resultado = renderizador.selecionarFaceNaTela(
-                            event.x, event.y, width, height
+                        val resultado = renderizador.selecionarElementoNaTela(
+                            event.x, event.y, width, height, modoSelecaoMalha
                         )
                         post {
-                            resultado?.let { (id, indice) ->
-                                onFaceSelecionada?.invoke(id, indice)
+                            resultado?.let { (id, elemento) ->
+                                onElementoSelecionado?.invoke(id, elemento)
                             }
                         }
                     }
@@ -2540,7 +2546,9 @@ private class Renderizador3D : GLSurfaceView.Renderer {
     private val geometriaCilindro by lazy { criarCilindro() }
     private val geometriasPersonalizadas = HashMap<String, FloatArray>()
 
-    fun selecionarFaceNaTela(x: Float, y: Float, largura: Int, altura: Int): Pair<String, Int>? {
+    fun selecionarElementoNaTela(
+        x: Float, y: Float, largura: Int, altura: Int, modo: ModoSelecaoMalha
+    ): Pair<String, ResultadoSelecaoMalha>? {
         if (largura <= 0 || altura <= 0) return null
         val pecasVisiveis = projeto.pecas.filter { it.visivel }
         if (pecasVisiveis.isEmpty()) return null
@@ -2584,14 +2592,14 @@ private class Renderizador3D : GLSurfaceView.Renderer {
             val tamanho = sqrt(dx * dx + dy * dy + dz * dz)
             if (tamanho < 1e-7f) return@forEach
             val raio = RaioSelecao3D(perto[0], perto[1], perto[2], dx / tamanho, dy / tamanho, dz / tamanho)
-            val resultado = SeletorMalha3D.selecionar(malha, raio, ModoSelecaoMalha.FACE) ?: return@forEach
+            val resultado = SeletorMalha3D.selecionar(malha, raio, modo) ?: return@forEach
             if (resultado.distancia < menorDistancia) {
                 menorDistancia = resultado.distancia
-                melhor = peca.id to (resultado.indiceFace ?: return@forEach)
+                melhor = peca.id to resultado
             }
         }
-        idPecaFaceSelecionada = melhor?.first
-        indiceFaceSelecionada = melhor?.second ?: -1
+        idPecaFaceSelecionada = melhor?.first?.takeIf { modo == ModoSelecaoMalha.FACE }
+        indiceFaceSelecionada = melhor?.second?.indiceFace ?: -1
         return melhor
     }
 
