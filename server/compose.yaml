@@ -1,0 +1,110 @@
+services:
+  api:
+    image: impressiona3d/server:colmap-4.2.1-cpu
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        COLMAP_VERSION: "4.2.1"
+        CUDA_ENABLED: "OFF"
+        BUILD_BASE: "ubuntu:24.04"
+        RUNTIME_BASE: "ubuntu:24.04"
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      IMPRESSIONA_DATA_DIR: /data
+      IMPRESSIONA_COLMAP_MODE: sparse
+      IMPRESSIONA_COLMAP_CUDA: "0"
+    ports:
+      - "127.0.0.1:${IMPRESSIONA_API_PORT:-8000}:8000"
+    volumes:
+      - impressiona-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=1g,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    init: true
+    restart: unless-stopped
+    cpus: 1.0
+    mem_limit: 1g
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  worker:
+    image: impressiona3d/server:colmap-4.2.1-cpu
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        COLMAP_VERSION: "4.2.1"
+        CUDA_ENABLED: "OFF"
+        BUILD_BASE: "ubuntu:24.04"
+        RUNTIME_BASE: "ubuntu:24.04"
+    command: ["python", "-m", "app.worker"]
+    environment:
+      IMPRESSIONA_DATA_DIR: /data
+      IMPRESSIONA_COLMAP_MODE: sparse
+      IMPRESSIONA_COLMAP_CUDA: "0"
+    volumes:
+      - impressiona-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=1g,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    init: true
+    restart: unless-stopped
+    cpus: ${IMPRESSIONA_WORKER_CPUS:-4.0}
+    mem_limit: ${IMPRESSIONA_WORKER_MEMORY:-8g}
+    pids_limit: 256
+
+  worker-cuda:
+    image: impressiona3d/server:colmap-4.2.1-cuda
+    profiles: ["cuda"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        COLMAP_VERSION: "4.2.1"
+        CUDA_ENABLED: "ON"
+        CUDA_ARCHITECTURES: "all-major"
+        BUILD_BASE: "nvidia/cuda:12.9.1-devel-ubuntu24.04"
+        RUNTIME_BASE: "nvidia/cuda:12.9.1-runtime-ubuntu24.04"
+    command: ["python", "-m", "app.worker"]
+    environment:
+      IMPRESSIONA_DATA_DIR: /data
+      IMPRESSIONA_COLMAP_MODE: dense
+      IMPRESSIONA_COLMAP_CUDA: "1"
+    volumes:
+      - impressiona-data:/data
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    read_only: true
+    tmpfs:
+      - /tmp:size=1g,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    init: true
+    restart: unless-stopped
+    cpus: ${IMPRESSIONA_CUDA_WORKER_CPUS:-8.0}
+    mem_limit: ${IMPRESSIONA_CUDA_WORKER_MEMORY:-16g}
+    pids_limit: 256
+
+volumes:
+  impressiona-data:
