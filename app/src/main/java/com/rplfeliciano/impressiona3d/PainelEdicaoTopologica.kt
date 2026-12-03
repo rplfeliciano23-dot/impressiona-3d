@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rplfeliciano.impressiona3d.editor.MalhaPecaEditor
 import com.rplfeliciano.impressiona3d.editor.OperacoesMalha3D
+import com.rplfeliciano.impressiona3d.editor.FerramentasConstrucaoMalha
 import com.rplfeliciano.impressiona3d.editor.ModoSelecaoMalha
 import com.rplfeliciano.impressiona3d.editor.ResultadoSelecaoMalha
 import com.rplfeliciano.impressiona3d.models.Peca3D
@@ -58,6 +59,7 @@ fun PainelEdicaoTopologica(
     var indiceFaceA by remember(peca.id) { mutableStateOf("1") }
     var indiceFaceB by remember(peca.id) { mutableStateOf("2") }
     var indiceFaceC by remember(peca.id) { mutableStateOf("3") }
+    var contornoVertices by remember(peca.id) { mutableStateOf("1, 2, 3, 4") }
     var erro by remember(peca.id) { mutableStateOf<String?>(null) }
     LaunchedEffect(faceSelecionadaViewport, malha.faces.size) {
         if (faceSelecionadaViewport in malha.faces.indices) indiceFace = faceSelecionadaViewport
@@ -171,6 +173,17 @@ fun PainelEdicaoTopologica(
                 },
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Limpar faces inválidas e duplicadas") }
+            OutlinedButton(
+                onClick = {
+                    runCatching {
+                        val atualizada = FerramentasConstrucaoMalha.preencherBuraco(malha)
+                        aoAplicar(MalhaPecaEditor.salvarNaPeca(peca, atualizada), "A borda aberta foi preenchida.")
+                        erro = null
+                    }.onFailure { erro = it.message ?: "Não foi possível preencher a abertura." }
+                },
+                enabled = malha.faces.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Preencher borda aberta") }
             erro?.let { Text(it, color = Color(0xFFFFB4AB), fontSize = 10.sp) }
             Text(
                 "A face selecionada pelo toque é sincronizada com este painel. A extrusão cria paredes laterais e uma nova face superior.",
@@ -241,6 +254,29 @@ fun PainelEdicaoTopologica(
                     OutlinedTextField(value = indiceFaceB, onValueChange = { indiceFaceB = it.filter(Char::isDigit) }, label = { Text("V2") }, modifier = Modifier.weight(1f), singleLine = true)
                     OutlinedTextField(value = indiceFaceC, onValueChange = { indiceFaceC = it.filter(Char::isDigit) }, label = { Text("V3") }, modifier = Modifier.weight(1f), singleLine = true)
                 }
+                OutlinedTextField(
+                    value = contornoVertices,
+                    onValueChange = { contornoVertices = it.filter { ch -> ch.isDigit() || ch == ',' || ch == ' ' } },
+                    label = { Text("Contorno ordenado: 1, 2, 3, 4...") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+                OutlinedButton(
+                    onClick = {
+                        val tokens = contornoVertices.split(',')
+                        val indices = tokens.mapNotNull { it.trim().toIntOrNull()?.minus(1) }
+                        if (tokens.size < 3 || indices.size != tokens.size) {
+                            erro = "Informe ao menos três índices válidos, separados por vírgulas."
+                        } else {
+                            runCatching {
+                                val atualizada = FerramentasConstrucaoMalha.criarFacePorVertices(malha, indices)
+                                aoAplicar(MalhaPecaEditor.salvarNaPeca(peca, atualizada), "Superfície criada a partir do contorno.")
+                                erro = null
+                            }.onFailure { erro = it.message ?: "Não foi possível criar a superfície." }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Criar superfície por contorno") }
                 Button(
                     onClick = {
                         val a = indiceFaceA.toIntOrNull()?.minus(1)
