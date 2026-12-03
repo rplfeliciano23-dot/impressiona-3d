@@ -81,7 +81,7 @@ object CorteCircular3D {
         } else {
             require(configuracao.profundidadeMm.isFinite() &&
                 configuracao.profundidadeMm > 0f &&
-                configuracao.profundidadeMm < dimensaoEixo - margem
+                configuracao.profundidadeMm <= dimensaoEixo - margem
             ) {
                 "A profundidade do furo cego deve ser positiva e menor que a espessura da peça. Ative Furo passante para atravessar."
             }
