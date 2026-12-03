@@ -24,6 +24,7 @@ import com.rplfeliciano.impressiona3d.editor.ResultadoSelecaoMalha
 import com.rplfeliciano.impressiona3d.models.Peca3D
 import com.rplfeliciano.impressiona3d.models.Projeto3D
 import com.rplfeliciano.impressiona3d.ui.PainelEsculturaDireta
+import com.rplfeliciano.impressiona3d.ui.DialogCorteCircular3D
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -80,6 +81,8 @@ fun EditorIntegrado(
     var selecaoMultiplaMalha by remember(selecionadaId) { mutableStateOf<FerramentasTopologicas3D.Selecao?>(null) }
     var buscaBiblioteca by remember { mutableStateOf("") }
     var mostrarMenuBooleana by remember { mutableStateOf(false) }
+    var mostrarCorteCircular by remember { mutableStateOf(false) }
+    var secaoFerramentas by remember { mutableStateOf("Objetos") }
     var idPecaBooleana by remember(pecas, selecionadaId) { mutableStateOf(pecas.firstOrNull { it.id != selecionadaId && it.visivel && !it.bloqueada }?.id) }
     var booleanaEmAndamento by remember { mutableStateOf(false) }
     var mostrarGradeViewport by remember { mutableStateOf(true) }
@@ -420,6 +423,21 @@ fun EditorIntegrado(
 
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            listOf("Objetos", "Transformar", "Malha", "Esculpir", "Cortes", "Importar").forEach { secao ->
+                FilterChip(
+                    selected = secaoFerramentas == secao,
+                    onClick = { secaoFerramentas = secao },
+                    label = { Text(secao) }
+                )
+            }
+        }
+
+        if (secaoFerramentas == "Transformar") {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(7.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -430,7 +448,7 @@ fun EditorIntegrado(
                     label = { Text(ferramenta) }
                 )
             }
-            Button(onClick = { selecionada?.let { onEditarEscultura(projetoAtual, it.id) } }, enabled = selecionada != null && selecionada.bloqueada.not()) {
+            Button(onClick = { secaoFerramentas = "Esculpir" }, enabled = selecionada != null && !selecionada.bloqueada) {
                 Text("Esculpir")
             }
             Button(onClick = { mostrarAdicionar = true }) { Text("＋ Adicionar") }
@@ -462,6 +480,7 @@ fun EditorIntegrado(
             }
         }
 
+        if (secaoFerramentas == "Objetos") {
         Card(
             colors = CardDefaults.cardColors(containerColor = EditorCartao),
             shape = RoundedCornerShape(16.dp)
@@ -471,6 +490,10 @@ fun EditorIntegrado(
                     Text("OBJETOS DO PROJETO", color = EditorDestaque, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                     Text("${pecas.size}/100", color = EditorSecundario, fontSize = 10.sp)
                 }
+                Button(
+                    onClick = { mostrarAdicionar = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("＋ Adicionar objeto") }
                 if (pecas.isEmpty()) {
                     Text("Adicione um objeto para começar a modelar.", color = EditorSecundario, fontSize = 12.sp)
                 }
@@ -539,7 +562,9 @@ fun EditorIntegrado(
             }
         }
 
-        if (selecionada != null) {
+        }
+
+        if (secaoFerramentas == "Transformar" && selecionada != null) {
             Card(
                 colors = CardDefaults.cardColors(containerColor = EditorCartao),
                 shape = RoundedCornerShape(16.dp)
@@ -622,7 +647,7 @@ fun EditorIntegrado(
             }
         }
 
-        if (selecionada != null && !selecionada.bloqueada) {
+        if (secaoFerramentas == "Malha" && selecionada != null && !selecionada.bloqueada) {
             var diagnosticoMalha by remember(selecionada.id) { mutableStateOf<List<String>>(emptyList()) }
             Card(
                 colors = CardDefaults.cardColors(containerColor = EditorCartao),
@@ -791,6 +816,9 @@ fun EditorIntegrado(
                     }
                 }
             }
+        }
+
+        if (secaoFerramentas == "Esculpir" && selecionada != null && !selecionada.bloqueada) {
             PainelEsculturaDireta(
                 peca = selecionada,
                 onSalvar = { atualizada ->
@@ -800,7 +828,7 @@ fun EditorIntegrado(
             )
         }
 
-        if (selecionada != null && !selecionada.bloqueada) {
+        if (secaoFerramentas == "Malha" && selecionada != null && !selecionada.bloqueada) {
             PainelEdicaoTopologica(
                 peca = selecionada,
                 faceSelecionadaViewport = faceSelecionadaViewport,
@@ -820,7 +848,25 @@ fun EditorIntegrado(
             )
         }
 
-        if (selecionada != null && pecas.count { it.id != selecionada.id && it.visivel && !it.bloqueada } > 0) {
+        if (secaoFerramentas == "Cortes" && selecionada != null && !selecionada.bloqueada) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = EditorCartao),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("CORTE CIRCULAR", color = EditorDestaque, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("Crie um furo cego com fundo fechado ou um furo passante usando um cilindro de corte real.", color = EditorSecundario, fontSize = 10.sp)
+                    Button(
+                        onClick = { mostrarCorteCircular = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = EditorDestaque)
+                    ) { Text("＋ Configurar corte circular", color = EditorFundo, fontWeight = FontWeight.Bold) }
+                }
+            }
+        }
+
+        if (secaoFerramentas == "Cortes" && selecionada != null && pecas.count { it.id != selecionada.id && it.visivel && !it.bloqueada } > 0) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = EditorCartao),
@@ -858,9 +904,11 @@ fun EditorIntegrado(
             }
         }
 
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { onImportarModelo(projetoAtual) }, modifier = Modifier.weight(1f)) { Text("Importar modelo") }
-            OutlinedButton(onClick = { onCriarPelaFoto(projetoAtual) }, modifier = Modifier.weight(1f)) { Text("Criar pela foto") }
+        if (secaoFerramentas == "Importar") {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { onImportarModelo(projetoAtual) }, modifier = Modifier.weight(1f)) { Text("Importar modelo") }
+                OutlinedButton(onClick = { onCriarPelaFoto(projetoAtual) }, modifier = Modifier.weight(1f)) { Text("Criar pela foto") }
+            }
         }
 
         mensagemImportacao?.let { Text(it, color = EditorDestaque, fontSize = 11.sp) }
@@ -944,6 +992,18 @@ fun EditorIntegrado(
             },
             confirmButton = {
                 TextButton(onClick = { mostrarAdicionar = false }) { Text("Fechar") }
+            }
+        )
+    }
+}
+
+    if (mostrarCorteCircular && selecionada != null) {
+        DialogCorteCircular3D(
+            peca = selecionada,
+            onFechar = { mostrarCorteCircular = false },
+            onAplicar = { atualizada ->
+                atualizarPeca(atualizada)
+                mensagem = "Corte circular aplicado. A malha da peça foi atualizada."
             }
         )
     }
