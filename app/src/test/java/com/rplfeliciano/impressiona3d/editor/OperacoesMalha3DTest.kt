@@ -287,4 +287,20 @@ class OperacoesMalha3DTest {
     }
 
 
+
+    @Test
+    fun fundirVerticeNoDestinoPreservaPosicaoDoAlvoECompactaIndices() {
+        val original = FabricaMalhas3D.criarCubo()
+        val destino = original.vertices[0]
+        val resultado = OperacoesMalha3D.fundirVerticeNoDestino(original, 1, 0)
+        assertEquals(original.vertices.size - 1, resultado.vertices.size)
+        assertEquals(destino, resultado.vertices[0])
+        assertTrue(resultado.faces.all { f ->
+            listOf(f.a, f.b, f.c).all { it in resultado.vertices.indices } &&
+                setOf(f.a, f.b, f.c).size == 3
+        })
+        assertEquals(8, original.vertices.size)
+    }
+
+
 }

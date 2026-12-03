@@ -65,6 +65,7 @@ fun PainelEdicaoTopologica(
     var fatorInset by remember(peca.id) { mutableStateOf("0.2") }
     var raioPincel by remember(peca.id) { mutableStateOf("5") }
     var intensidadePincel by remember(peca.id) { mutableStateOf("0.5") }
+    var indiceDestinoVertice by remember(peca.id) { mutableStateOf("2") }
     var erro by remember(peca.id) { mutableStateOf<String?>(null) }
     LaunchedEffect(faceSelecionadaViewport, malha.faces.size) {
         if (faceSelecionadaViewport in malha.faces.indices) indiceFace = faceSelecionadaViewport
@@ -398,6 +399,36 @@ fun PainelEdicaoTopologica(
                     enabled = elementoSelecionado?.indiceVertice?.let { it in malha.vertices.indices } == true,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Mover vértice selecionado") }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(
+                        value = indiceDestinoVertice,
+                        onValueChange = { indiceDestinoVertice = it.filter(Char::isDigit) },
+                        label = { Text("Destino (índice)") },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            val origem = elementoSelecionado?.indiceVertice
+                            val destino = indiceDestinoVertice.toIntOrNull()?.minus(1)
+                            if (origem == null || destino == null) {
+                                erro = "Selecione a origem e informe o índice do vértice de destino."
+                            } else {
+                                runCatching {
+                                    val atualizada = OperacoesMalha3D.fundirVerticeNoDestino(malha, origem, destino)
+                                    aoAplicar(
+                                        MalhaPecaEditor.salvarNaPeca(peca, atualizada),
+                                        "Vértice fundido no destino selecionado."
+                                    )
+                                    erro = null
+                                }.onFailure { erro = it.message ?: "Não foi possível fundir os vértices." }
+                            }
+                        },
+                        enabled = elementoSelecionado?.indiceVertice?.let { it in malha.vertices.indices } == true,
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Fundir no destino") }
+                }
 
                 Text("ESCULTURA LOCAL", color = TopologiaDestaque, fontSize = 10.sp)
                 Text(

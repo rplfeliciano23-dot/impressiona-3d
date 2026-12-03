@@ -344,6 +344,34 @@ object OperacoesMalha3D {
      * Solda vértices que estejam dentro da tolerância e remapeia as faces.
      * Faces degeneradas ou duplicadas resultantes são descartadas.
      */
+
+    /**
+     * Solda um vértice de origem no vértice de destino, preservando a posição
+     * do destino e compactando os índices da malha.
+     */
+    fun fundirVerticeNoDestino(malha: Malha3D, origem: Int, destino: Int): Malha3D {
+        require(origem in malha.vertices.indices && destino in malha.vertices.indices && origem != destino) {
+            "Selecione dois vértices diferentes e válidos."
+        }
+        val alvo = malha.vertices[destino]
+        require(listOf(alvo.x, alvo.y, alvo.z).all { it.isFinite() }) {
+            "O vértice de destino possui coordenadas inválidas."
+        }
+        val facesRemapeadas = malha.faces.map { face ->
+            val ids = listOf(face.a, face.b, face.c).map { if (it == origem) destino else it }
+            Face3D(ids[0], ids[1], ids[2])
+        }
+        val vertices = malha.vertices.toMutableList().also { it.removeAt(origem) }
+        fun ajustar(indice: Int): Int {
+            val unido = if (indice == origem) destino else indice
+            return if (unido > origem) unido - 1 else unido
+        }
+        val compactadas = facesRemapeadas.map { f ->
+            Face3D(ajustar(f.a), ajustar(f.b), ajustar(f.c))
+        }
+        return removerFacesDegeneradas(malha.copy(vertices = vertices, faces = compactadas))
+    }
+
     fun fundirVerticesProximos(malha: Malha3D, tolerancia: Float = 0.001f): Malha3D {
         require(tolerancia > 0f && tolerancia.isFinite()) { "A tolerância precisa ser positiva e válida." }
         val tolerancia2 = tolerancia * tolerancia
