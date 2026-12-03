@@ -2822,7 +2822,8 @@ private class Renderizador3D : GLSurfaceView.Renderer {
     fun anguloNoAnel(eixo: String, telaX: Float, telaY: Float, larguraTela: Int, alturaTela: Int): Float? {
         val peca = projeto.pecas.firstOrNull { it.id == idPecaSelecionada && it.visivel } ?: return null
         if (larguraTela <= 0 || alturaTela <= 0) return null
-        val extensao = projeto.pecas.maxOfOrNull {
+        val pecasVisiveis = projeto.pecas.filter { it.visivel }
+        val extensao = pecasVisiveis.maxOfOrNull {
             maxOf(it.largura + kotlin.math.abs(it.x) * 2f,
                 it.profundidade + kotlin.math.abs(it.z) * 2f,
                 it.altura + kotlin.math.abs(it.y) * 2f)
