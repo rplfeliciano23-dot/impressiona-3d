@@ -203,6 +203,26 @@ fun PainelEsculturaDireta(
                 }
             }
             Text("Toque na malha no modo Vértices ou Faces para selecionar. Depois use Proteger seleção.", color = EsculturaSecundario, fontSize = 10.sp)
+            val mascaraAtual = controlador.malha.masks ?: FloatArray(controlador.malha.vertexCount)
+            val verticesProtegidos = mascaraAtual.count { it >= 0.5f }
+            Text(
+                "Proteção ativa: ${verticesProtegidos}/${controlador.malha.vertexCount} vértices",
+                color = EsculturaDestaque,
+                fontSize = 11.sp
+            )
+            Text(
+                "Seleção atual: ${controlador.verticesSelecionados.size} vértices · ${controlador.facesSelecionadas.size} faces",
+                color = EsculturaSecundario,
+                fontSize = 10.sp
+            )
+            OutlinedButton(
+                onClick = {
+                    controlador.limparSelecao()
+                    visualizador?.atualizarMalha(controlador.obterCopiaMalha())
+                    revisao++
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Limpar seleção", color = EsculturaTexto, fontSize = 10.sp) }
             Text("FERRAMENTAS DE MÁSCARA", color = EsculturaDestaque, fontSize = 10.sp)
             Text(
                 "Selecione vértices ou faces no modo de seleção do editor e aplique proteção. As operações abaixo também funcionam na máscara pintada.",
