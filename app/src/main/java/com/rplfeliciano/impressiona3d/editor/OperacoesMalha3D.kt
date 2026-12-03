@@ -170,11 +170,14 @@ object OperacoesMalha3D {
         require(a in malha.vertices.indices && b in malha.vertices.indices && a != b) {
             "A aresta selecionada não é válida."
         }
-        val incidente = malha.faces.withIndex().filter { (_, f) ->
-            (f.a == a && f.b == b) || (f.b == a && f.c == b) || (f.c == a && f.a == b) ||
-                (f.a == b && f.b == a) || (f.b == b && f.c == a) || (f.c == b && f.a == a)
-        }
-        require(incidente.isNotEmpty()) { "Os vértices informados não formam uma aresta da malha." }
+        require(malha.faces.any { f ->
+            val ids = listOf(f.a, f.b, f.c)
+            ids.indices.any { i ->
+                val u = ids[i]
+                val v = ids[(i + 1) % 3]
+                (u == a && v == b) || (u == b && v == a)
+            }
+        }) { "Os vértices informados não formam uma aresta da malha." }
         val va = malha.vertices[a]
         val vb = malha.vertices[b]
         val meio = malha.vertices.size
@@ -184,27 +187,21 @@ object OperacoesMalha3D {
             (va.z + vb.z) * 0.5f
         )
         val novasFaces = mutableListOf<Face3D>()
-        malha.faces.forEach { f ->
-            val arestaAB = f.a == a && f.b == b
-            val arestaBC = f.b == a && f.c == b
-            val arestaCA = f.c == a && f.a == b
-            val arestaBA = f.a == b && f.b == a
-            val arestaCB = f.b == b && f.c == a
-            val arestaAC = f.c == b && f.a == a
-            when {
-                arestaAB || arestaBA -> {
-                    novasFaces += Face3D(f.a, meio, f.c)
-                    novasFaces += Face3D(meio, f.b, f.c)
-                }
-                arestaBC || arestaCB -> {
-                    novasFaces += Face3D(f.a, f.b, meio)
-                    novasFaces += Face3D(f.a, meio, f.c)
-                }
-                arestaCA || arestaAC -> {
-                    novasFaces += Face3D(f.a, f.b, meio)
-                    novasFaces += Face3D(meio, f.b, f.c)
-                }
-                else -> novasFaces += f
+        malha.faces.forEach { face ->
+            val ids = listOf(face.a, face.b, face.c)
+            val arestaLocal = ids.indices.firstOrNull { i ->
+                val u = ids[i]
+                val v = ids[(i + 1) % 3]
+                (u == a && v == b) || (u == b && v == a)
+            }
+            if (arestaLocal == null) {
+                novasFaces += face
+            } else {
+                val u = ids[arestaLocal]
+                val v = ids[(arestaLocal + 1) % 3]
+                val w = ids[(arestaLocal + 2) % 3]
+                novasFaces += Face3D(u, meio, w)
+                novasFaces += Face3D(meio, v, w)
             }
         }
         return malha.copy(vertices = malha.vertices + novoVertice, faces = novasFaces)
