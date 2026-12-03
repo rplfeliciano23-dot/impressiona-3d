@@ -63,6 +63,8 @@ fun PainelEsculturaDireta(
     var suavidade by remember(peca.id) { mutableFloatStateOf(0.5f) }
     var simetria by remember(peca.id) { mutableStateOf(false) }
     var revisao by remember(peca.id) { mutableIntStateOf(0) }
+    val podeDesfazer = remember(revisao) { controlador.podeDesfazer }
+    val podeRefazer = remember(revisao) { controlador.podeRefazer }
 
     DisposableEffect(peca.id) {
         onDispose {
@@ -105,15 +107,16 @@ fun PainelEsculturaDireta(
             ) {
                 OutlinedButton(
                     onClick = { if (controlador.podeDesfazer) visualizador?.desfazer() },
-                    enabled = controlador.podeDesfazer,
+                    enabled = podeDesfazer,
                     modifier = Modifier.weight(1f)
                 ) { Text("↶ Desfazer") }
                 OutlinedButton(
                     onClick = { if (controlador.podeRefazer) visualizador?.refazer() },
-                    enabled = controlador.podeRefazer,
+                    enabled = podeRefazer,
                     modifier = Modifier.weight(1f)
                 ) { Text("↷ Refazer") }
             }
+            Text("$revisao operação(ões) registrada(s) no histórico", color = EsculturaSecundario, fontSize = 10.sp)
             Text("PINCÉIS", color = EsculturaDestaque, fontSize = 10.sp)
             val pinceis = listOf(
                 TipoPincelEscultura.INFLAR to "Inflar",
