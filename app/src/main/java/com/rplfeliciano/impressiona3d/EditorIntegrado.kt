@@ -539,6 +539,16 @@ fun EditorIntegrado(
             }
         }
 
+        if (selecionada != null && !selecionada.bloqueada) {
+            PainelEdicaoTopologica(
+                peca = selecionada,
+                aoAplicar = { atualizada, texto ->
+                    atualizarPeca(atualizada)
+                    mensagem = texto
+                }
+            )
+        }
+
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { onImportarModelo(projetoAtual) }, modifier = Modifier.weight(1f)) { Text("Importar modelo") }
             OutlinedButton(onClick = { onCriarPelaFoto(projetoAtual) }, modifier = Modifier.weight(1f)) { Text("Criar pela foto") }
