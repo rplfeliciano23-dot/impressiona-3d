@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import com.rplfeliciano.impressiona3d.editor.MalhaPecaEditor
 import com.rplfeliciano.impressiona3d.editor.OperacoesMalha3D
 import com.rplfeliciano.impressiona3d.editor.FerramentasConstrucaoMalha
+import com.rplfeliciano.impressiona3d.editor.FerramentasTopologicas3D
 import com.rplfeliciano.impressiona3d.editor.ModoSelecaoMalha
 import com.rplfeliciano.impressiona3d.editor.ResultadoSelecaoMalha
 import com.rplfeliciano.impressiona3d.models.Peca3D
@@ -196,6 +197,57 @@ fun PainelEdicaoTopologica(
                 enabled = malha.faces.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Corrigir orientação das faces") }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(
+                    onClick = {
+                        runCatching {
+                            val indice = elementoSelecionado?.indiceFace ?: indiceFace
+                            val atualizada = FerramentasTopologicas3D.destacarFace(malha, indice)
+                            aoAplicar(MalhaPecaEditor.salvarNaPeca(peca, atualizada), "Face destacada, com vértices independentes.")
+                            erro = null
+                        }.onFailure { erro = it.message ?: "Não foi possível destacar a face." }
+                    },
+                    enabled = malha.faces.isNotEmpty(),
+                    modifier = Modifier.weight(1f)
+                ) { Text("Separar face") }
+                OutlinedButton(
+                    onClick = {
+                        runCatching {
+                            val indice = elementoSelecionado?.indiceFace ?: indiceFace
+                            val atualizada = FerramentasTopologicas3D.inverterFace(malha, indice)
+                            aoAplicar(MalhaPecaEditor.salvarNaPeca(peca, atualizada), "Sentido da face invertido.")
+                            erro = null
+                        }.onFailure { erro = it.message ?: "Não foi possível inverter a face." }
+                    },
+                    enabled = malha.faces.isNotEmpty(),
+                    modifier = Modifier.weight(1f)
+                ) { Text("Inverter face") }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(
+                    onClick = {
+                        runCatching {
+                            val indice = elementoSelecionado?.indiceFace ?: indiceFace
+                            val atualizada = FerramentasTopologicas3D.subdividirFace(malha, indice)
+                            aoAplicar(MalhaPecaEditor.salvarNaPeca(peca, atualizada), "Face subdividida em quatro triângulos.")
+                            erro = null
+                        }.onFailure { erro = it.message ?: "Não foi possível subdividir a face." }
+                    },
+                    enabled = malha.faces.isNotEmpty(),
+                    modifier = Modifier.weight(1f)
+                ) { Text("Subdividir face") }
+                OutlinedButton(
+                    onClick = {
+                        runCatching {
+                            val atualizada = FerramentasTopologicas3D.suavizar(malha, iteracoes = 1, intensidade = 0.2f)
+                            aoAplicar(MalhaPecaEditor.salvarNaPeca(peca, atualizada), "Suavização leve aplicada à malha.")
+                            erro = null
+                        }.onFailure { erro = it.message ?: "Não foi possível suavizar a malha." }
+                    },
+                    enabled = malha.faces.isNotEmpty(),
+                    modifier = Modifier.weight(1f)
+                ) { Text("Suavizar malha") }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = toleranciaSolda,
