@@ -25,11 +25,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val FundoEsp=Color(0xFF081710)
-private val CartaoEsp=Color(0xFF14291F)
-private val CianoEsp=Color(0xFF36E6A5)
-private val TextoEsp=Color(0xFFF0FFF4)
-private val ApoioEsp=Color(0xFFA7C3B1)
+private val FundoEsp=Color(0xFF0A1019)
+private val CartaoEsp=Color(0xFF151F2D)
+private val CianoEsp=Color(0xFF43D8F2)
+private val TextoEsp=Color(0xFFF2F6FC)
+private val ApoioEsp=Color(0xFFA8B6C8)
 
 @Composable
 fun TelaAssistenteEspecificacao(
