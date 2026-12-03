@@ -24,7 +24,7 @@ object FerramentasTopologicas3D {
         val faces: Set<Int> = emptySet()
     )
 
-    enum class Pincel { MOVER, EMPURRAR, PUXAR, SUAVIZAR }
+    enum class Pincel { MOVER, EMPURRAR, PUXAR, SUAVIZAR, INFLAR, ACHATAR }
 
     fun arestasDaMalha(malha: Malha3D): List<Aresta> {
         val unicas = linkedMapOf<Pair<Int, Int>, Aresta>()
@@ -167,6 +167,14 @@ object FerramentasTopologicas3D {
                 vizinhos[f.c].addAll(listOf(f.a, f.b))
             }
         }
+        val indiceCentro = malha.vertices.indices.minByOrNull { indice ->
+            val v = malha.vertices[indice]
+            val dx = v.x - centro.x
+            val dy = v.y - centro.y
+            val dz = v.z - centro.z
+            dx * dx + dy * dy + dz * dz
+        }
+        val normalCentro = indiceCentro?.let { normais[it] } ?: Vertice3D(0f, 1f, 0f)
         val raio2 = raio * raio
         val vertices = malha.vertices.mapIndexed { i, v ->
             val dx = v.x-centro.x; val dy = v.y-centro.y; val dz = v.z-centro.z
@@ -190,6 +198,22 @@ object FerramentasTopologicas3D {
                             v.z+(media.map { it.z }.average().toFloat()-v.z)*influencia
                         )
                     }
+                }
+                Pincel.INFLAR -> Vertice3D(
+                    v.x + normais[i].x * influencia,
+                    v.y + normais[i].y * influencia,
+                    v.z + normais[i].z * influencia
+                )
+                Pincel.ACHATAR -> {
+                    val distanciaPlano =
+                        (v.x - centro.x) * normalCentro.x +
+                        (v.y - centro.y) * normalCentro.y +
+                        (v.z - centro.z) * normalCentro.z
+                    Vertice3D(
+                        v.x - normalCentro.x * distanciaPlano * influencia,
+                        v.y - normalCentro.y * distanciaPlano * influencia,
+                        v.z - normalCentro.z * distanciaPlano * influencia
+                    )
                 }
             }
         }

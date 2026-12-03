@@ -128,4 +128,25 @@ class FerramentasTopologicas3DTest {
     }
 
 
+
+    @Test
+    fun pincelInflarDeslocaVerticesNaDirecaoDasNormais() {
+        val triangulo = Malha3D(
+            nome = "Superfície",
+            vertices = listOf(
+                Vertice3D(0f, 0f, 0f),
+                Vertice3D(1f, 0f, 0f),
+                Vertice3D(0f, 1f, 0f)
+            ),
+            faces = listOf(Face3D(0, 1, 2))
+        )
+        val inflada = FerramentasTopologicas3D.aplicarPincel(
+            triangulo, Vertice3D(0f, 0f, 0f), 2f, 1f,
+            FerramentasTopologicas3D.Pincel.INFLAR
+        )
+        assertTrue(inflada.vertices[0].z > triangulo.vertices[0].z)
+        assertEquals(0f, triangulo.vertices[0].z)
+    }
+
+
 }
