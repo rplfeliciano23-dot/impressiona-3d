@@ -280,14 +280,15 @@ fun exportar3mf(projeto: Projeto3D): ByteArray {
     require(projeto.pecas.isNotEmpty()) { "O projeto não possui peças para exportar." }
     val pecasVisiveis = projeto.pecas.filter { it.visivel }
     require(pecasVisiveis.isNotEmpty()) { "Não há peças visíveis para exportar." }
-    val triangulos = pecasVisiveis.flatMap(::triangulosDaPeca)
-    require(triangulos.isNotEmpty()) { "O projeto não possui triângulos para exportar." }
-    require(triangulos.size <= 250_000) { "O projeto excede o limite de 250 mil triângulos para exportação 3MF." }
+    val triangulosPorPeca = pecasVisiveis.map(::triangulosDaPeca)
+    val quantidadeTriangulos = triangulosPorPeca.sumOf { it.size }
+    require(quantidadeTriangulos > 0) { "O projeto não possui triângulos para exportar." }
+    require(quantidadeTriangulos <= 250_000) { "O projeto excede o limite de 250 mil triângulos para exportação 3MF." }
     val verticesUnicos = mutableListOf<Vetor3>()
     val triangulosIndexados = mutableListOf<Triple<Int, Int, Int>>()
     // A deduplicação é local a cada peça: sólidos diferentes não podem virar
     // uma única topologia apenas porque encostam nas mesmas coordenadas.
-    pecasVisiveis.forEach { peca ->
+    pecasVisiveis.zip(triangulosPorPeca).forEach { (peca, triangulosDaPeca) ->
         val indicesDaPeca = linkedMapOf<Triple<Int, Int, Int>, Int>()
         fun indice(ponto: Vetor3): Int {
             val chave = Triple(
@@ -300,7 +301,7 @@ fun exportar3mf(projeto: Projeto3D): ByteArray {
                 verticesUnicos.lastIndex
             }
         }
-        triangulosDaPeca(peca).forEach { triangulo ->
+        triangulosDaPeca.forEach { triangulo ->
             triangulosIndexados += Triple(indice(triangulo.a), indice(triangulo.b), indice(triangulo.c))
         }
     }
