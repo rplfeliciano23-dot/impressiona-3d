@@ -1548,6 +1548,21 @@ fun TelaVisualizacao(
         }
     }
 
+    val exportador3mf = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("model/3mf")
+    ) { uri ->
+        if (uri == null) {
+            mensagem = "Exportação 3MF cancelada."
+        } else {
+            mensagem = runCatching {
+                val stream = contexto.contentResolver.openOutputStream(uri)
+                    ?: error("Não foi possível abrir o arquivo.")
+                stream.use { it.write(exportar3mf(projeto)) }
+                "Arquivo 3MF exportado com sucesso."
+            }.getOrElse { "Falha ao exportar 3MF: ${it.message}" }
+        }
+    }
+
     val exportador = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("model/stl")
     ) { uri ->
@@ -1665,6 +1680,16 @@ fun TelaVisualizacao(
             ) {
                 Text("Exportar STL", color = Fundo, fontWeight = FontWeight.Bold)
             }
+        }
+        OutlinedButton(
+            onClick = {
+                val nome = projeto.nome.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "projeto_3d" }
+                exportador3mf.launch("$nome.3mf")
+            },
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+            shape = RoundedCornerShape(13.dp)
+        ) {
+            Text("Exportar 3MF")
         }
         mensagem?.let { Text(it, color = Destaque, fontSize = 12.sp) }
     }
