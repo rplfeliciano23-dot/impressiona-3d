@@ -24,9 +24,9 @@ object MalhaPecaEditor {
         }
         return FabricaMalhas3D.criarCubo(
             nome = peca.nome,
-            largura = 1f,
-            altura = 1f,
-            profundidade = 1f
+            largura = 2f,
+            altura = 2f,
+            profundidade = 2f
         )
     }
 
