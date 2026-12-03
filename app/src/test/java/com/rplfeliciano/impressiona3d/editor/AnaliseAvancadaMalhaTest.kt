@@ -14,7 +14,7 @@ class AnaliseAvancadaMalhaTest {
 
     @Test
     fun calculaAreaEVolumeDeUmCuboFechado() {
-        val cubo = FabricaMalhas3D.criarCubo()
+        val cubo = FabricaMalhas3D.criarCubo(largura = 2f, altura = 2f, profundidade = 2f)
         val area = AnaliseAvancadaMalha.calcularAreaSuperficial(cubo)
         val volume = abs(AnaliseAvancadaMalha.calcularVolumeAssinado(cubo))
 
