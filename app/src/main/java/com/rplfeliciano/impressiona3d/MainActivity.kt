@@ -2402,6 +2402,70 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
 
     // Os comandos de câmera são enviados à thread OpenGL para evitar
     // alterações concorrentes no estado usado durante o desenho.
+    fun configurarExibicao(grade: Boolean, eixos: Boolean, wireframe: Boolean) {
+        mostrarGrade = grade
+        mostrarEixos = eixos
+        mostrarWireframe = wireframe
+    }
+
+    private fun desenharLinhasViewport(
+        linhas: FloatArray,
+        cor: FloatArray,
+        atributoPosicao: Int,
+        atributoNormal: Int,
+        uniformeMvp: Int
+    ) {
+        if (linhas.isEmpty()) return
+        val buffer = ByteBuffer.allocateDirect(linhas.size * 4)
+            .order(ByteOrder.nativeOrder()).asFloatBuffer()
+            .apply { put(linhas); position(0) }
+        GLES20.glUniformMatrix4fv(uniformeMvp, 1, false, matrizMvp, 0)
+        val corUniforme = GLES20.glGetUniformLocation(programa, "uColor")
+        GLES20.glUniform4f(corUniforme, cor[0], cor[1], cor[2], cor[3])
+        GLES20.glEnableVertexAttribArray(atributoPosicao)
+        GLES20.glEnableVertexAttribArray(atributoNormal)
+        buffer.position(0)
+        GLES20.glVertexAttribPointer(atributoPosicao, 3, GLES20.GL_FLOAT, false, 24, buffer)
+        buffer.position(3)
+        GLES20.glVertexAttribPointer(atributoNormal, 3, GLES20.GL_FLOAT, false, 24, buffer)
+        GLES20.glLineWidth(1f)
+        GLES20.glDrawArrays(GLES20.GL_LINES, 0, linhas.size / 6)
+        GLES20.glDisableVertexAttribArray(atributoPosicao)
+        GLES20.glDisableVertexAttribArray(atributoNormal)
+    }
+
+    private fun desenharGradeEixos(
+        atributoPosicao: Int,
+        atributoNormal: Int,
+        uniformeMvp: Int
+    ) {
+        Matrix.setIdentityM(matrizModelo, 0)
+        Matrix.multiplyMM(matrizMvp, 0, matrizCameraRotacionada, 0, matrizModelo, 0)
+        Matrix.multiplyMM(matrizMvp, 0, matrizProjecao, 0, matrizMvp, 0)
+
+        if (mostrarGrade) {
+            val linhas = ArrayList<Float>()
+            val limite = 2.5f
+            val passo = 0.25f
+            var p = -limite
+            while (p <= limite + 0.0001f) {
+                // Plano de trabalho XZ, ligeiramente abaixo do centro do modelo.
+                linhas.addAll(listOf(-limite, -1.02f, p, 0f, 1f, 0f, limite, -1.02f, p, 0f, 1f, 0f))
+                linhas.addAll(listOf(p, -1.02f, -limite, 0f, 1f, 0f, p, -1.02f, limite, 0f, 1f, 0f))
+                p += passo
+            }
+            desenharLinhasViewport(linhas.toFloatArray(), floatArrayOf(0.25f, 0.39f, 0.34f, 0.48f), atributoPosicao, atributoNormal, uniformeMvp)
+        }
+        if (mostrarEixos) {
+            val eixoX = floatArrayOf(-2.7f, 0f, 0f, 0f, 0f, 1f, 2.7f, 0f, 0f, 0f, 0f, 1f)
+            val eixoY = floatArrayOf(0f, -2.7f, 0f, 0f, 0f, 1f, 0f, 2.7f, 0f, 0f, 0f, 1f)
+            val eixoZ = floatArrayOf(0f, 0f, -2.7f, 0f, 0f, 1f, 0f, 0f, 2.7f, 0f, 0f, 1f)
+            desenharLinhasViewport(eixoX, floatArrayOf(1f, 0.25f, 0.22f, 1f), atributoPosicao, atributoNormal, uniformeMvp)
+            desenharLinhasViewport(eixoY, floatArrayOf(0.25f, 0.9f, 0.4f, 1f), atributoPosicao, atributoNormal, uniformeMvp)
+            desenharLinhasViewport(eixoZ, floatArrayOf(0.25f, 0.55f, 1f, 1f), atributoPosicao, atributoNormal, uniformeMvp)
+        }
+    }
+
     fun definirVisaoCamera(orientacao: String) {
         queueEvent { renderizador.definirVisaoCamera(orientacao) }
     }
@@ -2409,6 +2473,10 @@ internal class Visualizador3D(context: Context) : GLSurfaceView(context) {
     fun ajustarZoomCamera(fator: Float) {
         if (!fator.isFinite() || fator <= 0f) return
         queueEvent { renderizador.ajustarZoom(fator) }
+    }
+
+    fun configurarExibicao(mostrarGrade: Boolean, mostrarEixos: Boolean, mostrarWireframe: Boolean) {
+        queueEvent { renderizador.configurarExibicao(mostrarGrade, mostrarEixos, mostrarWireframe) }
     }
 
     fun configurarGizmo(idSelecionado: String?, modo: String, eixo: String) {
@@ -2593,6 +2661,12 @@ private class Renderizador3D : GLSurfaceView.Renderer {
 
     @Volatile
     private var zoom = 3.2f
+    @Volatile
+    private var mostrarGrade = true
+    @Volatile
+    private var mostrarEixos = true
+    @Volatile
+    private var mostrarWireframe = false
     @Volatile
     private var panCameraX = 0f
 
@@ -3070,6 +3144,8 @@ private class Renderizador3D : GLSurfaceView.Renderer {
         val localMvp = GLES20.glGetUniformLocation(programa, "uMVP")
         val localCor = GLES20.glGetUniformLocation(programa, "uColor")
 
+        desenharGradeEixos(posicao, normal, localMvp)
+
         pecasVisiveis.forEachIndexed { indice, peca ->
             val vertices = when {
                 peca.malhaPersonalizada != null ->
@@ -3157,6 +3233,35 @@ private class Renderizador3D : GLSurfaceView.Renderer {
                 0,
                 vertices.size / 6
             )
+
+            if (mostrarWireframe) {
+                val linhas = FloatArray((vertices.size / 6) * 12 * 6)
+                var cursor = 0
+                var indiceVertice = 0
+                while (indiceVertice + 17 < vertices.size) {
+                    val offsets = intArrayOf(0, 6, 6, 12, 12, 0)
+                    offsets.forEach { deslocamento ->
+                        for (componente in 0 until 3) linhas[cursor++] = vertices[indiceVertice + deslocamento + componente]
+                        for (componente in 3 until 6) linhas[cursor++] = vertices[indiceVertice + deslocamento + componente]
+                    }
+                    indiceVertice += 18
+                }
+                val bufferLinhas = ByteBuffer.allocateDirect(cursor * 4)
+                    .order(ByteOrder.nativeOrder()).asFloatBuffer()
+                    .apply { put(linhas, 0, cursor); position(0) }
+                GLES20.glUniform4f(localCor, 0.025f, 0.055f, 0.045f, 1f)
+                GLES20.glLineWidth(1.2f)
+                GLES20.glEnableVertexAttribArray(posicao)
+                GLES20.glEnableVertexAttribArray(normal)
+                bufferLinhas.position(0)
+                GLES20.glVertexAttribPointer(posicao, 3, GLES20.GL_FLOAT, false, 24, bufferLinhas)
+                bufferLinhas.position(3)
+                GLES20.glVertexAttribPointer(normal, 3, GLES20.GL_FLOAT, false, 24, bufferLinhas)
+                GLES20.glDrawArrays(GLES20.GL_LINES, 0, cursor / 6)
+                GLES20.glDisableVertexAttribArray(posicao)
+                GLES20.glDisableVertexAttribArray(normal)
+                GLES20.glLineWidth(1f)
+            }
 
             if (peca.id == idPecaFaceSelecionada && indiceFaceSelecionada >= 0) {
                 // A ordem de triângulos da malha-base do cubo é diferente
