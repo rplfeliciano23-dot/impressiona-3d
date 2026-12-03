@@ -232,4 +232,27 @@ class OperacoesMalha3DTest {
         assertEquals(1, soldada.faces.size)
     }
 
+
+    @Test
+    fun colapsarArestaUneExtremosNoPontoMedioECompactaIndices() {
+        val cubo = FabricaMalhas3D.criarCubo()
+        val aresta = FerramentasTopologicas3D.arestasDaMalha(cubo).first()
+        val a = cubo.vertices[aresta.inicio]
+        val b = cubo.vertices[aresta.fim]
+        val resultado = OperacoesMalha3D.colapsarAresta(cubo, aresta.inicio to aresta.fim)
+        assertEquals(cubo.vertices.size - 1, resultado.vertices.size)
+        assertTrue(resultado.vertices.any {
+            kotlin.math.abs(it.x - (a.x + b.x) / 2f) < 0.0001f &&
+                kotlin.math.abs(it.y - (a.y + b.y) / 2f) < 0.0001f &&
+                kotlin.math.abs(it.z - (a.z + b.z) / 2f) < 0.0001f
+        })
+        assertTrue(resultado.faces.all { f ->
+            listOf(f.a, f.b, f.c).all { it in resultado.vertices.indices } &&
+                setOf(f.a, f.b, f.c).size == 3
+        })
+        assertTrue(OperacoesMalha3D.validarMalha(resultado).isEmpty())
+        assertEquals(8, cubo.vertices.size)
+    }
+
+
 }

@@ -504,6 +504,25 @@ fun PainelEdicaoTopologica(
                     } == true,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Dividir aresta") }
+
+                OutlinedButton(
+                    onClick = {
+                        val aresta = elementoSelecionado?.aresta
+                        if (aresta == null) {
+                            erro = "Selecione uma aresta no modelo."
+                        } else {
+                            runCatching {
+                                val atualizada = OperacoesMalha3D.colapsarAresta(malha, aresta)
+                                aoAplicar(MalhaPecaEditor.salvarNaPeca(peca, atualizada), "Aresta colapsada no ponto médio.")
+                                erro = null
+                            }.onFailure { erro = it.message ?: "Não foi possível colapsar a aresta." }
+                        }
+                    },
+                    enabled = elementoSelecionado?.aresta?.let {
+                        it.first in malha.vertices.indices && it.second in malha.vertices.indices
+                    } == true,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Colapsar aresta") }
             }
         }
     }

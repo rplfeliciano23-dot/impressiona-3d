@@ -408,6 +408,48 @@ object OperacoesMalha3D {
         return removerFacesDegeneradas(malha.copy(vertices = unicos, faces = facesRemapeadas))
     }
 
+
+    /**
+     * Colapsa uma aresta em seu ponto médio. Faces degeneradas e duplicadas
+     * resultantes são removidas e os índices são compactados.
+     */
+    fun colapsarAresta(malha: Malha3D, aresta: Pair<Int, Int>): Malha3D {
+        val (manter, remover) = aresta
+        require(manter in malha.vertices.indices && remover in malha.vertices.indices && manter != remover) {
+            "A aresta selecionada não é válida."
+        }
+        val chave = minOf(manter, remover) to maxOf(manter, remover)
+        val incidencias = malha.faces.count { face ->
+            listOf(face.a to face.b, face.b to face.c, face.c to face.a).any { (a, b) ->
+                (minOf(a, b) to maxOf(a, b)) == chave
+            }
+        }
+        require(incidencias in 1..2) {
+            "A aresta precisa pertencer à malha e não pode ser não-manifold."
+        }
+        val a = malha.vertices[manter]
+        val b = malha.vertices[remover]
+        require(listOf(a.x, a.y, a.z, b.x, b.y, b.z).all { it.isFinite() }) {
+            "A aresta contém coordenadas inválidas."
+        }
+        val vertices = malha.vertices.toMutableList()
+        vertices[manter] = Vertice3D(
+            (a.x + b.x) * 0.5f,
+            (a.y + b.y) * 0.5f,
+            (a.z + b.z) * 0.5f
+        )
+        val facesRemapeadas = malha.faces.mapNotNull { face ->
+            val ids = listOf(face.a, face.b, face.c).map { if (it == remover) manter else it }
+            if (ids.toSet().size != 3) null else Face3D(ids[0], ids[1], ids[2])
+        }
+        vertices.removeAt(remover)
+        val facesCompactadas = facesRemapeadas.map { face ->
+            fun ajustar(indice: Int) = if (indice > remover) indice - 1 else indice
+            Face3D(ajustar(face.a), ajustar(face.b), ajustar(face.c))
+        }
+        return removerFacesDegeneradas(malha.copy(vertices = vertices, faces = facesCompactadas))
+    }
+
     fun validarMalha(malha: Malha3D): List<String> {
         val erros = mutableListOf<String>()
         if (malha.vertices.isEmpty()) erros.add("A malha não possui vértices.")
