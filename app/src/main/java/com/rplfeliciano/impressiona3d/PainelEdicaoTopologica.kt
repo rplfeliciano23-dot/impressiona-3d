@@ -52,6 +52,9 @@ fun PainelEdicaoTopologica(
     var indiceFace by remember(peca.id, malha.faces.size) { mutableStateOf(0) }
     var menuFaces by remember { mutableStateOf(false) }
     var deslocamentoZ by remember(peca.id) { mutableStateOf("0.25") }
+    var deslocamentoVerticeX by remember(peca.id) { mutableStateOf("0") }
+    var deslocamentoVerticeY by remember(peca.id) { mutableStateOf("0") }
+    var deslocamentoVerticeZ by remember(peca.id) { mutableStateOf("0") }
     var erro by remember(peca.id) { mutableStateOf<String?>(null) }
     LaunchedEffect(faceSelecionadaViewport, malha.faces.size) {
         if (faceSelecionadaViewport in malha.faces.indices) indiceFace = faceSelecionadaViewport
@@ -155,9 +158,67 @@ fun PainelEdicaoTopologica(
                 color = TopologiaSecundario,
                 fontSize = 9.sp
             )
+            } else if (modoSelecao == ModoSelecaoMalha.VERTICE) {
+                Text(
+                    "Desloque o vértice selecionado em milímetros nos eixos locais da peça.",
+                    color = TopologiaSecundario,
+                    fontSize = 10.sp
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(
+                        value = deslocamentoVerticeX,
+                        onValueChange = { deslocamentoVerticeX = it.replace(',', '.') },
+                        label = { Text("ΔX mm") },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = deslocamentoVerticeY,
+                        onValueChange = { deslocamentoVerticeY = it.replace(',', '.') },
+                        label = { Text("ΔY mm") },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = deslocamentoVerticeZ,
+                        onValueChange = { deslocamentoVerticeZ = it.replace(',', '.') },
+                        label = { Text("ΔZ mm") },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true
+                    )
+                }
+                Button(
+                    onClick = {
+                        val indice = elementoSelecionado?.indiceVertice
+                        val dx = deslocamentoVerticeX.toFloatOrNull()
+                        val dy = deslocamentoVerticeY.toFloatOrNull()
+                        val dz = deslocamentoVerticeZ.toFloatOrNull()
+                        if (indice == null || dx == null || dy == null || dz == null ||
+                            !dx.isFinite() || !dy.isFinite() || !dz.isFinite()
+                        ) {
+                            erro = "Selecione um vértice e informe deslocamentos válidos."
+                        } else {
+                            runCatching {
+                                require(peca.largura > 0f && peca.altura > 0f && peca.profundidade > 0f) {
+                                    "As dimensões da peça precisam ser positivas."
+                                }
+                                val atualizada = OperacoesMalha3D.deslocarVertice(
+                                    malha, indice,
+                                    dx * 2f / peca.largura,
+                                    dy * 2f / peca.altura,
+                                    dz * 2f / peca.profundidade
+                                )
+                                aoAplicar(MalhaPecaEditor.salvarNaPeca(peca, atualizada), "Vértice deslocado.")
+                                erro = null
+                            }.onFailure { erro = it.message ?: "Não foi possível mover o vértice." }
+                        }
+                    },
+                    enabled = elementoSelecionado?.indiceVertice in malha.vertices.indices,
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Mover vértice selecionado") }
             } else {
                 Text(
-                    "A identificação por toque está ativa. Os comandos de transformação individual de vértices e arestas serão habilitados na próxima etapa.",
+                    "Aresta identificada. Na próxima etapa serão adicionados divisão, extrusão e operações de conexão de arestas.",
                     color = TopologiaSecundario,
                     fontSize = 9.sp
                 )
