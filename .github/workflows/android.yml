@@ -50,15 +50,70 @@ jobs:
       - name: Compilar APK e testes instrumentados
         run: gradle testDebugUnitTest assembleDebug assembleDebugAndroidTest
 
+      # O emulador precisa de acesso de leitura e escrita a /dev/kvm.
+      # A existência do dispositivo, sozinha, não garante essa permissão.
+      - name: Habilitar aceleração de hardware KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -e /dev/kvm
+          sudo chmod 666 /dev/kvm
+          echo "===== USUÁRIO E GRUPOS ====="
+          id
+          echo "===== PERMISSÕES KVM ====="
+          ls -l /dev/kvm
+          test -r /dev/kvm
+          test -w /dev/kvm
+          echo "KVM acessível para leitura e escrita."
+
+      - name: Diagnosticar ambiente de virtualização
+        run: |
+          echo "===== KVM ====="
+          ls -l /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          echo "===== ADB ====="
+          adb version
+          adb devices -l || true
+
       - name: Executar testes JNI no emulador Android
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          # API 30 x86_64: imagem escolhida para validar o JNI deste projeto.
+          api-level: 30
           arch: x86_64
-          target: google_apis
-          script: gradle connectedDebugAndroidTest
+          target: default
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: gradle connectedDebugAndroidTest --stacktrace
+
+      # Coleta diagnósticos se o boot falhar, para não ocultar a causa real.
+      - name: Diagnosticar falha do emulador
+        if: failure()
+        continue-on-error: true
+        run: |
+          echo "===== ADB DEVICES ====="
+          adb devices -l || true
+          echo "===== EMULATOR BINARIO ====="
+          command -v emulator || true
+          emulator -version || true
+          echo "===== PROCESSOS EMULATOR/QEMU ====="
+          ps -ef | grep -E '[e]mulator|[q]emu' || true
+          echo "===== KVM E PERMISSÕES ====="
+          id
+          ls -l /dev/kvm || true
+          test -r /dev/kvm && echo "KVM legível" || echo "KVM sem leitura"
+          test -w /dev/kvm && echo "KVM gravável" || echo "KVM sem escrita"
+          echo "===== AVDs ====="
+          ls -la "$HOME/.android/avd" || true
+          echo "===== LOGS ANDROID ====="
+          find "$HOME/.android" -maxdepth 5 -type f \( -name '*.log' -o -name 'emu-launch-params.txt' \) -print -exec tail -n 150 {} \; 2>/dev/null || true
+          echo "===== LOG DE KERNEL (SE PERMITIDO) ====="
+          dmesg | tail -n 80 || true
 
       - name: Publicar APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: Impressiona-3D-APK

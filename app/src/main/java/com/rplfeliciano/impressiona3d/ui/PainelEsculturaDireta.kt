@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -21,6 +22,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,11 +39,36 @@ import com.rplfeliciano.impressiona3d.models.CamadaEsculturaDados
 import com.rplfeliciano.impressiona3d.models.DadosMalha3D
 import com.rplfeliciano.impressiona3d.models.Peca3D
 import com.rplfeliciano.impressiona3d.rendering.VisualizadorEscultura3D
+import java.util.concurrent.atomic.AtomicBoolean
 
 private val EsculturaFundo = Color(0xFF151F2D)
 private val EsculturaDestaque = Color(0xFF43D8F2)
 private val EsculturaTexto = Color(0xFFF2F6FC)
 private val EsculturaSecundario = Color(0xFFA8B6C8)
+
+private fun criarPecaComMalhaEsculpida(
+    peca: Peca3D,
+    controlador: ControladorEscultura
+): Peca3D? {
+    controlador.finalizarOperacao()
+    val malha = controlador.obterCopiaMalha()
+    val dados = DadosMalha3D(
+        vertices = malha.vertices.toList(),
+        indices = malha.indices.toList(),
+        mascara = malha.masks?.toList().orEmpty()
+    )
+    if (!dados.validar()) return null
+
+    val camadas = peca.camadasEscultura.toMutableList()
+    val indice = camadas.indexOfFirst { it.visivel && !it.bloqueada }
+    val camada = CamadaEsculturaDados(
+        id = if (indice >= 0) camadas[indice].id else java.util.UUID.randomUUID().toString(),
+        nome = if (indice >= 0) camadas[indice].nome else "Escultura direta",
+        malha = dados
+    )
+    if (indice >= 0) camadas[indice] = camada else camadas.add(camada)
+    return peca.copy(malhaPersonalizada = dados, camadasEscultura = camadas)
+}
 
 @Composable
 fun PainelEsculturaDireta(
@@ -51,7 +78,7 @@ fun PainelEsculturaDireta(
     val controlador = remember(peca.id) {
         var malhaBase = MalhaPecaEditor.obterMalha(peca)
         if (peca.malhaPersonalizada == null) {
-            repeat(2) { malhaBase = MalhaPecaEditor.subdividirTodas(malhaBase) }
+            repeat(3) { malhaBase = MalhaPecaEditor.subdividirTodas(malhaBase) }
         }
         ControladorEscultura(
             ConversorMalhaEscultura.paraEscultura(
@@ -69,11 +96,25 @@ fun PainelEsculturaDireta(
     var revisao by remember(peca.id) { mutableIntStateOf(0) }
     val podeDesfazer = remember(revisao) { controlador.podeDesfazer }
     val podeRefazer = remember(revisao) { controlador.podeRefazer }
+    val houveAlteracao = remember(peca.id) { AtomicBoolean(false) }
+    val pecaAtual by rememberUpdatedState(peca)
+    val salvarAtual by rememberUpdatedState(onSalvar)
+    var abaFerramentas by remember(peca.id) { mutableStateOf("Pincéis") }
 
     DisposableEffect(peca.id) {
         onDispose {
-            visualizador?.finalizarEscultura()
-            visualizador = null
+            val visualizadorAtual = visualizador
+            val concluirESalvar = {
+                if (houveAlteracao.get()) {
+                    criarPecaComMalhaEsculpida(pecaAtual, controlador)?.let(salvarAtual)
+                }
+                visualizador = null
+            }
+            if (visualizadorAtual != null) {
+                visualizadorAtual.finalizarEscultura(concluirESalvar)
+            } else {
+                concluirESalvar()
+            }
         }
     }
 
@@ -99,7 +140,10 @@ fun PainelEsculturaDireta(
             )
             AndroidView(
                 factory = { contexto ->
-                    VisualizadorEscultura3D(contexto, controlador) { revisao++ }.also { visualizador = it }
+                    VisualizadorEscultura3D(contexto, controlador) {
+                        houveAlteracao.set(true)
+                        revisao++
+                    }.also { visualizador = it }
                 },
                 modifier = Modifier.fillMaxWidth().height(300.dp)
             )
@@ -116,6 +160,16 @@ fun PainelEsculturaDireta(
                 ) { Text("↷ Refazer") }
             }
             Text("$revisao operação(ões) registrada(s) no histórico", color = EsculturaSecundario, fontSize = 10.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("Pincéis", "Seleção", "Máscara").forEach { secao ->
+                    FilterChip(
+                        selected = abaFerramentas == secao,
+                        onClick = { abaFerramentas = secao },
+                        label = { Text(secao, fontSize = 10.sp) }
+                    )
+                }
+            }
+            if (abaFerramentas == "Pincéis") {
             Text("PINCÉIS", color = EsculturaDestaque, fontSize = 10.sp)
             val pinceis = listOf(
                 TipoPincelEscultura.INFLAR to "Inflar",
@@ -169,6 +223,8 @@ fun PainelEsculturaDireta(
                 suavidade = it
                 controlador.definirSuavidade(it)
             }, valueRange = 0f..1f)
+            }
+            if (abaFerramentas == "Seleção") {
             Text("MODO DE INTERAÇÃO", color = EsculturaDestaque, fontSize = 10.sp)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 listOf(
@@ -214,6 +270,7 @@ fun PainelEsculturaDireta(
                     onClick = {
                         if (controlador.crescerSelecao()) {
                             visualizador?.atualizarMalha(controlador.obterCopiaMalha())
+                            houveAlteracao.set(true)
                             revisao++
                         }
                     },
@@ -241,6 +298,8 @@ fun PainelEsculturaDireta(
                     enabled = controlador.modoEdicao != ModoEdicaoMalha.ESCULPIR
                 ) { Text("Inverter", color = EsculturaTexto, fontSize = 10.sp) }
             }
+            }
+            if (abaFerramentas == "Máscara") {
             Text("FERRAMENTAS DE MÁSCARA", color = EsculturaDestaque, fontSize = 10.sp)
             Text(
                 "Selecione vértices ou faces no modo de seleção do editor e aplique proteção. As operações abaixo também funcionam na máscara pintada.",
@@ -263,6 +322,7 @@ fun PainelEsculturaDireta(
                                 controlador.finalizarOperacao()
                                 if (operacao()) {
                                     visualizador?.atualizarMalha(controlador.obterCopiaMalha())
+                                    houveAlteracao.set(true)
                                     revisao++
                                 }
                             },
@@ -276,27 +336,11 @@ fun PainelEsculturaDireta(
                 color = EsculturaSecundario,
                 fontSize = 10.sp
             )
+            }
             Button(
                 onClick = {
-                    controlador.finalizarOperacao()
-                    val malha = controlador.obterCopiaMalha()
-                    val mascara = malha.masks?.toList().orEmpty()
-                    val dados = DadosMalha3D(
-                        vertices = malha.vertices.toList(),
-                        indices = malha.indices.toList(),
-                        mascara = mascara
-                    )
-                    if (dados.validar()) {
-                        val indiceCamada = peca.camadasEscultura.indexOfFirst { it.visivel && !it.bloqueada }
-                        val camadas = peca.camadasEscultura.toMutableList()
-                        val camada = CamadaEsculturaDados(
-                            id = if (indiceCamada >= 0) camadas[indiceCamada].id else java.util.UUID.randomUUID().toString(),
-                            nome = if (indiceCamada >= 0) camadas[indiceCamada].nome else "Escultura direta",
-                            malha = dados
-                        )
-                        if (indiceCamada >= 0) camadas[indiceCamada] = camada else camadas.add(camada)
-                        onSalvar(peca.copy(malhaPersonalizada = dados, camadasEscultura = camadas))
-                    }
+                    criarPecaComMalhaEsculpida(peca, controlador)?.let(onSalvar)
+                    houveAlteracao.set(false)
                 },
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Salvar escultura na peça") }
