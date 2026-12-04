@@ -70,6 +70,7 @@ private fun criarPecaComMalhaEsculpida(
     return peca.copy(malhaPersonalizada = dados, camadasEscultura = camadas)
 }
 
+@Composable
 fun PainelEsculturaDireta(
     peca: Peca3D,
     onSalvar: (Peca3D) -> Unit
