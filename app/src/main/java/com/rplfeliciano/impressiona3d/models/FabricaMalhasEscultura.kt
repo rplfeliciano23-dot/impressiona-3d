@@ -242,4 +242,88 @@ object FabricaMalhasEscultura {
             indices = indices.toIntArray()
         )
     }
+    /**
+     * Cria uma malha inicial coerente com a peça selecionada.
+     * As proporções físicas são normalizadas para que a maior dimensão
+     * ocupe [-1, 1], mantendo a escala relativa entre os eixos.
+     */
+    fun criarParaPeca(peca: Peca3D, subdivisoes: Int = 12): SculptMesh {
+        val largura = peca.largura.coerceAtLeast(0.01f)
+        val altura = peca.altura.coerceAtLeast(0.01f)
+        val profundidade = peca.profundidade.coerceAtLeast(0.01f)
+        val maior = maxOf(largura, altura, profundidade)
+
+        val malha = when {
+            peca.tipo.equals("Cilindro", ignoreCase = true) ->
+                criarCilindroSubdividido(segmentos = 48, altura = 2f)
+
+            peca.tipo.equals("Esfera", ignoreCase = true) ->
+                criarEsferaDetalhada(nivel = 3, radius = 1f)
+
+            else ->
+                criarCuboSubdividido(tamanho = 2f, subdivisoes = subdivisoes)
+        }
+
+        val escalaX = largura / maior
+        val escalaY = altura / maior
+        val escalaZ = profundidade / maior
+        for (i in 0 until malha.vertexCount) {
+            val offset = i * 3
+            malha.vertices[offset] *= escalaX
+            malha.vertices[offset + 1] *= escalaY
+            malha.vertices[offset + 2] *= escalaZ
+        }
+        malha.computeNormals()
+        malha.computeBounding()
+        return malha
+    }
+
+    /**
+     * Cilindro fechado com faces laterais e tampas trianguladas.
+     * A quantidade de segmentos também fornece resolução para os pincéis.
+     */
+    fun criarCilindroSubdividido(
+        segmentos: Int = 48,
+        altura: Float = 2f
+    ): SculptMesh {
+        require(altura > 0f) { "A altura precisa ser maior que zero." }
+        val count = segmentos.coerceIn(12, 128)
+        val halfHeight = altura / 2f
+        val vertices = ArrayList<Float>()
+        val indices = ArrayList<Int>()
+
+        for (ring in 0..1) {
+            val y = if (ring == 0) -halfHeight else halfHeight
+            for (i in 0 until count) {
+                val angle = 2.0 * PI * i / count
+                vertices.add(cos(angle).toFloat())
+                vertices.add(y)
+                vertices.add(sin(angle).toFloat())
+            }
+        }
+
+        val topCenter = vertices.size / 3
+        vertices.add(0f); vertices.add(halfHeight); vertices.add(0f)
+        val bottomCenter = vertices.size / 3
+        vertices.add(0f); vertices.add(-halfHeight); vertices.add(0f)
+
+        for (i in 0 until count) {
+            val next = (i + 1) % count
+            val bottom = i
+            val bottomNext = next
+            val top = count + i
+            val topNext = count + next
+
+            // Parede lateral, orientada para fora.
+            indices.add(bottom); indices.add(top); indices.add(topNext)
+            indices.add(bottom); indices.add(topNext); indices.add(bottomNext)
+
+            // Tampas superior e inferior.
+            indices.add(topCenter); indices.add(topNext); indices.add(top)
+            indices.add(bottomCenter); indices.add(bottom); indices.add(bottomNext)
+        }
+
+        return SculptMesh(vertices.toFloatArray(), indices.toIntArray())
+    }
+
 }
