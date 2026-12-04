@@ -83,3 +83,9 @@ Na Biblioteca 3D, a ação **Importar STL, OBJ ou 3MF** abre o seletor de arquiv
 - 3MF: pacote ZIP com malha triangular direta em um único objeto e sem transformação; as unidades declaradas são convertidas para milímetros.
 - Limites iniciais: 50 MB por arquivo, 150 mil vértices e 50 mil triângulos.
 - A importação não substitui reparo de malha nem validação para impressão. Montagens, componentes e transformações de 3MF ainda não são aceitos e são recusados com mensagem; materiais, cores, texturas e hierarquia de objetos OBJ também não são preservados.
+
+## Documentação técnica
+
+A documentação detalhada do projeto está em [docs/README.md](docs/README.md). Ela reúne visão do produto, arquitetura, instruções para agentes, desenvolvimento, modelagem e malhas, fotos e IA, preparação para impressão, formatos de arquivo, roteiro de evolução e decisões técnicas.
+
+Antes de alterar o código com GitHub Copilot ou outro agente, consulte [docs/agents.md](docs/agents.md).
