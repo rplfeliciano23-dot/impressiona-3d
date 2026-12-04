@@ -77,14 +77,14 @@ fun TelaEscultura(
                 indices = malhaSalva.indices.toIntArray()
             )
 
-            // Ao iniciar a escultura de uma peça existente, preserve sua forma.
-            pecaInicial != null && pecaInicial.tipo.equals("Cubo", ignoreCase = true) ->
-                FabricaMalhasEscultura.criarCuboSubdividido(
-                    tamanho = 2f,
-                    subdivisoes = 12
-                )
+            // Peça existente: gera a geometria correspondente ao seu tipo
+            // e mantém a proporção largura/altura/profundidade.
+            pecaInicial != null -> FabricaMalhasEscultura.criarParaPeca(
+                peca = pecaInicial,
+                subdivisoes = 12
+            )
 
-            // A esfera continua sendo a forma padrão para uma escultura nova.
+            // Nova escultura sem peça de origem: esfera padrão.
             else -> FabricaMalhasEscultura.criarEsferaDetalhada(
                 nivel = 2,
                 radius = 1f
