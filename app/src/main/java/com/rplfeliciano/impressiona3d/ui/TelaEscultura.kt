@@ -71,13 +71,21 @@ fun TelaEscultura(
         val malhaSalva = pecaInicial?.malhaPersonalizada
             ?.takeIf { it.validar() }
 
-        val malhaInicial = if (malhaSalva != null) {
-            SculptMesh(
+        val malhaInicial = when {
+            malhaSalva != null -> SculptMesh(
                 vertices = malhaSalva.vertices.toFloatArray(),
                 indices = malhaSalva.indices.toIntArray()
             )
-        } else {
-            FabricaMalhasEscultura.criarEsferaDetalhada(
+
+            // Ao iniciar a escultura de uma peça existente, preserve sua forma.
+            pecaInicial != null && pecaInicial.tipo.equals("Cubo", ignoreCase = true) ->
+                FabricaMalhasEscultura.criarCuboSubdividido(
+                    tamanho = 2f,
+                    subdivisoes = 12
+                )
+
+            // A esfera continua sendo a forma padrão para uma escultura nova.
+            else -> FabricaMalhasEscultura.criarEsferaDetalhada(
                 nivel = 2,
                 radius = 1f
             )
